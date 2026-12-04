@@ -55,6 +55,8 @@ export class StarwardSurveyApp {
       onToggleMap: () => this.toggleStarMap(), onTogglePause: () => this.togglePause(),
       onQuickTarget: (idx) => this.quickTargetPlanet(idx),
       onToggleAudio: () => { this.state.muted = this.sound.toggleMute(); },
+      onToggleZoom: () => { if (this.state.mode === 'flight') { this.state.targetZoom = this.state.targetZoom < 0.9 ? 1 : 0.76; this.sound.playUi(); } },
+      onWheel: (dy) => { if (this.state.mode !== 'flight') return false; this.state.targetZoom = Math.max(0.72, Math.min(1.18, this.state.targetZoom - Math.sign(dy) * 0.08)); return true; },
       onEscape: () => { if (this.state.mode === 'starmap') this.toggleStarMap(); else if (this.state.paused) this.togglePause(); },
       onRestart: () => { if (this.state.log.ended) this.launchExpedition(); },
       onCanvasClick: (x, y) => this.handleCanvasClick(x, y), onCanvasHover: (x, y) => this.handleCanvasHover(x, y),
@@ -87,6 +89,8 @@ export class StarwardSurveyApp {
       clock: 0,
       camX: 370,
       camY: -120,
+      camZoom: 1,
+      targetZoom: 1,
       transitionAlpha: 0,
     };
   }
@@ -188,8 +192,8 @@ export class StarwardSurveyApp {
     st.hoveredPlanetId = null;
     if (st.mode === 'flight') {
       if (Math.hypot(x - 86, y - (this.height - 134)) <= 62) { this.canvas.style.cursor = 'pointer'; return; }
-      const camX = st.camX ?? (st.ship.x + 115), camY = st.camY ?? st.ship.y;
-      const wx = x - this.width * 0.5 + camX, wy = y - this.height * 0.5 + camY;
+      const camX = st.camX ?? (st.ship.x + 115), camY = st.camY ?? st.ship.y, z = st.camZoom || 1;
+      const wx = (x - this.width * 0.5) / z + camX, wy = (y - this.height * 0.5) / z + camY;
       this.canvas.style.cursor = st.system.planets.some((p) => p.signalVisible && Math.hypot(wx - p.x, wy - p.y) <= p.radius + 45) ? 'pointer' : 'crosshair';
     } else if (st.mode === 'surface' && st.expedition) {
       const vp = this.renderer.getSurfaceViewport(this.width, this.height, st.expedition), exp = st.expedition;
@@ -215,8 +219,8 @@ export class StarwardSurveyApp {
     }
     if (st.mode === 'flight') {
       if (Math.hypot(x - 86, y - (this.height - 134)) <= 62) { this.toggleStarMap(); return; }
-      const camX = st.camX ?? (st.ship.x + 115), camY = st.camY ?? st.ship.y;
-      const wx = x - this.width * 0.5 + camX, wy = y - this.height * 0.5 + camY;
+      const camX = st.camX ?? (st.ship.x + 115), camY = st.camY ?? st.ship.y, z = st.camZoom || 1;
+      const wx = (x - this.width * 0.5) / z + camX, wy = (y - this.height * 0.5) / z + camY;
       for (const p of st.system.planets) if (p.signalVisible && Math.hypot(wx - p.x, wy - p.y) <= p.radius + 45) { this.selectTargetPlanet(p.id); break; }
     }
   }
@@ -232,6 +236,7 @@ export class StarwardSurveyApp {
   step(dt) {
     const clampedDt = Math.min(0.05, Math.max(0.001, dt)), st = this.state;
     st.clock += clampedDt;
+    st.camZoom = (st.camZoom ?? 1) + ((st.targetZoom ?? 1) - (st.camZoom ?? 1)) * (1 - Math.exp(-8 * clampedDt));
     if (st.transitionAlpha > 0) st.transitionAlpha = Math.max(0, st.transitionAlpha - clampedDt * 3.4);
     if (st.log.banner && st.log.banner.timer > 0) st.log.banner.timer = Math.max(0, st.log.banner.timer - clampedDt);
     if (!st.log.ended && !st.paused) {

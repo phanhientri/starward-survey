@@ -41,6 +41,7 @@ export function createHudController(callbacks) {
     el.logEntries.innerHTML = entries.slice(0, 8).map((entry, idx) =>
       `<div class="log-card ${idx === 0 ? 'latest' : ''}"${entry.planetId && entry.planetId !== 'deep-space' && entry.planetId !== 'comet-halcyon' ? ` data-planet-id="${entry.planetId}" title="Click to lock ${entry.planetName}"` : ''}><div class="log-card-top"><span class="log-planet">${entry.planetName}</span><span class="log-pts">+${entry.points} PTS</span></div><div class="log-title">${entry.title}</div><div class="log-note">${entry.note}</div>${entry.rewardBadge ? `<span class="log-reward">${entry.rewardBadge}</span>` : ''}</div>`
     ).join('');
+    el.logEntries.scrollTop = 0;
   }
 
   function rankTitle(count, victory) {
