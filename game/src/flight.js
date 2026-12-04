@@ -17,6 +17,9 @@ export function createShipState() {
     trail: [],
     sparks: [],
     orbitingPlanetId: null,
+    dockedAtOrrery: true,
+    scooping: false,
+    hitImpulse: 0,
     targetPlanetId: 'cinderwake',
     cycles: 0,
   };
@@ -214,5 +217,13 @@ export function updateOrbitalFlight(ship, inputState, system, dt) {
       orbiting.visited = true;
       system.visitedRoute.push(orbiting.id);
     }
+  }
+
+  if (system.dock) {
+    ship.dockedAtOrrery =
+      Math.hypot(ship.x - system.dock.x, ship.y - system.dock.y) <= system.dock.dockRadius;
+  }
+  if (ship.hitImpulse > 0) {
+    ship.hitImpulse = Math.max(0, ship.hitImpulse - dt * 2.5);
   }
 }

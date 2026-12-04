@@ -42,6 +42,15 @@ export const GAME_CONFIG = Object.freeze({
   worldCompletionBonus: 200,
   fullCatalogBonus: 600,
   remainingFuelScoreFactor: 6,
+  asteroidBeltRadius: 1195,
+  asteroidBeltWidth: 165,
+  asteroidImpactFuelLoss: 2.5,
+  solarScoopBand: 138,
+  solarScoopRate: 7.5,
+  orreryResupplyAmount: 35,
+  surfacePingRadius: 340,
+  surfacePingDuration: 1.15,
+  surfacePingFuelCost: 0.6,
 });
 
 export const UPGRADE_DEFS = Object.freeze({

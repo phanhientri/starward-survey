@@ -73,5 +73,14 @@ export function createSoundEngine() {
       lastThrustTick = nowMs;
       tone(95 + Math.random() * 18, 0.12, 'sawtooth', 0.022, 0);
     },
+    playResupply() {
+      tone(330, 0.2, 'sine', 0.07, 0);
+      tone(440, 0.22, 'sine', 0.07, 0.09);
+      tone(660, 0.3, 'triangle', 0.08, 0.18);
+    },
+    playImpact() {
+      tone(110, 0.22, 'square', 0.06, 0);
+      tone(72, 0.28, 'sawtooth', 0.05, 0.04);
+    },
   };
 }

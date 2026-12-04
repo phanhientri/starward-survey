@@ -9,6 +9,16 @@ export const STAR_DEF = Object.freeze({
   glowColor: 'rgba(240, 152, 56, 0.36)',
 });
 
+export const ORRERY_DOCK_DEF = Object.freeze({
+  id: 'orrery-dock',
+  name: 'Orrery Dock',
+  x: 255,
+  y: -120,
+  radius: 34,
+  dockRadius: 78,
+  resupplyAmount: 35,
+});
+
 export const PLANET_SPECS = Object.freeze([
   {
     id: 'cinderwake',
@@ -343,6 +353,7 @@ export function createSystemState() {
 
   return {
     star: { ...STAR_DEF },
+    dock: { ...ORRERY_DOCK_DEF, resupplyUsed: false },
     planets,
     visitedRoute: [],
   };

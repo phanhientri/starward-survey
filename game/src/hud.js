@@ -143,11 +143,13 @@ export function createHudController(callbacks) {
       }
 
       // Contextual action buttons
-      el.btnScan.disabled = mode !== 'flight';
+      el.btnScan.disabled = mode === 'starmap';
+      el.btnScan.textContent = mode === 'surface' ? 'PING [Space]' : 'SCAN [Space]';
       el.btnMap.classList.toggle('active', mode === 'starmap');
       el.btnAudio.textContent = muted ? 'MUTED' : 'AUDIO';
 
       const orbiting = ship.orbitingPlanetId ? getPlanetById(system, ship.orbitingPlanetId) : null;
+      const speed = Math.round(Math.hypot(ship.vx, ship.vy));
       if (mode === 'starmap') {
         el.btnLand.disabled = true;
         el.btnLand.textContent = 'IN MAP VIEW';
@@ -160,27 +162,42 @@ export function createHudController(callbacks) {
         el.targetMeta.textContent = surfaceWorld
           ? `Hazard: ${surfaceWorld.hazardLabel} · Sites Logged: ${done}/${surfaceWorld.sites.length}`
           : '';
-        el.controlsHint.textContent = 'WASD / Arrows / Click to Drive Rover · Approach Glowing Beacons · E Lift Off · M Map';
+        el.controlsHint.textContent = 'WASD / Click Drive · Space Ground Ping · E Lift Off · M Star Map';
       } else {
         const target = getPlanetById(system, ship.targetPlanetId) ?? system.planets[0];
         const canLand = Boolean(orbiting && getRevealedSiteCount(orbiting) > 0);
-        el.btnLand.disabled = !canLand;
-        el.btnLand.textContent = orbiting
-          ? canLand
-            ? `LAND ${orbiting.name.toUpperCase()} [E]`
-            : 'SCAN FIRST [Space]'
-          : 'LAND [E]';
+        const canDockRefuel = Boolean(!orbiting && ship.dockedAtOrrery && system.dock && !system.dock.resupplyUsed);
+        const canDockConclude = Boolean(
+          !orbiting && ship.dockedAtOrrery && system.dock?.resupplyUsed && log.entries.length >= 6
+        );
 
         if (orbiting) {
+          el.btnLand.disabled = !canLand;
+          el.btnLand.textContent = canLand ? `LAND ${orbiting.name.toUpperCase()} [E]` : 'SCAN FIRST [Space]';
           const done = orbiting.sites.filter((s) => s.collected).length;
           const rev = getRevealedSiteCount(orbiting);
           el.targetName.textContent = `${orbiting.name} (In Orbit)`;
-          el.targetMeta.textContent = `${orbiting.au.toFixed(1)} AU · Scanned: ${rev}/3 · Logged: ${done}/3 · ${orbiting.hazardLabel}`;
-        } else if (target) {
-          const est = estimateRouteFuel(ship, target);
-          const done = target.sites.filter((s) => s.collected).length;
-          el.targetName.textContent = target.name;
-          el.targetMeta.textContent = `${target.au.toFixed(1)} AU · Est. Fuel: ${est} · Logged: ${done}/${target.sites.length}`;
+          el.targetMeta.textContent = `${orbiting.au.toFixed(1)} AU · Scanned: ${rev}/3 · Logged: ${done}/3 · VEL ${speed} m/s`;
+        } else if (ship.dockedAtOrrery) {
+          el.btnLand.disabled = !(canDockRefuel || canDockConclude);
+          el.btnLand.textContent = canDockRefuel
+            ? 'REFUEL +35 [E]'
+            : canDockConclude
+              ? 'CONCLUDE [E]'
+              : 'ORRERY DOCK';
+          el.targetName.textContent = 'Orrery Survey Dock';
+          el.targetMeta.textContent = canDockRefuel
+            ? `One-time emergency resupply ready (+${system.dock.resupplyAmount} Fuel) · VEL ${speed} m/s`
+            : `Supply bay spent · Lock a world on Map [M] · VEL ${speed} m/s`;
+        } else {
+          el.btnLand.disabled = true;
+          el.btnLand.textContent = 'LAND [E]';
+          if (target) {
+            const est = estimateRouteFuel(ship, target);
+            const done = target.sites.filter((s) => s.collected).length;
+            el.targetName.textContent = ship.scooping ? `${target.name} · SOLAR SCOOP` : target.name;
+            el.targetMeta.textContent = `${target.au.toFixed(1)} AU · Est. Fuel: ${est} · Logged: ${done}/${target.sites.length} · VEL ${speed} m/s`;
+          }
         }
         el.controlsHint.textContent = 'W/↑ Thrust · A/D Turn · S Brake · Space Scan · E Land · M Star Map';
       }

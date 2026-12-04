@@ -1,4 +1,4 @@
-import { PALETTE } from './config.js';
+import { GAME_CONFIG, PALETTE } from './config.js';
 import { estimateRouteFuel } from './flight.js';
 
 export function computeStarMapRoutes(ship, system) {
@@ -38,60 +38,144 @@ export function hitTestStarMap(clickX, clickY, width, height, system) {
 }
 
 function getMapLayout(width, height) {
-  // Keep right side clear for the Ship's Survey Log panel (288px + margins)
   const usableW = Math.max(480, width - 320);
-  const usableH = Math.max(420, height - 150);
-  const cx = usableW * 0.5 + 10;
-  const cy = height * 0.52;
-  const scale = Math.min(usableW, usableH) / 4550;
+  const usableH = Math.max(420, height - 175);
+  const cx = usableW * 0.5 + 34;
+  const cy = height * 0.51;
+  const scale = Math.min(usableW, usableH) / 4880;
   return { cx, cy, scale };
+}
+
+function drawTargetDossierCard(ctx, width, height, targetRoute, sprites) {
+  if (!targetRoute || !targetRoute.planet.signalVisible) return;
+  const { planet, estFuel, doneSites, totalSites, statusColor } = targetRoute;
+  const cardX = 22;
+  const cardY = height - 188;
+  const cardW = 248;
+  const cardH = 114;
+
+  ctx.save();
+  ctx.fillStyle = 'rgba(10, 17, 33, 0.92)';
+  ctx.strokeStyle = 'rgba(240, 185, 91, 0.55)';
+  ctx.lineWidth = 1.3;
+  ctx.beginPath();
+  ctx.roundRect(cardX, cardY, cardW, cardH, 10);
+  ctx.fill();
+  ctx.stroke();
+
+  const sprite = sprites.get(planet.id);
+  if (sprite) {
+    ctx.drawImage(sprite, cardX + 8, cardY + 18, 52, 52);
+  }
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = PALETTE.teal;
+  ctx.font = '700 9px "SF Mono", ui-monospace, monospace';
+  ctx.fillText('TARGET DOSSIER', cardX + 66, cardY + 19);
+
+  ctx.fillStyle = PALETTE.ivory;
+  ctx.font = '700 15px "SF Pro Display", system-ui, sans-serif';
+  ctx.fillText(planet.name, cardX + 66, cardY + 37);
+
+  ctx.fillStyle = statusColor;
+  ctx.font = '700 11px "SF Mono", ui-monospace, monospace';
+  ctx.fillText(`${planet.au.toFixed(1)} AU · EST -${estFuel} FUEL`, cardX + 66, cardY + 54);
+
+  ctx.fillStyle = PALETTE.amber;
+  ctx.font = '600 10px "SF Mono", ui-monospace, monospace';
+  ctx.fillText(`Hazard: ${planet.hazardLabel}`, cardX + 14, cardY + 80);
+
+  const nextSite = planet.sites.find((s) => !s.collected);
+  const teaser = nextSite?.reward
+    ? `Reward: ${nextSite.reward.badge}`
+    : `${doneSites}/${totalSites} anomalies catalogued`;
+  ctx.fillStyle = PALETTE.brassBright;
+  ctx.font = '600 10px "SF Mono", ui-monospace, monospace';
+  ctx.fillText(teaser, cardX + 14, cardY + 97);
+
+  ctx.restore();
 }
 
 export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, hoveredPlanetId, clock) {
   const { cx, cy, scale } = getMapLayout(width, height);
 
-  // Subtle brass astrolabe background grid
   ctx.save();
-  ctx.fillStyle = 'rgba(6, 11, 22, 0.88)';
+  ctx.fillStyle = 'rgba(6, 11, 22, 0.9)';
   ctx.fillRect(0, 0, width, height);
 
+  // Outer Astrolabe brass calibration ring & degree tick marks
+  const outerRingR = 2190 * scale;
+  ctx.beginPath();
+  ctx.arc(cx, cy, outerRingR, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(240, 185, 91, 0.28)';
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+
+  for (let deg = 0; deg < 360; deg += 15) {
+    const a = (deg * Math.PI) / 180;
+    const major = deg % 90 === 0;
+    const r0 = outerRingR - (major ? 10 : 5);
+    const r1 = outerRingR + (major ? 5 : 2);
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
+    ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+    ctx.strokeStyle = major ? 'rgba(240, 185, 91, 0.55)' : 'rgba(240, 185, 91, 0.22)';
+    ctx.lineWidth = major ? 1.5 : 1;
+    ctx.stroke();
+
+    if (major) {
+      ctx.fillStyle = 'rgba(240, 185, 91, 0.65)';
+      ctx.font = '700 10px "SF Mono", ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`${deg}°`, cx + Math.cos(a) * (outerRingR + 18), cy + Math.sin(a) * (outerRingR + 18));
+    }
+  }
+
   // Radial astrolabe compass spokes
-  ctx.strokeStyle = 'rgba(240, 185, 91, 0.1)';
+  ctx.strokeStyle = 'rgba(240, 185, 91, 0.09)';
   ctx.lineWidth = 1;
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * Math.PI * 2;
     ctx.beginPath();
     ctx.moveTo(cx + Math.cos(a) * 32, cy + Math.sin(a) * 32);
-    ctx.lineTo(cx + Math.cos(a) * 2180 * scale, cy + Math.sin(a) * 2180 * scale);
+    ctx.lineTo(cx + Math.cos(a) * outerRingR, cy + Math.sin(a) * outerRingR);
     ctx.stroke();
   }
 
-  // Concentric orbital rings
+  // Silicate Asteroid Belt band between Ochre Crown and Glacis Nine
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, GAME_CONFIG.asteroidBeltRadius * scale, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(148, 178, 219, 0.16)';
+  ctx.lineWidth = GAME_CONFIG.asteroidBeltWidth * scale;
+  ctx.setLineDash([3, 7]);
+  ctx.stroke();
+  ctx.restore();
+
+  // Concentric planetary orbital rings
   for (const planet of system.planets) {
     const r = planet.orbitRadius * scale;
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.strokeStyle = planet.signalVisible
       ? 'rgba(240, 185, 91, 0.24)'
-      : 'rgba(167, 139, 250, 0.16)';
+      : 'rgba(167, 139, 250, 0.18)';
     ctx.setLineDash(planet.signalVisible ? [] : [5, 7]);
     ctx.lineWidth = 1.2;
     ctx.stroke();
   }
   ctx.setLineDash([]);
 
-  // Visited flight history chain
-  if (system.visitedRoute.length > 1) {
+  // Visited flight history chain starting from Orrery Dock
+  if (system.visitedRoute.length > 0 && system.dock) {
     ctx.beginPath();
-    system.visitedRoute.forEach((pid, idx) => {
+    ctx.moveTo(cx + system.dock.x * scale, cy + system.dock.y * scale);
+    system.visitedRoute.forEach((pid) => {
       const pl = system.planets.find((p) => p.id === pid);
-      if (!pl) return;
-      const px = cx + pl.x * scale;
-      const py = cy + pl.y * scale;
-      if (idx === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
+      if (pl) ctx.lineTo(cx + pl.x * scale, cy + pl.y * scale);
     });
-    ctx.strokeStyle = 'rgba(79, 209, 197, 0.65)';
+    ctx.strokeStyle = 'rgba(79, 209, 197, 0.68)';
     ctx.lineWidth = 2.4;
     ctx.stroke();
   }
@@ -102,10 +186,9 @@ export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, h
 
   // Projected route legs from ship to every visible planet
   for (const route of routes) {
-    const { planet, estFuel, statusColor } = route;
+    const { planet, statusColor } = route;
     const px = cx + planet.x * scale;
     const py = cy + planet.y * scale;
-
     if (!planet.signalVisible) continue;
     const isTarget = ship.targetPlanetId === planet.id;
     const isHover = hoveredPlanetId === planet.id;
@@ -115,8 +198,8 @@ export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, h
     ctx.moveTo(shipX, shipY);
     ctx.lineTo(px, py);
     ctx.setLineDash(isTarget ? [8, 5] : [4, 7]);
-    ctx.strokeStyle = isTarget || isHover ? statusColor : 'rgba(152, 171, 199, 0.25)';
-    ctx.lineWidth = isTarget ? 2.2 : 1.1;
+    ctx.strokeStyle = isTarget || isHover ? statusColor : 'rgba(152, 171, 199, 0.22)';
+    ctx.lineWidth = isTarget ? 2.4 : 1.1;
     ctx.stroke();
     ctx.restore();
   }
@@ -133,9 +216,25 @@ export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, h
   ctx.fill();
 
   ctx.fillStyle = PALETTE.brassBright;
-  ctx.font = '700 11px "SF Mono", ui-monospace, monospace';
+  ctx.font = '700 10px "SF Mono", ui-monospace, monospace';
   ctx.textAlign = 'center';
-  ctx.fillText('HELIOS-VESPER', cx, cy + 38);
+  ctx.fillText('HELIOS-VESPER', cx, cy + 36);
+
+  // Orrery Dock origin marker
+  if (system.dock) {
+    const dx = cx + system.dock.x * scale;
+    const dy = cy + system.dock.y * scale;
+    ctx.save();
+    ctx.translate(dx, dy);
+    ctx.strokeStyle = PALETTE.brass;
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(-5, -5, 10, 10);
+    ctx.fillStyle = PALETTE.brassBright;
+    ctx.font = '700 9px "SF Mono", ui-monospace, monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText('ORRERY DOCK', 9, 3);
+    ctx.restore();
+  }
 
   // Planets on chart
   for (const route of routes) {
@@ -145,7 +244,6 @@ export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, h
     const pr = Math.max(13, planet.radius * scale * 2.2);
 
     if (!planet.signalVisible) {
-      // Faint uncharted frontier marker
       const pulse = 0.5 + 0.5 * Math.sin(clock * 3);
       ctx.save();
       ctx.beginPath();
@@ -165,11 +263,6 @@ export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, h
     const sprite = sprites.get(planet.id);
     if (sprite) {
       ctx.drawImage(sprite, px - pr * 1.45, py - pr * 1.45, pr * 2.9, pr * 2.9);
-    } else {
-      ctx.fillStyle = planet.colors[2];
-      ctx.beginPath();
-      ctx.arc(px, py, pr, 0, Math.PI * 2);
-      ctx.fill();
     }
 
     if (isTarget) {
@@ -180,7 +273,6 @@ export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, h
       ctx.stroke();
     }
 
-    // Label & site pips (placed cleanly outside planet radius)
     ctx.textAlign = 'center';
     ctx.fillStyle = PALETTE.ivory;
     ctx.font = '700 13px "SF Pro Display", system-ui, sans-serif';
@@ -190,7 +282,6 @@ export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, h
     ctx.fillStyle = statusColor;
     ctx.fillText(`${planet.au.toFixed(1)} AU · ${estFuel}F`, px, py + pr + 15);
 
-    // Site completion pips
     const pipStart = px - ((totalSites - 1) * 10) / 2;
     for (let i = 0; i < totalSites; i++) {
       const site = planet.sites[i];
@@ -212,11 +303,11 @@ export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, h
     if (doneSites === totalSites) {
       ctx.fillStyle = PALETTE.teal;
       ctx.font = '700 10px "SF Mono", ui-monospace, monospace';
-      ctx.fillText('SURVEYED', px, py + pr + 44);
+      ctx.fillText('SURVEYED', px, py + pr + 41);
     }
   }
 
-  // Active route fuel-cost pill rendered above planets/sun so it is never clipped
+  // Active route fuel-cost pill rendered above planets/sun
   for (const route of routes) {
     const { planet, estFuel, statusColor } = route;
     if (!planet.signalVisible) continue;
@@ -262,6 +353,10 @@ export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, h
   ctx.fill();
   ctx.stroke();
   ctx.restore();
+
+  // Target World Dossier Card
+  const activeRoute = routes.find((r) => r.planet.id === (hoveredPlanetId || ship.targetPlanetId));
+  drawTargetDossierCard(ctx, width, height, activeRoute, sprites);
 
   // Map header caption
   ctx.fillStyle = PALETTE.brassBright;

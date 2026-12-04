@@ -22,15 +22,28 @@ export function generatePlanetTerrain(planet) {
   const w = GAME_CONFIG.surfaceWidth;
   const h = GAME_CONFIG.surfaceHeight;
 
-  const ridges = [];
-  for (let i = 0; i < 16; i++) {
-    ridges.push({
-      x: 70 + rand() * (w - 140),
-      y: 70 + rand() * (h - 140),
-      rx: 38 + rand() * 78,
-      ry: 24 + rand() * 52,
+  const contours = [];
+  for (let i = 0; i < 9; i++) {
+    contours.push({
+      x: 90 + rand() * (w - 180),
+      y: 80 + rand() * (h - 160),
+      rx: 65 + rand() * 115,
+      ry: 40 + rand() * 75,
       rot: rand() * Math.PI,
+      levels: 2 + Math.floor(rand() * 2),
       shade: rand(),
+    });
+  }
+
+  const craters = [];
+  for (let i = 0; i < 14; i++) {
+    const cx = 60 + rand() * (w - 120);
+    const cy = 60 + rand() * (h - 120);
+    if (Math.hypot(cx - w * 0.5, cy - h * 0.52) < 75) continue;
+    craters.push({
+      x: cx,
+      y: cy,
+      r: 10 + rand() * 22,
     });
   }
 
@@ -38,8 +51,7 @@ export function generatePlanetTerrain(planet) {
   for (let i = 0; i < 5; i++) {
     const hx = 140 + rand() * (w - 280);
     const hy = 110 + rand() * (h - 220);
-    // Keep landing pad center (0.5, 0.5) clear
-    if (Math.hypot(hx - w * 0.5, hy - h * 0.5) < 95) continue;
+    if (Math.hypot(hx - w * 0.5, hy - h * 0.52) < 98) continue;
     hazards.push({
       x: hx,
       y: hy,
@@ -49,15 +61,15 @@ export function generatePlanetTerrain(planet) {
   }
 
   const pebbles = [];
-  for (let i = 0; i < 55; i++) {
+  for (let i = 0; i < 65; i++) {
     pebbles.push({
       x: 24 + rand() * (w - 48),
       y: 24 + rand() * (h - 48),
-      r: 2 + rand() * 5,
+      r: 1.5 + rand() * 4.2,
     });
   }
 
-  return { width: w, height: h, ridges, hazards, pebbles };
+  return { width: w, height: h, contours, craters, hazards, pebbles };
 }
 
 export function createSurfaceExpedition(planet) {
@@ -75,14 +87,58 @@ export function createSurfaceExpedition(planet) {
       vx: 0,
       vy: 0,
       angle: -Math.PI * 0.5,
-      tracks: [],
+      tracks: [{ x: padX, y: padY + 46, lx: padX - 9, ly: padY + 46, rx: padX + 9, ry: padY + 46 }],
       extractingSiteId: null,
       extractProgress: 0,
       hazardExposure: 0,
       waypoint: null,
     },
+    pings: [],
+    bursts: [],
+    floatingTexts: [],
     clock: 0,
   };
+}
+
+export function triggerSurfacePing(expedition, ship) {
+  if (!expedition || ship.fuel < GAME_CONFIG.surfacePingFuelCost) {
+    return { ok: false };
+  }
+  ship.fuel = Math.max(0, ship.fuel - GAME_CONFIG.surfacePingFuelCost);
+  expedition.pings.push({
+    x: expedition.rover.x,
+    y: expedition.rover.y,
+    radius: 16,
+    maxRadius: GAME_CONFIG.surfacePingRadius,
+    age: 0,
+    duration: GAME_CONFIG.surfacePingDuration,
+  });
+  return { ok: true };
+}
+
+export function spawnExtractionBurst(expedition, site, planetColor) {
+  const sx = site.nx * expedition.terrain.width;
+  const sy = site.ny * expedition.terrain.height;
+  for (let i = 0; i < 24; i++) {
+    const ang = (i / 24) * Math.PI * 2 + Math.random() * 0.2;
+    const spd = 45 + Math.random() * 115;
+    expedition.bursts.push({
+      x: sx,
+      y: sy,
+      vx: Math.cos(ang) * spd,
+      vy: Math.sin(ang) * spd,
+      life: 0.75 + Math.random() * 0.35,
+      maxLife: 1.1,
+      color: i % 2 === 0 ? '#ffd98e' : planetColor || '#4fd1c5',
+    });
+  }
+  expedition.floatingTexts.push({
+    x: sx,
+    y: sy - 42,
+    text: `+${site.points} PTS`,
+    life: 1.4,
+    maxLife: 1.4,
+  });
 }
 
 export function getActiveSiteInRange(rover, planet) {
@@ -160,21 +216,22 @@ export function updateSurfaceRover(expedition, planet, ship, inputState, dt, onE
     const dist = Math.hypot(dx, dy);
     if (dist < hz.radius) {
       exposed = true;
-      const push = (1 - dist / hz.radius) * 160 * planet.hazardPower * dt;
+      const push = (1 - dist / hz.radius) * 165 * planet.hazardPower * dt;
       const nx = dist > 0.01 ? dx / dist : 1;
       const ny = dist > 0.01 ? dy / dist : 0;
       rover.vx += nx * push;
       rover.vy += ny * push;
       ship.fuel = Math.max(0, ship.fuel - 1.15 * planet.hazardPower * dt);
+      ship.hitImpulse = Math.max(ship.hitImpulse ?? 0, 0.35);
     }
   }
   rover.hazardExposure = exposed ? Math.min(1, rover.hazardExposure + dt * 4) : Math.max(0, rover.hazardExposure - dt * 3);
 
-  // Leave twin rover wheel tracks
+  // Continuous dual rover tread tracks
   const last = rover.tracks[rover.tracks.length - 1];
-  if (speed > 14 && (!last || Math.hypot(rover.x - last.x, rover.y - last.y) > 9)) {
-    const sideX = -Math.sin(rover.angle) * 9;
-    const sideY = Math.cos(rover.angle) * 9;
+  if (speed > 10 && (!last || Math.hypot(rover.x - last.x, rover.y - last.y) > 7)) {
+    const sideX = -Math.sin(rover.angle) * 9.5;
+    const sideY = Math.cos(rover.angle) * 9.5;
     rover.tracks.push({
       x: rover.x,
       y: rover.y,
@@ -183,9 +240,35 @@ export function updateSurfaceRover(expedition, planet, ship, inputState, dt, onE
       rx: rover.x - sideX,
       ry: rover.y - sideY,
     });
-    if (rover.tracks.length > 160) {
+    if (rover.tracks.length > 240) {
       rover.tracks.shift();
     }
+  }
+
+  // Update ground pings
+  for (let i = expedition.pings.length - 1; i >= 0; i--) {
+    const p = expedition.pings[i];
+    p.age += dt;
+    const t = Math.min(1, p.age / p.duration);
+    p.radius = 16 + (p.maxRadius - 16) * (1 - Math.pow(1 - t, 2));
+    if (p.age >= p.duration) expedition.pings.splice(i, 1);
+  }
+
+  // Update burst particles & floating score tags
+  for (let i = expedition.bursts.length - 1; i >= 0; i--) {
+    const b = expedition.bursts[i];
+    b.x += b.vx * dt;
+    b.y += b.vy * dt;
+    b.vx *= Math.exp(-3.2 * dt);
+    b.vy *= Math.exp(-3.2 * dt);
+    b.life -= dt;
+    if (b.life <= 0) expedition.bursts.splice(i, 1);
+  }
+  for (let i = expedition.floatingTexts.length - 1; i >= 0; i--) {
+    const ft = expedition.floatingTexts[i];
+    ft.y -= 24 * dt;
+    ft.life -= dt;
+    if (ft.life <= 0) expedition.floatingTexts.splice(i, 1);
   }
 
   // Site extraction
@@ -199,6 +282,7 @@ export function updateSurfaceRover(expedition, planet, ship, inputState, dt, onE
     if (rover.extractProgress >= 1) {
       rover.extractingSiteId = null;
       rover.extractProgress = 0;
+      spawnExtractionBurst(expedition, activeSite, planet.colors[3]);
       if (typeof onExtractSite === 'function') {
         onExtractSite(activeSite);
       }
