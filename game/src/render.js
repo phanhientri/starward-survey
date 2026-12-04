@@ -134,10 +134,11 @@ function drawSiteLandmark(ctx, site, sx, sy, planet, clock) {
   drawPill(ctx, site.reward ? site.reward.badge : `+${site.points} PTS`, sx, sy + 29, teal, darkA(0.76), `700 10px ${MONO}`, 10, 15);
 }
 
-function drawSectorMiniRadar(ctx, height, ship, system, scanState, hazardField) {
-  const cx = 86, cy = height - 134, r = 58, scale = r / 2250;
+function drawSectorMiniRadar(ctx, height, ship, system, scanState, hazardField, clock) {
+  const cx = 86, cy = height - 134, r = 58, scale = r / 2250, sw = clock * 0.85;
   ctx.save(); fillCircle(ctx, cx, cy, r, 'rgba(8,14,28,0.86)'); strokeCircle(ctx, cx, cy, r, brassA(0.52), 1.5);
   for (const frac of [0.35, 0.7]) strokeCircle(ctx, cx, cy, r * frac, brassA(0.16), 1);
+  ctx.strokeStyle = brassA(0.26); ctx.lineWidth = 1; line(ctx, cx, cy, cx + cos(sw) * r, cy + sin(sw) * r);
   fillCircle(ctx, cx, cy, 4, '#f5b041');
   if (system.dock && !system.dock.resupplyUsed) { ctx.strokeStyle = brass; ctx.lineWidth = 1; ctx.strokeRect(cx + system.dock.x * scale - 2, cy + system.dock.y * scale - 2, 4, 4); }
   if (hazardField?.comet && !hazardField.comet.sampled) fillCircle(ctx, cx + hazardField.comet.x * scale, cy + hazardField.comet.y * scale, 2.2, '#a6fff4');
@@ -246,6 +247,7 @@ export function createGameRenderer(canvas, system) {
       ctx.setLineDash([5, 6]); strokeCircle(ctx, 0, 0, dock.dockRadius, ship.dockedAtOrrery ? tealA(0.7) : brassA(0.3), 1.4); ctx.setLineDash([]);
       ctx.rotate(clock * 0.25); ctx.strokeStyle = brass; ctx.lineWidth = 2.4; ctx.strokeRect(-14, -14, 28, 28);
       ctx.rotate(PI * 0.25); ctx.strokeStyle = teal; ctx.lineWidth = 1.6; ctx.strokeRect(-11, -11, 22, 22); ctx.restore();
+      if (state.hoveredPlanetId === '__dock__') strokeCircle(ctx, dock.x, dock.y, dock.dockRadius + 5, tealA(0.85), 1.8);
       label(ctx, dock.resupplyUsed ? 'ORRERY DOCK (DEPLETED)' : 'ORRERY DOCK · +35F/+35H', dock.x, dock.y - 42, gold, `700 11px ${MONO}`);
       if (ship.dockedAtOrrery && (!dock.resupplyUsed || planets.reduce((n, p) => n + doneCount(p), 0) >= 6)) {
         drawPill(ctx, !dock.resupplyUsed ? 'PRESS [E] TO REFUEL' : 'PRESS [E] TO CONCLUDE', dock.x, dock.y + 44, teal, darkA(0.92), `700 10px ${MONO}`, 14, 17);
@@ -361,7 +363,7 @@ export function createGameRenderer(canvas, system) {
     }
     ctx.restore();
     if (abs(zoom - 1) > 0.03) drawPill(ctx, `ZOOM ${zoom.toFixed(2)}× [Z]`, 86, height - 208, teal, darkA(0.88), `700 9px ${MONO}`, 10, 15);
-    drawSectorMiniRadar(ctx, height, ship, system, scanState, hazardField);
+    drawSectorMiniRadar(ctx, height, ship, system, scanState, hazardField, clock);
   }
 
   function renderSurfaceScene(width, height, state) {
@@ -480,7 +482,8 @@ export function createGameRenderer(canvas, system) {
       ctx.restore();
     }
     drawCompassRover(ctx, rover, clock);
-    if (rover.hazardExposure > 0.35) drawPill(ctx, 'HAZARD · HULL', rover.x, rover.y - 30, coral, 'rgba(24,10,16,0.9)', `700 9px ${MONO}`, 10, 14);
+    const warn = rover.hazardExposure > 0.35 ? 'HAZARD · HULL' : ship.fuel < 14 && !allLogged ? 'LOW FUEL · [E] LIFT OFF' : null;
+    if (warn) drawPill(ctx, warn, rover.x, rover.y - 30, coral, 'rgba(24,10,16,0.9)', `700 9px ${MONO}`, 10, 14);
     const wColor = planet.biome === 'basalt' ? '#ffb26b' : planet.biome === 'marsh' ? '#4fd1c5' : planet.biome === 'glacier' ? '#dcf2ff' : planet.biome === 'obsidian' ? '#dfcfff' : planet.colors[3];
     const isFlicker = planet.biome === 'basalt' || planet.biome === 'obsidian', isBio = planet.biome === 'marsh' || planet.biome === 'relic';
     for (const w of exp.weather ?? []) {

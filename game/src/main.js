@@ -162,8 +162,8 @@ export class StarwardSurveyApp {
     if (st.mode === 'flight') {
       if (this.inRadar(x, y)) { this.canvas.style.cursor = 'pointer'; return; }
       const [wx, wy] = this.toWorld(x, y), hp = st.system.planets.find((p) => p.signalVisible && Math.hypot(wx - p.x, wy - p.y) <= p.radius + 45);
-      st.hoveredPlanetId = hp ? hp.id : null;
-      this.canvas.style.cursor = hp || this.inDock(wx, wy) ? 'pointer' : 'crosshair';
+      st.hoveredPlanetId = hp ? hp.id : this.inDock(wx, wy) ? '__dock__' : null;
+      this.canvas.style.cursor = st.hoveredPlanetId ? 'pointer' : 'crosshair';
     } else if (st.mode === 'surface' && st.expedition) {
       const { sx, sy, hitPad } = this.onPad(x, y), snap = findClickedSurfaceSite(getPlanetById(st.system, st.surfacePlanetId), sx, sy);
       st.hoveredSiteId = snap ? snap.site.id : null;
