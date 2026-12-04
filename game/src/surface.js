@@ -40,7 +40,7 @@ export function createSurfaceExpedition(planet) {
       tracks: [{ x: padX, y: padY + 46, lx: padX - 9, ly: padY + 46, rx: padX + 9, ry: padY + 46 }],
       extractingSiteId: null, extractProgress: 0, hazardExposure: 0, waypoint: null,
     },
-    pings: [], bursts: [], floatingTexts: [], weather, extractionBeam: null, clock: 0,
+    pings: [], bursts: [], floatingTexts: [], weather, extractionBeam: null, pingGuideTimer: 0, clock: 0,
   };
 }
 
@@ -57,6 +57,7 @@ export function getNearestUncollectedDist(rover, planet) {
 export function triggerSurfacePing(expedition, ship) {
   if (!expedition || ship.fuel < GAME_CONFIG.surfacePingFuelCost) return { ok: false };
   ship.fuel = Math.max(0, ship.fuel - GAME_CONFIG.surfacePingFuelCost);
+  expedition.pingGuideTimer = 3.5;
   expedition.pings.push({ x: expedition.rover.x, y: expedition.rover.y, radius: 16, maxRadius: GAME_CONFIG.surfacePingRadius, age: 0, duration: GAME_CONFIG.surfacePingDuration });
   return { ok: true };
 }
@@ -141,6 +142,7 @@ export function updateSurfaceRover(expedition, planet, ship, inputState, dt, onE
       expedition.bursts.push({ x: rover.x - Math.cos(rover.angle) * 14 + (Math.random() - 0.5) * 8, y: rover.y - Math.sin(rover.angle) * 14 + (Math.random() - 0.5) * 8, vx: -rover.vx * 0.25 + (Math.random() - 0.5) * 18, vy: -rover.vy * 0.25 + (Math.random() - 0.5) * 18, life: 0.42, maxLife: 0.42, color: planet.colors[3] ?? '#ffd98e' });
     }
   }
+  if (expedition.pingGuideTimer > 0) expedition.pingGuideTimer = Math.max(0, expedition.pingGuideTimer - dt);
   for (let i = expedition.pings.length - 1; i >= 0; i--) { const p = expedition.pings[i]; p.age += dt; p.radius = 16 + (p.maxRadius - 16) * (1 - Math.pow(1 - Math.min(1, p.age / p.duration), 2)); if (p.age >= p.duration) expedition.pings.splice(i, 1); }
   for (let i = expedition.bursts.length - 1; i >= 0; i--) { const b = expedition.bursts[i]; b.x += b.vx * dt; b.y += b.vy * dt; b.vx *= Math.exp(-3.2 * dt); b.vy *= Math.exp(-3.2 * dt); b.life -= dt; if (b.life <= 0) expedition.bursts.splice(i, 1); }
   for (let i = expedition.floatingTexts.length - 1; i >= 0; i--) { const ft = expedition.floatingTexts[i]; ft.y -= 24 * dt; ft.life -= dt; if (ft.life <= 0) expedition.floatingTexts.splice(i, 1); }

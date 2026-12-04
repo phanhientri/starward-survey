@@ -415,6 +415,10 @@ export function createGameRenderer(canvas, system) {
       ctx.strokeStyle = 'rgba(79, 209, 197, 0.72)'; ctx.lineWidth = 2;
       for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(-4, 0, 27, s * 0.22, s * 0.92, s < 0); ctx.stroke(); }
       ctx.restore();
+      ctx.save(); ctx.font = `700 9px ${MONO}`; ctx.textAlign = 'center';
+      const sTxt = 'SLINGSHOT +VEL', sw = ctx.measureText(sTxt).width + 10;
+      ctx.fillStyle = 'rgba(8, 16, 32, 0.88)'; ctx.beginPath(); ctx.roundRect(ship.x - sw / 2, ship.y + 42, sw, 14, 4); ctx.fill();
+      ctx.fillStyle = PALETTE.teal; ctx.fillText(sTxt, ship.x, ship.y + 52); ctx.restore();
     }
     drawAstrolabeShip(ctx, ship.x, ship.y, ship.angle, ship.thrusting, ship.braking, clock, 1.18);
     const target = getPlanetById(system, ship.targetPlanetId);
@@ -483,6 +487,20 @@ export function createGameRenderer(canvas, system) {
     ctx.fillStyle = PALETTE.brassBright; ctx.font = `700 11px ${MONO}`; ctx.textAlign = 'center';
     ctx.fillText('LANDER PAD', 0, -44); ctx.restore();
 
+    if (expedition.pingGuideTimer > 0) {
+      const a = Math.min(1, expedition.pingGuideTimer * 0.5);
+      let near = null, nearD = Infinity;
+      for (const s of planet.sites) {
+        if (!s.revealed || s.collected) continue;
+        const sx = s.nx * expedition.terrain.width, sy = s.ny * expedition.terrain.height, d = Math.hypot(sx - expedition.rover.x, sy - expedition.rover.y);
+        strokeCircle(ctx, sx, sy, 16 + Math.sin(clock * 8) * 2, `rgba(255, 217, 142, ${(a * 0.65).toFixed(2)})`, 1.8);
+        if (d < nearD) { nearD = d; near = { x: sx, y: sy }; }
+      }
+      if (near && nearD > 42) {
+        ctx.save(); ctx.strokeStyle = `rgba(79, 209, 197, ${(a * 0.45).toFixed(2)})`; ctx.lineWidth = 1.6;
+        ctx.setLineDash([6, 6]); ctx.beginPath(); ctx.moveTo(expedition.rover.x, expedition.rover.y); ctx.lineTo(near.x, near.y); ctx.stroke(); ctx.restore();
+      }
+    }
     for (const site of planet.sites) {
       if (!site.revealed) continue;
       const sx = site.nx * expedition.terrain.width, sy = site.ny * expedition.terrain.height;

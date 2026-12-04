@@ -167,6 +167,16 @@ export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, h
   ctx.beginPath(); ctx.arc(0, 0, bRad, 0, Math.PI * 2); ctx.stroke();
   ctx.rotate(ship.angle); ctx.fillStyle = PALETTE.teal; ctx.strokeStyle = PALETTE.ivory; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.moveTo(11, 0); ctx.lineTo(-7, 6); ctx.lineTo(-4, 0); ctx.lineTo(-7, -6); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+  const safeRangePx = Math.min(outerRingR * 1.6, (ship.fuel / (GAME_CONFIG.fuelBurnPerSecond * ship.fuelEfficiencyMultiplier * 0.58)) * 195 * scale);
+  if (safeRangePx > 32) {
+    ctx.save(); ctx.strokeStyle = 'rgba(79, 209, 197, 0.24)'; ctx.lineWidth = 1.2; ctx.setLineDash([5, 7]);
+    ctx.beginPath(); ctx.arc(shipX, shipY, safeRangePx, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+    if (safeRangePx < outerRingR * 1.15 && shipY - safeRangePx > 160) {
+      ctx.fillStyle = 'rgba(79, 209, 197, 0.65)'; ctx.font = `700 8px ${MONO}`; ctx.textAlign = 'center';
+      ctx.fillText('FUEL REACH', shipX, shipY - safeRangePx - 5);
+    }
+    ctx.restore();
+  }
   for (const buoy of hazardField?.salvages ?? []) {
     if (buoy.collected) continue;
     ctx.save(); ctx.translate(cx + buoy.x * scale, cy + buoy.y * scale); ctx.rotate(Math.PI * 0.25); ctx.fillStyle = PALETTE.teal; ctx.fillRect(-3, -3, 6, 6); ctx.restore();

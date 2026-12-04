@@ -82,10 +82,11 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
 .worlds-strip span { display:flex; align-items:center; gap:6px; }
 .worlds-strip i { width:8px; height:8px; border-radius:50%; display:inline-block; }
 .feature-chips { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:22px; }
-.feature-chips span { font-size:11px; padding:4px 9px; border-radius:6px; background:rgba(240,185,91,0.12); border:1px solid rgba(240,185,91,0.34); color:var(--brass-bright); }
+.feature-chips span { font-size:11px; padding:4px 9px; border-radius:6px; background:rgba(240,185,91,0.12); border:1px solid rgba(240,185,91,0.34); color:var(--brass-bright); transition:border-color 0.15s ease; }
+.feature-chips span:hover { border-color:var(--brass); }
 .title-actions { display:flex; flex-direction:column; gap:10px; }
-.launch-btn { font-size:14px; font-weight:800; letter-spacing:0.1em; padding:13px 22px; border-radius:10px; border:1px solid var(--brass-bright); background:linear-gradient(135deg,#f0b95b,#d87a42); color:#0b1120; cursor:pointer; transition:transform 0.12s ease,box-shadow 0.15s ease; }
-.launch-btn:hover { transform:translateY(-1px); box-shadow:0 8px 24px rgba(240,185,91,0.38); }
+.launch-btn { font-size:14px; font-weight:800; letter-spacing:0.1em; padding:13px 22px; border-radius:10px; border:1px solid var(--brass-bright); background:linear-gradient(135deg,#f0b95b,#d87a42); color:#0b1120; cursor:pointer; box-shadow:0 4px 16px rgba(240,185,91,0.22); transition:transform 0.12s ease,box-shadow 0.15s ease; }
+.launch-btn:hover { transform:translateY(-1px); box-shadow:0 8px 24px rgba(240,185,91,0.4); }
 .launch-hint { font-size:11px; color:var(--muted); }
 #summary-overlay { justify-content:center; background:rgba(5,8,17,0.78); backdrop-filter:blur(8px); }
 .summary-card { pointer-events:auto; width:660px; max-height:86vh; padding:26px 28px; border-radius:16px; background:var(--bg-panel-solid); border:1.5px solid var(--brass); box-shadow:0 24px 60px rgba(0,0,0,0.75); display:flex; flex-direction:column; gap:14px; animation:cardPop 0.26s ease-out; }

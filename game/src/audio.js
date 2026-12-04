@@ -1,9 +1,6 @@
 export function createSoundEngine() {
-  let ctx = null;
-  let muted = false;
-  let lastThrustTick = 0;
-  let lastExtractTick = 0;
-  let lastWarningTick = 0;
+  let ctx = null, muted = false, lastThrustTick = 0, lastExtractTick = 0, lastWarningTick = 0;
+  try { muted = localStorage.getItem('starward_muted') === '1'; } catch {}
 
   function ensureContext() {
     if (muted) return null;
@@ -23,7 +20,7 @@ export function createSoundEngine() {
   }
 
   return {
-    unlock() { ensureContext(); }, isMuted() { return muted; }, toggleMute() { muted = !muted; return muted; },
+    unlock() { ensureContext(); }, isMuted() { return muted; }, toggleMute() { muted = !muted; try { localStorage.setItem('starward_muted', muted ? '1' : '0'); } catch {} return muted; },
     playScan() { tone(420, 0.28, 'sine', 0.09, 0); tone(640, 0.34, 'triangle', 0.06, 0.08); },
     playScanEcho(count) { for (let i = 0; i < Math.min(3, count); i++) tone(760 + i * 110, 0.22, 'sine', 0.06, 0.14 + i * 0.1); },
     playDiscovery() { tone(392, 0.26, 'triangle', 0.09, 0); tone(493.88, 0.28, 'triangle', 0.09, 0.08); tone(587.33, 0.34, 'sine', 0.1, 0.16); tone(783.99, 0.45, 'sine', 0.08, 0.25); },
