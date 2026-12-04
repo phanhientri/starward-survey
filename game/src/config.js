@@ -1,3 +1,17 @@
+export const TAU = Math.PI * 2;
+export const MONO = '"SF Mono", ui-monospace, monospace';
+export const SANS = '"SF Pro Display", system-ui, sans-serif';
+export const tealA = (a) => `rgba(79,209,197,${a})`;
+export const brassA = (a) => `rgba(240,185,91,${a})`;
+export const fillCircle = (g, x, y, r, s) => { g.fillStyle = s; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
+export const strokeCircle = (g, x, y, r, s, lw = 1.2) => { g.strokeStyle = s; g.lineWidth = lw; g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke(); };
+export const line = (g, x1, y1, x2, y2) => { g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
+export const rrect = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
+export const drawPill = (g, txt, x, y, fg, bg = 'rgba(7,11,22,0.82)', font = `700 10px ${MONO}`, pad = 12, h = 17, r = 4) => {
+  g.font = font; g.textAlign = 'center'; const w = g.measureText(txt).width + pad;
+  g.fillStyle = bg; rrect(g, x - w / 2, y - h + 5, w, h, r); g.fill(); g.fillStyle = fg; g.fillText(txt, x, y);
+};
+
 export const PALETTE = Object.freeze({
   spaceDeep: '#070b16', spaceMid: '#101a32', brass: '#f0b95b', brassBright: '#ffd98e',
   teal: '#4fd1c5', amber: '#e07a47', coral: '#f25f5c', violet: '#a78bfa', ivory: '#f4ecdc', muted: '#98abc7',

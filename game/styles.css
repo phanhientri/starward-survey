@@ -29,7 +29,7 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
 .meter-track { width:100%; height:7px; border-radius:999px; background:rgba(255,255,255,0.1); overflow:hidden; border:1px solid rgba(255,255,255,0.08); }
 .meter-fill { height:100%; border-radius:999px; background:linear-gradient(90deg,var(--teal),var(--brass)); transition:width 0.12s ease-out,background 0.2s ease; }
 .meter-fill.hull-fill { background:linear-gradient(90deg,#67b7f5,#4fd1c5); }
-.meter-fill.low { background:linear-gradient(90deg,var(--coral),var(--amber)); }
+.meter-fill.low { background:linear-gradient(90deg,var(--coral),var(--amber)); animation:lowPulse 0.9s ease-in-out infinite; }
 .upgrades-strip { display:flex; align-items:center; gap:6px; flex-wrap:nowrap; overflow:hidden; max-width:240px; }
 .upgrade-chip { font-size:10px; font-weight:700; padding:3px 7px; border-radius:999px; background:rgba(79,209,197,0.14); border:1px solid rgba(79,209,197,0.45); color:var(--teal); white-space:nowrap; }
 .action-buttons { display:flex; align-items:center; gap:7px; }
@@ -94,6 +94,7 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
 .summary-card { pointer-events:auto; width:660px; max-height:86vh; padding:26px 28px; border-radius:16px; background:var(--bg-panel-solid); border:1.5px solid var(--brass); box-shadow:0 24px 60px rgba(0,0,0,0.75); display:flex; flex-direction:column; gap:14px; animation:cardPop 0.26s ease-out; }
 .log-entries::-webkit-scrollbar, .summary-log-list::-webkit-scrollbar { width:5px; }
 .log-entries::-webkit-scrollbar-thumb, .summary-log-list::-webkit-scrollbar-thumb { background:rgba(240,185,91,0.4); border-radius:999px; }
+@keyframes lowPulse { 0%,100% { opacity:1; } 50% { opacity:0.55; } }
 @keyframes hudIn { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:none; } }
 @keyframes fadeSlideUp { from { opacity:0; transform:translate(-50%,10px); } to { opacity:1; transform:translate(-50%,0); } }
 @keyframes cardPop { from { opacity:0; transform:scale(0.96); } to { opacity:1; transform:scale(1); } }

@@ -16,7 +16,7 @@ import { createGameRenderer } from './render.js';
 import { createScanState, getRevealedSiteCount, triggerOrbitalScan, updateOrbitalScans } from './scan.js';
 import { hitTestStarMap } from './starmap.js';
 import { createSurfaceExpedition, generatePlanetTerrain, triggerSurfacePing, updateSurfaceRover } from './surface.js';
-import { createSystemState, getPlanetById } from './system.js';
+import { createSystemState, findNextSurveyTarget, getPlanetById } from './system.js';
 
 function readBestScore() {
   try { return Math.max(0, Number(localStorage.getItem('starward_best_score')) || 0); } catch { return 0; }
@@ -117,122 +117,107 @@ export class StarwardSurveyApp {
   }
 
   performScan() {
-    if (this.state.log.ended) return;
+    const st = this.state;
+    if (st.log.ended) return;
     this.sound.unlock();
-
-    if (this.state.mode === 'flight') {
-      const res = triggerOrbitalScan(this.state.ship, this.state.system, this.state.scanState);
-      if (res.ok) this.sound.playScan();
-    } else if (this.state.mode === 'surface' && this.state.expedition) {
-      const res = triggerSurfacePing(this.state.expedition, this.state.ship);
-      if (res.ok) this.sound.playScan();
-    }
-    this.hud.sync(this.state);
+    if (st.mode === 'flight') { if (triggerOrbitalScan(st.ship, st.system, st.scanState).ok) this.sound.playScan(); }
+    else if (st.mode === 'surface' && st.expedition && triggerSurfacePing(st.expedition, st.ship).ok) this.sound.playScan();
+    this.hud.sync(st);
   }
 
   performPrimaryAction() {
-    if (this.state.log.ended) return;
+    const st = this.state;
+    if (st.log.ended) return;
     this.sound.unlock();
-
-    if (this.state.mode === 'flight') {
-      const orbitId = this.state.ship.orbitingPlanetId;
+    if (st.mode === 'flight') {
+      const orbitId = st.ship.orbitingPlanetId;
       if (orbitId) {
-        const planet = getPlanetById(this.state.system, orbitId);
-        if (!planet || getRevealedSiteCount(planet) === 0) return;
-        if (this.state.ship.fuel < GAME_CONFIG.landingFuelCost) return;
-
-        this.state.ship.fuel = Math.max(0, this.state.ship.fuel - GAME_CONFIG.landingFuelCost);
-        this.state.ship.vx = 0; this.state.ship.vy = 0; this.state.ship.hitImpulse = 0.4;
-        this.state.surfacePlanetId = planet.id; this.state.expedition = createSurfaceExpedition(planet);
-        this.state.mode = 'surface'; this.triggerTransition(0.82); this.sound.playLand(); this.hud.sync(this.state);
-        return;
+        const planet = getPlanetById(st.system, orbitId);
+        if (!planet || getRevealedSiteCount(planet) === 0 || st.ship.fuel < GAME_CONFIG.landingFuelCost) return;
+        st.ship.fuel = Math.max(0, st.ship.fuel - GAME_CONFIG.landingFuelCost);
+        st.ship.vx = 0; st.ship.vy = 0; st.ship.hitImpulse = 0.4;
+        st.surfacePlanetId = planet.id; st.expedition = createSurfaceExpedition(planet);
+        st.mode = 'surface'; this.triggerTransition(0.82); this.sound.playLand(); this.hud.sync(st); return;
       }
-      if (this.state.ship.dockedAtOrrery && this.state.system.dock) {
-        const dock = this.state.system.dock;
+      if (st.ship.dockedAtOrrery && st.system.dock) {
+        const dock = st.system.dock;
         if (!dock.resupplyUsed) {
           dock.resupplyUsed = true;
-          this.state.ship.fuel = Math.min(this.state.ship.maxFuel, this.state.ship.fuel + dock.resupplyAmount);
-          this.state.ship.hull = Math.min(this.state.ship.maxHull, this.state.ship.hull + dock.resupplyAmount);
-          this.state.log.banner = { planetName: 'ORRERY DOCK', title: 'Emergency Fuel & Hull Repair', desc: 'Survey carrier pumped reserve hydrazine and patched hull plating.', rewardBadge: `+${dock.resupplyAmount} FUEL · +${dock.resupplyAmount} HULL`, points: 0, timer: 3.5 };
-          this.sound.playResupply(); this.hud.sync(this.state);
+          st.ship.fuel = Math.min(st.ship.maxFuel, st.ship.fuel + dock.resupplyAmount);
+          st.ship.hull = Math.min(st.ship.maxHull, st.ship.hull + dock.resupplyAmount);
+          st.log.banner = { planetName: 'ORRERY DOCK', title: 'Emergency Fuel & Hull Repair', desc: 'Survey carrier pumped reserve hydrazine and patched hull plating.', rewardBadge: `+${dock.resupplyAmount} FUEL · +${dock.resupplyAmount} HULL`, points: 0, timer: 3.5 };
+          this.sound.playResupply(); this.hud.sync(st);
         } else {
-          const worldCount = countWorldDiscoveries(this.state.system);
+          const worldCount = countWorldDiscoveries(st.system);
           if (worldCount >= 6) {
-            this.state.log.score += Math.round(this.state.ship.fuel * GAME_CONFIG.remainingFuelScoreFactor);
-            this.state.log.ended = true; this.state.log.victory = worldCount >= this.state.log.totalTarget;
-            this.state.log.endReason = 'Safely docked at Orrery Carrier with survey catalog secured.';
-            this.sound.playResupply(); this.hud.sync(this.state);
+            st.log.score += Math.round(st.ship.fuel * GAME_CONFIG.remainingFuelScoreFactor);
+            st.log.ended = true; st.log.victory = worldCount >= st.log.totalTarget;
+            st.log.endReason = 'Safely docked at Orrery Carrier with survey catalog secured.';
+            this.sound.playResupply(); this.hud.sync(st);
           }
         }
       }
-    } else if (this.state.mode === 'surface') {
-      this.state.ship.fuel = Math.max(0, this.state.ship.fuel - GAME_CONFIG.liftoffFuelCost);
-      this.state.expedition = null; this.state.surfacePlanetId = null; this.state.mode = 'flight';
-      this.triggerTransition(0.78); this.sound.playLiftoff(); this.hud.sync(this.state);
+    } else if (st.mode === 'surface') {
+      const donePl = getPlanetById(st.system, st.surfacePlanetId);
+      if (donePl?.sites.every((s) => s.collected)) {
+        const next = findNextSurveyTarget(st.ship, st.system, donePl.id);
+        if (next) st.ship.targetPlanetId = next.id;
+      }
+      st.ship.fuel = Math.max(0, st.ship.fuel - GAME_CONFIG.liftoffFuelCost);
+      st.expedition = null; st.surfacePlanetId = null; st.mode = 'flight';
+      this.triggerTransition(0.78); this.sound.playLiftoff(); this.hud.sync(st);
     }
   }
 
   toggleStarMap() {
-    if (this.state.mode === 'title' || this.state.log.ended) return;
-    this.state.paused = false;
-    if (this.state.mode === 'starmap') this.state.mode = this.state.previousMode || 'flight';
-    else { this.state.previousMode = this.state.mode; this.state.mode = 'starmap'; }
-    this.triggerTransition(0.42); this.sound.playUi(); this.hud.sync(this.state);
+    const st = this.state;
+    if (st.mode === 'title' || st.log.ended) return;
+    st.paused = false;
+    if (st.mode === 'starmap') st.mode = st.previousMode || 'flight';
+    else { st.previousMode = st.mode; st.mode = 'starmap'; }
+    this.triggerTransition(0.42); this.sound.playUi(); this.hud.sync(st);
   }
 
   handleCanvasHover(x, y) {
-    if (this.state.paused) { this.canvas.style.cursor = 'pointer'; return; }
-    if (this.state.mode === 'starmap') {
-      const hit = hitTestStarMap(x, y, this.width, this.height, this.state.system);
-      this.state.hoveredPlanetId = hit ? hit.id : null;
-      this.canvas.style.cursor = hit ? 'pointer' : 'crosshair';
-      return;
+    const st = this.state;
+    if (st.paused) { this.canvas.style.cursor = 'pointer'; return; }
+    if (st.mode === 'starmap') {
+      const hit = hitTestStarMap(x, y, this.width, this.height, st.system);
+      st.hoveredPlanetId = hit ? hit.id : null; this.canvas.style.cursor = hit ? 'pointer' : 'crosshair'; return;
     }
-    this.state.hoveredPlanetId = null;
-    if (this.state.mode === 'flight') {
+    st.hoveredPlanetId = null;
+    if (st.mode === 'flight') {
       if (Math.hypot(x - 86, y - (this.height - 134)) <= 62) { this.canvas.style.cursor = 'pointer'; return; }
-      const camX = this.state.camX ?? (this.state.ship.x + 115), camY = this.state.camY ?? this.state.ship.y;
+      const camX = st.camX ?? (st.ship.x + 115), camY = st.camY ?? st.ship.y;
       const wx = x - this.width * 0.5 + camX, wy = y - this.height * 0.5 + camY;
-      this.canvas.style.cursor = this.state.system.planets.some((p) => p.signalVisible && Math.hypot(wx - p.x, wy - p.y) <= p.radius + 45) ? 'pointer' : 'crosshair';
-    } else if (this.state.mode === 'surface' && this.state.expedition) {
-      const vp = this.renderer.getSurfaceViewport(this.width, this.height, this.state.expedition), exp = this.state.expedition;
+      this.canvas.style.cursor = st.system.planets.some((p) => p.signalVisible && Math.hypot(wx - p.x, wy - p.y) <= p.radius + 45) ? 'pointer' : 'crosshair';
+    } else if (st.mode === 'surface' && st.expedition) {
+      const vp = this.renderer.getSurfaceViewport(this.width, this.height, st.expedition), exp = st.expedition;
       const sx = (x - vp.ox) / vp.scale, sy = (y - vp.oy) / vp.scale;
       this.canvas.style.cursor = Math.hypot(sx - exp.padX, sy - exp.padY) <= 38 && Math.hypot(exp.rover.x - exp.padX, exp.rover.y - exp.padY) <= 72 ? 'pointer' : 'crosshair';
-    } else {
-      this.canvas.style.cursor = 'crosshair';
-    }
+    } else this.canvas.style.cursor = 'crosshair';
   }
 
   handleCanvasClick(x, y) {
-    if (this.state.paused) { this.togglePause(); return; }
-    if (this.state.mode === 'starmap') {
-      const hit = hitTestStarMap(x, y, this.width, this.height, this.state.system);
-      if (hit) {
-        if (this.state.ship.targetPlanetId === hit.id) this.toggleStarMap();
-        else this.selectTargetPlanet(hit.id);
-      }
+    const st = this.state;
+    if (st.paused) { this.togglePause(); return; }
+    if (st.mode === 'starmap') {
+      const hit = hitTestStarMap(x, y, this.width, this.height, st.system);
+      if (hit) { if (st.ship.targetPlanetId === hit.id) this.toggleStarMap(); else this.selectTargetPlanet(hit.id); }
       return;
     }
-
-    if (this.state.mode === 'surface' && this.state.expedition) {
-      const vp = this.renderer.getSurfaceViewport(this.width, this.height, this.state.expedition), exp = this.state.expedition;
+    if (st.mode === 'surface' && st.expedition) {
+      const vp = this.renderer.getSurfaceViewport(this.width, this.height, st.expedition), exp = st.expedition;
       const sx = (x - vp.ox) / vp.scale, sy = (y - vp.oy) / vp.scale;
-      if (Math.hypot(sx - exp.padX, sy - exp.padY) <= 38 && Math.hypot(exp.rover.x - exp.padX, exp.rover.y - exp.padY) <= 72) {
-        this.performPrimaryAction(); return;
-      }
+      if (Math.hypot(sx - exp.padX, sy - exp.padY) <= 38 && Math.hypot(exp.rover.x - exp.padX, exp.rover.y - exp.padY) <= 72) { this.performPrimaryAction(); return; }
       if (sx >= 0 && sx <= exp.terrain.width && sy >= 0 && sy <= exp.terrain.height) exp.rover.waypoint = { x: sx, y: sy };
       return;
     }
-
-    if (this.state.mode === 'flight') {
+    if (st.mode === 'flight') {
       if (Math.hypot(x - 86, y - (this.height - 134)) <= 62) { this.toggleStarMap(); return; }
-      const camX = this.state.camX ?? (this.state.ship.x + 115), camY = this.state.camY ?? this.state.ship.y;
+      const camX = st.camX ?? (st.ship.x + 115), camY = st.camY ?? st.ship.y;
       const wx = x - this.width * 0.5 + camX, wy = y - this.height * 0.5 + camY;
-      for (const planet of this.state.system.planets) {
-        if (planet.signalVisible && Math.hypot(wx - planet.x, wy - planet.y) <= planet.radius + 45) {
-          this.selectTargetPlanet(planet.id); break;
-        }
-      }
+      for (const p of st.system.planets) if (p.signalVisible && Math.hypot(wx - p.x, wy - p.y) <= p.radius + 45) { this.selectTargetPlanet(p.id); break; }
     }
   }
 
@@ -258,6 +243,8 @@ export class StarwardSurveyApp {
         collectNearbySalvage(st.ship, st.hazardField, (b) => { recordSalvage(st.log, st.ship, b); this.sound.playDiscovery(); });
         sampleCometTail(st.ship, st.hazardField, (c) => { recordCometSample(st.log, st.ship, c); this.sound.playDiscovery(); });
         updateSolarCoronaScoop(st.ship, st.system, clampedDt);
+        if (st.ship.scooping) this.sound.playScoopPulse(performance.now());
+        if (st.ship.gravityAssist) this.sound.playSlingshot(performance.now());
         if (st.ship.thrusting) this.sound.playThrustPulse(performance.now());
         updateOrbitalScans(st.scanState, st.system, clampedDt, (_pl, newly) => { if (newly > 0) this.sound.playScanEcho(newly); }, st.hazardField);
         const tx = st.ship.x + 115 + Math.max(-46, Math.min(46, st.ship.vx * 0.22)), ty = st.ship.y + Math.max(-34, Math.min(34, st.ship.vy * 0.22));

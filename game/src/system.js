@@ -92,3 +92,12 @@ export function createSystemState() {
 
 export function getPlanetById(system, id) { return system.planets.find((p) => p.id === id) ?? null; }
 export function getTotalDiscoveryCount(system) { return system.planets.reduce((s, p) => s + p.sites.length, 0); }
+export function findNextSurveyTarget(ship, system, excludeId = null) {
+  let best = null, bestD = Infinity;
+  for (const p of system.planets) {
+    if (!p.signalVisible || p.id === excludeId || !p.sites.some((s) => !s.collected)) continue;
+    const d = Math.hypot(p.x - ship.x, p.y - ship.y);
+    if (d < bestD) { bestD = d; best = p; }
+  }
+  return best;
+}
