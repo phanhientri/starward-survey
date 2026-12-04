@@ -20,6 +20,7 @@ export const drawChevron = (g, x, y, ang, r, sz, col) => {
 };
 export const label = (g, t, x, y, c, f, a = 'center') => { g.fillStyle = c; g.font = f; g.textAlign = a; g.fillText(t, x, y); };
 export const poly = (g, pts) => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); };
+export const radGrad = (g, x, y, r0, r1, stops) => { const gr = g.createRadialGradient(x, y, r0, x, y, r1); for (const [t, c] of stops) gr.addColorStop(t, c); return gr; };
 
 export const PALETTE = Object.freeze({
   spaceDeep: '#070b16', spaceMid: '#101a32', brass: '#f0b95b', brassBright: '#ffd98e',

@@ -201,9 +201,10 @@ export class StarwardSurveyApp {
       const moveInput = this.input.getMovementState();
       updateAsteroidBelt(st.hazardField, clampedDt);
       if (st.mode === 'flight') {
-        const prevOrbit = st.ship.orbitingPlanetId;
+        const prevOrbit = st.ship.orbitingPlanetId, prevSling = st.ship.gravityAssist;
         updateOrbitalFlight(st.ship, moveInput, st.system, clampedDt);
         if (st.ship.orbitingPlanetId && st.ship.orbitingPlanetId !== prevOrbit) this.sound.playOrbitLock();
+        if (st.ship.gravityAssist && !prevSling) spawnShipBurst(st.ship, st.ship.x, st.ship.y, 'SLINGSHOT +VEL', '#4fd1c5', 8);
         if (resolveAsteroidCollisions(st.ship, st.hazardField)) this.sound.playImpact();
         collectNearbySalvage(st.ship, st.hazardField, (b) => { recordSalvage(st.log, st.ship, b); spawnShipBurst(st.ship, b.x, b.y, `+${GAME_CONFIG.salvagePoints} PTS · +${GAME_CONFIG.salvageFuelReward}F`, '#4fd1c5', 16); this.sound.playDiscovery(); });
         sampleCometTail(st.ship, st.hazardField, (c) => { recordCometSample(st.log, st.ship, c); spawnShipBurst(st.ship, st.ship.x, st.ship.y, '+150 PTS · +12F', '#a6fff4', 18); this.sound.playDiscovery(); });

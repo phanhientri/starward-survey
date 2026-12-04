@@ -7,19 +7,10 @@ import { getPlanetById } from './system.js';
 const $ = (id) => document.getElementById(id);
 
 export function createHudController(callbacks) {
-  const el = {
-    top: $('hud-top'), bottom: $('hud-bottom'), logPanel: $('survey-log-panel'), titleOverlay: $('title-overlay'),
-    summaryOverlay: $('summary-overlay'), modePill: $('mode-pill'), fuelValue: $('fuel-value'), fuelFill: $('fuel-fill'),
-    hullValue: $('hull-value'), hullFill: $('hull-fill'), samplesValue: $('samples-value'), catalogValue: $('catalog-value'),
-    scoreValue: $('score-value'), cyclesValue: $('cycles-value'), upgradesStrip: $('upgrades-strip'), logCountBadge: $('log-count-badge'), logProgressFill: $('log-progress-fill'),
-    logEntries: $('log-entries'), targetName: $('target-name'), targetMeta: $('target-meta'), controlsHint: $('controls-hint'),
-    discoveryBanner: $('discovery-banner'), bannerPlanet: $('banner-planet'), bannerTitle: $('banner-title'), bannerDesc: $('banner-desc'),
-    bannerReward: $('banner-reward'), bannerPoints: $('banner-points'), btnScan: $('btn-scan'), btnLand: $('btn-land'),
-    btnMap: $('btn-map'), btnAudio: $('btn-audio'), btnLaunch: $('btn-launch'), btnRestart: $('btn-restart'),
-    summaryKicker: $('summary-kicker'), summaryHeading: $('summary-heading'), summarySub: $('summary-sub'), summaryScore: $('summary-score'),
-    summaryDiscoveries: $('summary-discoveries'), summarySamples: $('summary-samples'), summaryWorlds: $('summary-worlds'),
-    summaryCommendations: $('summary-commendations'), summaryLogList: $('summary-log-list'), launchHint: document.querySelector('.launch-hint'),
-  };
+  const el = { launchHint: document.querySelector('.launch-hint') };
+  for (const id of 'hud-top hud-bottom survey-log-panel title-overlay summary-overlay mode-pill fuel-value fuel-fill hull-value hull-fill samples-value catalog-value score-value cycles-value upgrades-strip log-count-badge log-progress-fill log-entries target-name target-meta controls-hint discovery-banner banner-planet banner-title banner-desc banner-reward banner-points btn-scan btn-land btn-map btn-audio btn-launch btn-restart summary-kicker summary-heading summary-sub summary-score summary-discoveries summary-samples summary-worlds summary-commendations summary-log-list'.split(' ')) {
+    el[id.replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = $(id);
+  }
 
   for (const [k, cb] of [['btnLaunch', 'onLaunch'], ['btnRestart', 'onRestart'], ['btnScan', 'onScan'], ['btnLand', 'onPrimaryAction'], ['btnMap', 'onToggleMap'], ['btnAudio', 'onToggleAudio']]) {
     el[k].addEventListener('click', () => callbacks[cb]?.());
@@ -64,7 +55,7 @@ export function createHudController(callbacks) {
     reset() { renderedLogCount = -1; renderedUpgradesKey = ''; renderedSummary = false; lastBannerKey = ''; txtCache.clear(); barCache.clear(); },
     sync(state) {
       const { mode, ship, system, log, muted } = state, showHud = mode !== 'title';
-      el.top.classList.toggle('hidden', !showHud); el.bottom.classList.toggle('hidden', !showHud); el.logPanel.classList.toggle('hidden', !showHud); el.titleOverlay.classList.toggle('hidden', mode !== 'title');
+      el.hudTop.classList.toggle('hidden', !showHud); el.hudBottom.classList.toggle('hidden', !showHud); el.surveyLogPanel.classList.toggle('hidden', !showHud); el.titleOverlay.classList.toggle('hidden', mode !== 'title');
       if (!showHud) {
         el.summaryOverlay.classList.add('hidden'); el.discoveryBanner.classList.add('hidden');
         if (el.launchHint) setTxt(el.launchHint, `Keyboard & Mouse · Press Enter or Click to Begin${state.bestScore > 0 ? ` · Best: ${state.bestScore} PTS` : ''}`);

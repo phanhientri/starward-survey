@@ -1,4 +1,4 @@
-import { GAME_CONFIG, PALETTE, TAU, MONO, SANS, tealA, brassA, darkA, doneCount, fillCircle, strokeCircle, line, rrect, drawPill, label, poly } from './config.js';
+import { GAME_CONFIG, PALETTE, TAU, MONO, SANS, tealA, brassA, darkA, doneCount, fillCircle, strokeCircle, line, rrect, drawPill, label, poly, radGrad } from './config.js';
 import { estimateRouteFuel } from './flight.js';
 
 export function computeStarMapRoutes(ship, system) {
@@ -80,9 +80,7 @@ export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, h
     ctx.save(); ctx.setLineDash([3, 7]); ctx.strokeStyle = 'rgba(167,139,250,0.35)'; ctx.lineWidth = 1.3;
     line(ctx, cx + lockedPlanet.x * scale, cy + lockedPlanet.y * scale, cx + nextHop.x * scale, cy + nextHop.y * scale); ctx.restore();
   }
-  const starGrad = ctx.createRadialGradient(cx, cy, 4, cx, cy, 45.6);
-  starGrad.addColorStop(0, '#fff7d6'); starGrad.addColorStop(0.45, '#f5b041'); starGrad.addColorStop(1, 'rgba(245,176,65,0)');
-  fillCircle(ctx, cx, cy, 45.6, starGrad);
+  fillCircle(ctx, cx, cy, 45.6, radGrad(ctx, cx, cy, 4, 45.6, [[0, '#fff7d6'], [0.45, '#f5b041'], [1, 'rgba(245,176,65,0)']]));
   ctx.fillStyle = darkA(0.8); ctx.fillRect(cx - 46, cy + 26, 92, 14);
   label(ctx, 'HELIOS-VESPER', cx, cy + 36, PALETTE.brassBright, `700 10px ${MONO}`);
   if (system.dock) {

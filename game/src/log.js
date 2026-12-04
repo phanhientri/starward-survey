@@ -29,51 +29,38 @@ export function applyUpgradeEffect(ship, system, log, reward) {
   }
 }
 
+function pushLog(log, entry, banner) { log.entries.unshift(entry); log.banner = banner; return entry; }
 export function recordDiscovery(log, ship, system, planet, site) {
   if (site.collected) return null;
-  site.collected = true; site.revealed = true;
-  log.samples += site.samples; log.score += site.points;
+  site.collected = true; site.revealed = true; log.samples += site.samples; log.score += site.points;
   applyUpgradeEffect(ship, system, log, site.reward);
-
   const worldJustCompleted = planet.sites.every((s) => s.collected) && !log.completedWorldIds.has(planet.id);
-  if (worldJustCompleted) {
-    log.completedWorldIds.add(planet.id); log.score += GAME_CONFIG.worldCompletionBonus;
-  }
+  if (worldJustCompleted) { log.completedWorldIds.add(planet.id); log.score += GAME_CONFIG.worldCompletionBonus; }
   if (countWorldDiscoveries(system) >= log.totalTarget) {
     log.score += GAME_CONFIG.fullCatalogBonus + Math.round(ship.fuel * GAME_CONFIG.remainingFuelScoreFactor);
-    log.victory = true; log.ended = true;
-    log.endReason = 'Every anomaly across the six Helios-Vesper worlds has been logged!';
+    log.victory = true; log.ended = true; log.endReason = 'Every anomaly across the six Helios-Vesper worlds has been logged!';
   }
-
   const baseReward = site.reward ? site.reward.badge : `+${site.samples} SAMPLES`;
-  const entry = {
-    id: site.id, planetId: planet.id, planetName: planet.name, title: site.title, kind: site.kind,
-    note: site.note, points: site.points, samples: site.samples, rewardBadge: site.reward ? site.reward.badge : null, cycle: Math.round(ship.cycles), worldJustCompleted,
-  };
-  log.entries.unshift(entry);
-  log.banner = { planetName: planet.name, title: site.title, desc: site.note, rewardBadge: worldJustCompleted ? `${baseReward} · WORLD +${GAME_CONFIG.worldCompletionBonus}` : baseReward, points: site.points, timer: 4.5 };
-  return entry;
+  return pushLog(log,
+    { id: site.id, planetId: planet.id, planetName: planet.name, title: site.title, kind: site.kind, note: site.note, points: site.points, samples: site.samples, rewardBadge: site.reward ? site.reward.badge : null, cycle: Math.round(ship.cycles), worldJustCompleted },
+    { planetName: planet.name, title: site.title, desc: site.note, rewardBadge: worldJustCompleted ? `${baseReward} · WORLD +${GAME_CONFIG.worldCompletionBonus}` : baseReward, points: site.points, timer: 4.5 });
 }
-
 export function recordSalvage(log, ship, buoy) {
   ship.fuel = Math.min(ship.maxFuel, ship.fuel + GAME_CONFIG.salvageFuelReward);
   ship.hull = Math.min(ship.maxHull, ship.hull + GAME_CONFIG.salvageHullReward);
   log.samples += 1; log.score += GAME_CONFIG.salvagePoints;
   const rewardBadge = `+${GAME_CONFIG.salvageFuelReward}F · +${GAME_CONFIG.salvageHullReward} HULL`;
-  const entry = { id: buoy.id, planetId: 'deep-space', planetName: 'DEEP SPACE', title: buoy.title, kind: 'Belt Salvage', note: buoy.note, points: GAME_CONFIG.salvagePoints, samples: 1, rewardBadge, cycle: Math.round(ship.cycles) };
-  log.entries.unshift(entry);
-  log.banner = { planetName: 'ASTEROID BELT SALVAGE', title: buoy.title, desc: buoy.note, rewardBadge, points: GAME_CONFIG.salvagePoints, timer: 3.8 };
-  return entry;
+  return pushLog(log,
+    { id: buoy.id, planetId: 'deep-space', planetName: 'DEEP SPACE', title: buoy.title, kind: 'Belt Salvage', note: buoy.note, points: GAME_CONFIG.salvagePoints, samples: 1, rewardBadge, cycle: Math.round(ship.cycles) },
+    { planetName: 'ASTEROID BELT SALVAGE', title: buoy.title, desc: buoy.note, rewardBadge, points: GAME_CONFIG.salvagePoints, timer: 3.8 });
 }
-
 export function recordCometSample(log, ship, comet) {
   ship.fuel = Math.min(ship.maxFuel, ship.fuel + 12); ship.hull = Math.min(ship.maxHull, ship.hull + 10);
   log.samples += 2; log.score += 150;
   const note = 'Scooped sublimated water-ice and ionized deuterium directly from Halcyon coma.';
-  const entry = { id: 'comet-halcyon', planetId: 'comet-halcyon', planetName: 'SOLAR COMET', title: `${comet.name} Tail`, kind: 'Volatile Plume', note, points: 150, samples: 2, rewardBadge: '+12F · +10 HULL', cycle: Math.round(ship.cycles) };
-  log.entries.unshift(entry);
-  log.banner = { planetName: 'COMET TAIL SCOOP', title: entry.title, desc: note, rewardBadge: '+12F · +10 HULL', points: 150, timer: 3.8 };
-  return entry;
+  return pushLog(log,
+    { id: 'comet-halcyon', planetId: 'comet-halcyon', planetName: 'SOLAR COMET', title: `${comet.name} Tail`, kind: 'Volatile Plume', note, points: 150, samples: 2, rewardBadge: '+12F · +10 HULL', cycle: Math.round(ship.cycles) },
+    { planetName: 'COMET TAIL SCOOP', title: `${comet.name} Tail`, desc: note, rewardBadge: '+12F · +10 HULL', points: 150, timer: 3.8 });
 }
 
 export function evaluateExpeditionStatus(log, ship, mode) {

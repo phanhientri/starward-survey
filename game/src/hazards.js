@@ -1,4 +1,4 @@
-import { GAME_CONFIG, PALETTE, TAU, MONO, tealA, brassA, fillCircle, strokeCircle, label, poly } from './config.js';
+import { GAME_CONFIG, PALETTE, TAU, MONO, tealA, brassA, fillCircle, strokeCircle, label, poly, radGrad } from './config.js';
 function seededRand(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 
 const SALVAGE_TEMPLATES = [
@@ -106,8 +106,8 @@ export function renderHazardField(ctx, hazardField, ship, system, clock) {
   }
   for (const buoy of hazardField.salvages ?? []) {
     if (buoy.collected) continue;
-    const pulse = 1 + 0.22 * Math.sin(clock * 5), glow = ctx.createRadialGradient(buoy.x, buoy.y, 2, buoy.x, buoy.y, 26 * pulse);
-    glow.addColorStop(0, tealA(0.85)); glow.addColorStop(1, tealA(0)); fillCircle(ctx, buoy.x, buoy.y, 26 * pulse, glow);
+    const pulse = 1 + 0.22 * Math.sin(clock * 5);
+    fillCircle(ctx, buoy.x, buoy.y, 26 * pulse, radGrad(ctx, buoy.x, buoy.y, 2, 26 * pulse, [[0, tealA(0.85)], [1, tealA(0)]]));
     ctx.save(); ctx.translate(buoy.x, buoy.y); ctx.rotate(clock * 0.9); ctx.fillStyle = PALETTE.brassBright; ctx.strokeStyle = '#091122'; ctx.lineWidth = 1.4;
     poly(ctx, [[0, -10], [9, 0], [0, 10], [-9, 0]]); ctx.fill(); ctx.stroke(); ctx.restore();
     label(ctx, `SALVAGE · ${buoy.title}`, buoy.x, buoy.y - 18, PALETTE.teal, `700 10px ${MONO}`);
@@ -130,8 +130,7 @@ export function renderHazardField(ctx, hazardField, ship, system, clock) {
     ctx.fillStyle = ionTail; poly(ctx, [[0, -7], [155, -24], [155, 24], [0, 7]]); ctx.fill();
     const dustTail = ctx.createLinearGradient(0, 0, 110, 16); dustTail.addColorStop(0, 'rgba(255,217,142,0.55)'); dustTail.addColorStop(1, 'rgba(255,217,142,0)');
     ctx.fillStyle = dustTail; poly(ctx, [[0, -4], [110, 2], [110, 26], [0, 5]]); ctx.fill();
-    const coma = ctx.createRadialGradient(0, 0, 2, 0, 0, 22); coma.addColorStop(0, '#ffffff'); coma.addColorStop(0.45, '#a6fff4'); coma.addColorStop(1, tealA(0));
-    fillCircle(ctx, 0, 0, 22, coma); ctx.restore();
+    fillCircle(ctx, 0, 0, 22, radGrad(ctx, 0, 0, 2, 22, [[0, '#ffffff'], [0.45, '#a6fff4'], [1, tealA(0)]])); ctx.restore();
     label(ctx, c.sampled ? 'COMET HALCYON (SAMPLED)' : 'COMET HALCYON · SCOOP TAIL', c.x, c.y - 24, c.sampled ? PALETTE.muted : PALETTE.teal, `700 10px ${MONO}`);
   }
   ctx.restore();

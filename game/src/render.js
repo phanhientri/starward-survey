@@ -1,4 +1,4 @@
-import { GAME_CONFIG, PALETTE, TAU, MONO, SANS, tealA, brassA, darkA, doneCount, fillCircle, strokeCircle, line, rrect, drawPill, drawChevron, label, poly } from './config.js';
+import { GAME_CONFIG, PALETTE, TAU, MONO, SANS, tealA, brassA, darkA, doneCount, fillCircle, strokeCircle, line, rrect, drawPill, drawChevron, label, poly, radGrad } from './config.js';
 import { estimateRouteFuel, predictFlightArc } from './flight.js';
 import { renderHazardField } from './hazards.js';
 import { renderStarMapCanvas } from './starmap.js';
@@ -28,9 +28,7 @@ export function bakePlanetSprites(planets) {
     const p = planets[pi], r = p.radius, pad = p.hasRings ? r * 1.48 : r * 0.68, size = Math.ceil((r + pad) * 2);
     const canvas = document.createElement('canvas'); canvas.width = size; canvas.height = size;
     const g = canvas.getContext('2d'), cx = size * 0.5, cy = size * 0.5;
-    const halo = g.createRadialGradient(cx, cy, r * 0.72, cx, cy, r * 1.6);
-    halo.addColorStop(0, p.atmosphere); halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    fillCircle(g, cx, cy, r * 1.6, halo);
+    fillCircle(g, cx, cy, r * 1.6, radGrad(g, cx, cy, r * 0.72, r * 1.6, [[0, p.atmosphere], [1, 'rgba(0,0,0,0)']]));
     if (p.hasRings) drawRingHalf(g, cx, cy, r, p.ringColors, true);
     const d = Math.ceil(r * 2 + 4), off = document.createElement('canvas'); off.width = d; off.height = d;
     const og = off.getContext('2d'), img = og.createImageData(d, d), buf = img.data;
@@ -149,9 +147,7 @@ function drawSiteLandmark(ctx, site, sx, sy, planet, clock) {
     drawPill(ctx, `LOGGED · ${site.title}`, sx, sy - 23, PALETTE.teal, darkA(0.78), `700 11px ${MONO}`);
     return;
   }
-  const sGlow = ctx.createRadialGradient(sx, sy, 2, sx, sy, 46 * pulse);
-  sGlow.addColorStop(0, tealA(0.88)); sGlow.addColorStop(0.5, brassA(0.34)); sGlow.addColorStop(1, tealA(0));
-  fillCircle(ctx, sx, sy, 46 * pulse, sGlow);
+  fillCircle(ctx, sx, sy, 46 * pulse, radGrad(ctx, sx, sy, 2, 46 * pulse, [[0, tealA(0.88)], [0.5, brassA(0.34)], [1, tealA(0)]]));
   ctx.save(); ctx.translate(sx, sy); ctx.rotate(clock * 0.8); ctx.setLineDash([6, 5]); strokeCircle(ctx, 0, 0, 20, 'rgba(255,217,142,0.72)', 1.4); ctx.restore();
   ctx.save(); ctx.translate(sx, sy);
   ctx.fillStyle = 'rgba(4,8,18,0.45)'; ctx.beginPath(); ctx.ellipse(4, 6, 11, 8, 0, 0, TAU); ctx.fill();
@@ -181,8 +177,9 @@ function drawSectorMiniRadar(ctx, height, ship, system, scanState, hazardField) 
 
 export function createGameRenderer(canvas, system) {
   const ctx = canvas.getContext('2d'), stars = createStarfield(300), planetSprites = bakePlanetSprites(system.planets), nebulaCanvas = bakeNebulaCanvas(240, 150);
-  const neb1Grad = ctx.createRadialGradient(0, 0, 20, 0, 0, 420); neb1Grad.addColorStop(0, tealA(0.11)); neb1Grad.addColorStop(1, tealA(0));
-  const neb2Grad = ctx.createRadialGradient(0, 0, 20, 0, 0, 440); neb2Grad.addColorStop(0, 'rgba(224, 122, 71, 0.1)'); neb2Grad.addColorStop(1, 'rgba(224, 122, 71, 0)');
+  const neb1Grad = radGrad(ctx, 0, 0, 20, 420, [[0, tealA(0.11)], [1, tealA(0)]]);
+  const neb2Grad = radGrad(ctx, 0, 0, 20, 440, [[0, 'rgba(224,122,71,0.1)'], [1, 'rgba(224,122,71,0)']]);
+  const starGlow = radGrad(ctx, 0, 0, system.star.radius * 0.2, system.star.radius * 2.5, [[0, '#fff7d6'], [0.36, system.star.midColor], [0.62, system.star.glowColor], [1, 'rgba(240,152,56,0)']]);
   let cachedBg = null, cachedBgW = 0, cachedBgH = 0;
   function drawBackdrop(width, height, camX, camY, clock) {
     if (!cachedBg || cachedBgW !== width || cachedBgH !== height) {
@@ -213,9 +210,7 @@ export function createGameRenderer(canvas, system) {
     ctx.save(); ctx.strokeStyle = brassA(0.34); ctx.lineWidth = 1.2;
     for (let ta = -0.22; ta <= 1.18; ta += 0.28) line(ctx, sunX + Math.cos(ta) * 334, sunY + Math.sin(ta) * 334, sunX + Math.cos(ta) * 346, sunY + Math.sin(ta) * 346);
     ctx.restore();
-    const sunGrad = ctx.createRadialGradient(sunX, sunY, 14, sunX, sunY, 260);
-    sunGrad.addColorStop(0, '#fff7d6'); sunGrad.addColorStop(0.22, '#f5b041'); sunGrad.addColorStop(0.55, 'rgba(224,122,71,0.3)'); sunGrad.addColorStop(1, 'rgba(224,122,71,0)');
-    fillCircle(ctx, sunX, sunY, 260, sunGrad);
+    fillCircle(ctx, sunX, sunY, 260, radGrad(ctx, sunX, sunY, 14, 260, [[0, '#fff7d6'], [0.22, '#f5b041'], [0.55, 'rgba(224,122,71,0.3)'], [1, 'rgba(224,122,71,0)']]));
     const heroSprite = planetSprites.get('ochre-crown'), px = width * 0.34, py = height * 0.52;
     if (heroSprite) ctx.drawImage(heroSprite, px - 185, py - 185, 370, 370);
     const moonAng = clock * 0.25 - 0.55, moonX = px + Math.cos(moonAng) * 144, moonY = py + Math.sin(moonAng) * 44;
@@ -259,9 +254,7 @@ export function createGameRenderer(canvas, system) {
     if (zoom !== 1) ctx.scale(zoom, zoom);
     ctx.translate(-camX, -camY);
     for (const planet of system.planets) strokeCircle(ctx, system.star.x, system.star.y, planet.orbitRadius, planet.signalVisible ? brassA(0.14) : 'rgba(167,139,250,0.08)', 1.2);
-    const starGlow = ctx.createRadialGradient(system.star.x, system.star.y, system.star.radius * 0.2, system.star.x, system.star.y, system.star.radius * 2.5);
-    starGlow.addColorStop(0, '#fff7d6'); starGlow.addColorStop(0.36, system.star.midColor); starGlow.addColorStop(0.62, system.star.glowColor); starGlow.addColorStop(1, 'rgba(240,152,56,0)');
-    fillCircle(ctx, system.star.x, system.star.y, system.star.radius * 2.5, starGlow);
+    ctx.save(); ctx.translate(system.star.x, system.star.y); fillCircle(ctx, 0, 0, system.star.radius * 2.5, starGlow); ctx.restore();
     ctx.save(); ctx.lineCap = 'round';
     strokeCircle(ctx, system.star.x, system.star.y, system.star.radius * (0.98 + Math.sin(clock * 2.6) * 0.025), 'rgba(255,244,200,0.34)', 2);
     for (let k = 0; k < 3; k++) {
@@ -309,9 +302,8 @@ export function createGameRenderer(canvas, system) {
       }
     }
     for (const wave of scanState.waves) {
-      const alpha = 1 - wave.age / wave.duration, pulseFill = ctx.createRadialGradient(wave.x, wave.y, wave.radius * 0.68, wave.x, wave.y, wave.radius);
-      ctx.save(); pulseFill.addColorStop(0, tealA(0)); pulseFill.addColorStop(1, tealA(alpha * 0.24));
-      fillCircle(ctx, wave.x, wave.y, wave.radius, pulseFill);
+      const alpha = 1 - wave.age / wave.duration;
+      ctx.save(); fillCircle(ctx, wave.x, wave.y, wave.radius, radGrad(ctx, wave.x, wave.y, wave.radius * 0.68, wave.radius, [[0, tealA(0)], [1, tealA(alpha * 0.24)]]));
       strokeCircle(ctx, wave.x, wave.y, wave.radius, tealA(alpha * 0.96), 3);
       strokeCircle(ctx, wave.x, wave.y, wave.radius * 0.85, brassA(alpha * 0.55), 1.4);
       const sweepAng = wave.age * 4.2; ctx.beginPath(); ctx.moveTo(wave.x, wave.y); ctx.arc(wave.x, wave.y, wave.radius, sweepAng - 0.34, sweepAng); ctx.closePath();
@@ -350,8 +342,10 @@ export function createGameRenderer(canvas, system) {
     drawAstrolabeShip(ctx, ship.x, ship.y, ship.angle, ship.thrusting, ship.braking, clock, 1.18);
     if (ship.scooping) strokeCircle(ctx, ship.x, ship.y, 29 + Math.sin(clock * 16) * 2, brassA(0.68), 2);
     if (ship.aligning) {
-      ctx.save(); ctx.translate(ship.x, ship.y); ctx.rotate(ship.angle); ctx.strokeStyle = PALETTE.brassBright; ctx.lineWidth = 1.8;
+      ctx.save(); ctx.translate(ship.x, ship.y); ctx.rotate(ship.angle);
+      ctx.strokeStyle = PALETTE.brassBright; ctx.lineWidth = 1.8;
       for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(4, 0, 26, s * 0.18, s * 0.62, s < 0); ctx.stroke(); }
+      ctx.setLineDash([4, 6]); ctx.strokeStyle = brassA(0.45); ctx.lineWidth = 1.2; line(ctx, 28, 0, 155, 0);
       ctx.restore();
     }
     for (const ft of ship.floats ?? []) { ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife); label(ctx, ft.text, ft.x, ft.y, ft.color, `800 13px ${MONO}`); }
@@ -405,10 +399,9 @@ export function createGameRenderer(canvas, system) {
       ctx.lineTo(expedition.terrain.width, 165); ctx.bezierCurveTo(620, 265, 280, 120, 0, 185); ctx.closePath(); ctx.fill();
     }
     for (const hz of expedition.terrain.hazards) {
-      const pulse = 0.74 + 0.26 * Math.sin(clock * 3.4 + hz.phase), hGrad = ctx.createRadialGradient(hz.x, hz.y, 4, hz.x, hz.y, hz.radius);
+      const pulse = 0.74 + 0.26 * Math.sin(clock * 3.4 + hz.phase);
       const hazardCore = planet.biome === 'basalt' ? 'rgba(255,114,56,0.72)' : planet.biome === 'glacier' ? 'rgba(125,211,252,0.65)' : planet.biome === 'obsidian' ? 'rgba(167,139,250,0.72)' : brassA(0.56);
-      hGrad.addColorStop(0, hazardCore); hGrad.addColorStop(1, 'rgba(0,0,0,0)');
-      fillCircle(ctx, hz.x, hz.y, hz.radius * pulse, hGrad);
+      fillCircle(ctx, hz.x, hz.y, hz.radius * pulse, radGrad(ctx, hz.x, hz.y, 4, hz.radius, [[0, hazardCore], [1, 'rgba(0,0,0,0)']]));
       ctx.save(); ctx.translate(hz.x, hz.y); ctx.rotate(clock * 0.65 + hz.phase);
       ctx.setLineDash([5, 5]); strokeCircle(ctx, 0, 0, hz.radius * 0.78, 'rgba(242,95,92,0.56)', 1.3); ctx.restore();
     }
@@ -486,9 +479,11 @@ export function createGameRenderer(canvas, system) {
     }
     drawCompassRover(ctx, expedition.rover, clock);
     const wColor = planet.biome === 'basalt' ? '#ffb26b' : planet.biome === 'marsh' ? '#4fd1c5' : planet.biome === 'glacier' ? '#dcf2ff' : planet.biome === 'obsidian' ? '#dfcfff' : planet.colors[3];
+    const isFlicker = planet.biome === 'basalt' || planet.biome === 'obsidian', isBio = planet.biome === 'marsh' || planet.biome === 'relic';
     for (const w of expedition.weather ?? []) {
-      ctx.globalAlpha = w.alpha;
-      if (planet.biome === 'canyon') { ctx.fillStyle = wColor; ctx.fillRect(w.x, w.y, w.size * 3.2, 1.3); } else fillCircle(ctx, w.x, w.y, w.size, wColor);
+      ctx.globalAlpha = isFlicker ? w.alpha * (0.55 + 0.45 * Math.sin(clock * 8 + w.x)) : w.alpha;
+      if (planet.biome === 'canyon') { ctx.fillStyle = wColor; ctx.fillRect(w.x, w.y, w.size * 3.2, 1.3); }
+      else { if (isBio) fillCircle(ctx, w.x, w.y, w.size * 1.9, tealA(w.alpha * 0.25)); fillCircle(ctx, w.x, w.y, w.size, wColor); }
     }
     ctx.globalAlpha = 1;
     if (expedition.rover.hazardExposure > 0.05) { ctx.strokeStyle = `rgba(242,95,92,${expedition.rover.hazardExposure * 0.85})`; ctx.lineWidth = 8; ctx.strokeRect(4, 4, expedition.terrain.width - 8, expedition.terrain.height - 8); }
