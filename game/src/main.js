@@ -32,7 +32,7 @@ export class StarwardSurveyApp {
       onScan: () => { if (this.state.mode === 'title') this.launchExpedition(); else if (!this.state.paused && (this.state.mode === 'flight' || this.state.mode === 'surface')) this.performScan(); },
       onPrimaryAction: () => { if (this.state.mode === 'title' || this.state.log.ended) this.launchExpedition(); else if (!this.state.paused) this.performPrimaryAction(); },
       onToggleMap: () => this.toggleStarMap(), onTogglePause: () => this.togglePause(),
-      onQuickTarget: (idx) => this.quickTargetPlanet(idx), onCycleTarget: () => this.cycleNextTarget(), onToggleAudio: () => { this.state.muted = this.sound.toggleMute(); },
+      onQuickTarget: (idx) => this.quickTargetPlanet(idx), onCycleTarget: () => this.cycleNextTarget(), onHomeBeacon: () => this.activateDockBeacon(), onToggleAudio: () => { this.state.muted = this.sound.toggleMute(); },
       onToggleZoom: () => { if (this.state.mode === 'flight') { this.state.targetZoom = this.state.targetZoom < 0.9 ? 1 : 0.76; this.sound.playUi(); } },
       onWheel: (dy) => { if (this.state.mode !== 'flight') return false; this.state.targetZoom = clamp(this.state.targetZoom - sign(dy) * 0.08, 0.72, 1.18); return true; },
       onEscape: () => { if (this.state.mode === 'starmap') this.toggleStarMap(); else if (this.state.paused) this.togglePause(); },
@@ -45,7 +45,7 @@ export class StarwardSurveyApp {
 
   resetWorld(mode = 'flight') {
     const system = createSystemState();
-    this.state = { mode, previousMode: 'flight', system, ship: createShipState(), hazardField: createHazardField(system), scanState: createScanState(), log: createSurveyLog(system), expedition: null, surfacePlanetId: null, titleWorldId: 'ochre-crown', hoveredPlanetId: null, hoveredSiteId: null, hoveredPad: false, muted: this.sound.isMuted(), paused: false, bestScore: readBestScore(), isNewRecord: false, clock: 0, camX: 370, camY: -120, camZoom: 1, targetZoom: 1, transitionAlpha: 0 };
+    this.state = { mode, previousMode: 'flight', system, ship: createShipState(), hazardField: createHazardField(system), scanState: createScanState(), log: createSurveyLog(system), expedition: null, surfacePlanetId: null, titleWorldId: 'ochre-crown', hoveredPlanetId: null, hoveredSiteId: null, hoveredPad: false, hoveredRadar: false, muted: this.sound.isMuted(), paused: false, bestScore: readBestScore(), isNewRecord: false, clock: 0, camX: 370, camY: -120, camZoom: 1, targetZoom: 1, transitionAlpha: 0 };
   }
 
   selectTargetPlanet(id) {
@@ -64,6 +64,13 @@ export class StarwardSurveyApp {
     if (st.mode === 'flight') spawnShipBurst(st.ship, st.ship.x, st.ship.y, `LOCK · ${next.name.toUpperCase()}`, '#ffd98e', 0);
   }
 
+  activateDockBeacon() {
+    const st = this.state;
+    if (st.log.ended || (st.mode !== 'flight' && st.mode !== 'starmap') || !st.system.dock) return;
+    st.ship.dockGuideTimer = 14;
+    if (st.mode === 'starmap') this.toggleStarMap(); else this.sound.playUi();
+    spawnShipBurst(st.ship, st.ship.x, st.ship.y, 'COURSE · ORRERY DOCK', '#4fd1c5', 0);
+  }
   togglePause() { const st = this.state; if (!st.log.ended && (st.mode === 'flight' || st.mode === 'surface')) { st.paused = !st.paused; this.sound.playUi(); this.hud.sync(st); } }
   triggerTransition(alpha = 0.72) { this.state.transitionAlpha = max(this.state.transitionAlpha ?? 0, alpha); }
 
@@ -139,7 +146,7 @@ export class StarwardSurveyApp {
   inRadar(x, y) { return hypot(x - 86, y - (this.height - 134)) <= 62; }
   inDock(wx, wy) { const st = this.state, d = st.system.dock; return Boolean(st.ship.dockedAtOrrery && d && hypot(wx - d.x, wy - d.y) <= d.dockRadius); }
   handleCanvasHover(x, y) {
-    const st = this.state; st.hoveredSiteId = null; st.hoveredPad = false;
+    const st = this.state; st.hoveredSiteId = null; st.hoveredPad = false; st.hoveredRadar = false;
     if (st.paused) { this.canvas.style.cursor = 'pointer'; return; }
     if (st.mode === 'starmap') {
       const hit = hitTestStarMap(x, y, this.width, this.height, st.system);
@@ -148,7 +155,7 @@ export class StarwardSurveyApp {
     }
     st.hoveredPlanetId = null;
     if (st.mode === 'flight') {
-      if (this.inRadar(x, y)) { this.canvas.style.cursor = 'pointer'; return; }
+      if (this.inRadar(x, y)) { st.hoveredRadar = true; this.canvas.style.cursor = 'pointer'; return; }
       const [wx, wy] = this.toWorld(x, y), hp = st.system.planets.find((p) => p.signalVisible && hypot(wx - p.x, wy - p.y) <= p.radius + 45);
       st.hoveredPlanetId = hp ? hp.id : this.inDock(wx, wy) ? '__dock__' : null;
       this.canvas.style.cursor = st.hoveredPlanetId ? 'pointer' : 'crosshair';
@@ -163,7 +170,7 @@ export class StarwardSurveyApp {
     if (st.mode === 'starmap') {
       const hit = hitTestStarMap(x, y, this.width, this.height, st.system);
       if (hit) { if (st.ship.targetPlanetId === hit.id) this.toggleStarMap(); else this.selectTargetPlanet(hit.id); }
-      else if (hitTestStarMapDock(x, y, this.width, this.height, st.system)) { st.ship.dockGuideTimer = 14; this.toggleStarMap(); spawnShipBurst(st.ship, st.ship.x, st.ship.y, 'COURSE · ORRERY DOCK', '#4fd1c5', 0); }
+      else if (hitTestStarMapDock(x, y, this.width, this.height, st.system)) this.activateDockBeacon();
       return;
     }
     if (st.mode === 'surface' && st.expedition) {
@@ -226,6 +233,7 @@ export class StarwardSurveyApp {
         if (pl) updateSurfaceRover(st.expedition, pl, sh, moveInput, cdt, (site) => { sh.hitImpulse = 0.35; const res = recordDiscovery(st.log, sh, st.system, pl, site); if (st.log.victory) snd.playVictory(); else if (res?.worldJustCompleted) snd.playWorldComplete(); else snd.playDiscovery(); });
         if (sh.hitImpulse > 0) sh.hitImpulse = max(0, sh.hitImpulse - cdt * 2.5);
         if (st.expedition.rover.hazardExposure > 0.25) snd.playHazardTick(now);
+        if (hypot(st.expedition.rover.vx, st.expedition.rover.vy) > 35) snd.playRoverTick(now);
         if (st.expedition.rover.extractingSiteId) snd.playExtractTick(st.expedition.rover.extractProgress, now);
       }
       if ((st.mode === 'flight' || st.mode === 'surface') && (sh.fuel / sh.maxFuel < 0.22 || sh.hull / sh.maxHull < 0.3)) snd.playWarning(now);

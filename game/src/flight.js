@@ -46,8 +46,8 @@ export function predictFlightArc(ship, system, steps = 18, stepDt = 0.14) {
 export function updateOrbitalFlight(ship, inputState, system, dt) {
   const turnDir = (inputState.right ? 1 : 0) - (inputState.left ? 1 : 0);
   ship.aligning = false;
-  if (turnDir === 0 && inputState.align && ship.targetPlanetId) {
-    const tgt = system.planets.find((p) => p.id === ship.targetPlanetId);
+  if (turnDir === 0 && inputState.align) {
+    const tgt = ship.dockGuideTimer > 0 && system.dock ? system.dock : system.planets.find((p) => p.id === ship.targetPlanetId);
     if (tgt) { const diff = wrapAngle(Math.atan2(tgt.y - ship.y, tgt.x - ship.x) - ship.angle); if (abs(diff) > 0.03) { ship.angle += Math.sign(diff) * min(abs(diff), C.turnSpeed * dt); ship.aligning = true; } }
   } else ship.angle += turnDir * C.turnSpeed * dt;
   ship.thrusting = false; ship.braking = false;

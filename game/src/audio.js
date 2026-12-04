@@ -1,5 +1,6 @@
 export function createSoundEngine() {
-  let ctx = null, muted = false, lastThrustTick = 0, lastBrakeTick = 0, lastExtractTick = 0, lastWarningTick = 0, lastScoopTick = 0, lastSlingTick = 0, lastHazardTick = 0;
+  let ctx = null, muted = false;
+  const cd = {};
   try { muted = localStorage.getItem('starward_muted') === '1'; } catch {}
 
   function ensureContext() {
@@ -21,6 +22,7 @@ export function createSoundEngine() {
 
   const seq = (arr) => arr.forEach((n) => tone(...n));
   const chord = (fs, dur, g, step) => fs.forEach((f, i) => tone(f, dur, i < 2 ? 'triangle' : 'sine', g, i * step));
+  const lim = (k, ms, fn) => (t) => { if (t - (cd[k] || 0) >= ms) { cd[k] = t; fn(); } };
 
   return {
     unlock() { ensureContext(); }, isMuted() { return muted; }, toggleMute() { muted = !muted; try { localStorage.setItem('starward_muted', muted ? '1' : '0'); } catch {} return muted; },
@@ -32,15 +34,16 @@ export function createSoundEngine() {
     playLand() { seq([[220, 0.25, 'sawtooth', 0.05, 0], [165, 0.32, 'triangle', 0.07, 0.12]]); },
     playLiftoff() { seq([[190, 0.18, 'triangle', 0.06, 0], [310, 0.24, 'sine', 0.07, 0.08]]); },
     playUi() { tone(540, 0.07, 'sine', 0.04, 0); },
-    playThrustPulse(t) { if (t - lastThrustTick >= 140) { lastThrustTick = t; tone(95 + Math.random() * 18, 0.12, 'sawtooth', 0.022, 0); } },
-    playBrakePulse(t) { if (t - lastBrakeTick >= 130) { lastBrakeTick = t; tone(260 + Math.random() * 35, 0.08, 'triangle', 0.02, 0); } },
+    playThrustPulse: lim('th', 140, () => tone(95 + Math.random() * 18, 0.12, 'sawtooth', 0.022, 0)),
+    playBrakePulse: lim('br', 130, () => tone(260 + Math.random() * 35, 0.08, 'triangle', 0.02, 0)),
     playResupply() { seq([[330, 0.2, 'sine', 0.07, 0], [440, 0.22, 'sine', 0.07, 0.09], [660, 0.3, 'triangle', 0.08, 0.18]]); },
     playImpact() { seq([[110, 0.22, 'square', 0.06, 0], [72, 0.28, 'sawtooth', 0.05, 0.04]]); },
-    playExtractTick(p, t) { if (t - lastExtractTick >= 180) { lastExtractTick = t; tone(360 + Math.min(1, p) * 320, 0.09, 'sine', 0.035, 0); } },
-    playScoopPulse(t) { if (t - lastScoopTick >= 220) { lastScoopTick = t; seq([[520 + Math.random() * 40, 0.14, 'sine', 0.025, 0], [780, 0.14, 'triangle', 0.02, 0.04]]); } },
-    playSlingshot(t) { if (t - lastSlingTick >= 900) { lastSlingTick = t; seq([[340, 0.14, 'sine', 0.04, 0], [510, 0.22, 'triangle', 0.04, 0.07]]); } },
+    playExtractTick(p, t) { if (t - (cd.ex || 0) >= 180) { cd.ex = t; tone(360 + Math.min(1, p) * 320, 0.09, 'sine', 0.035, 0); } },
+    playScoopPulse: lim('sc', 220, () => seq([[520 + Math.random() * 40, 0.14, 'sine', 0.025, 0], [780, 0.14, 'triangle', 0.02, 0.04]])),
+    playSlingshot: lim('sl', 900, () => seq([[340, 0.14, 'sine', 0.04, 0], [510, 0.22, 'triangle', 0.04, 0.07]])),
     playOrbitLock() { seq([[587.33, 0.11, 'sine', 0.035, 0], [783.99, 0.16, 'triangle', 0.035, 0.06]]); },
-    playHazardTick(t) { if (t - lastHazardTick >= 380) { lastHazardTick = t; tone(145 + Math.random() * 45, 0.09, 'sawtooth', 0.028, 0); } },
-    playWarning(t) { if (t - lastWarningTick >= 3600) { lastWarningTick = t; seq([[280, 0.11, 'triangle', 0.045, 0], [220, 0.14, 'triangle', 0.04, 0.14]]); } },
+    playHazardTick: lim('hz', 380, () => tone(145 + Math.random() * 45, 0.09, 'sawtooth', 0.028, 0)),
+    playRoverTick: lim('rv', 175, () => tone(135 + Math.random() * 20, 0.05, 'triangle', 0.014, 0)),
+    playWarning: lim('wn', 3600, () => seq([[280, 0.11, 'triangle', 0.045, 0], [220, 0.14, 'triangle', 0.04, 0.14]])),
   };
 }

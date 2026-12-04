@@ -135,9 +135,9 @@ function drawSiteLandmark(ctx, site, sx, sy, planet, clock) {
   drawPill(ctx, site.reward ? site.reward.badge : `+${site.points} PTS`, sx, sy + 29, teal, darkA(0.76), `700 10px ${MONO}`, 10, 15);
 }
 
-function drawSectorMiniRadar(ctx, height, ship, system, scanState, hazardField, clock) {
+function drawSectorMiniRadar(ctx, height, ship, system, scanState, hazardField, clock, hoveredRadar) {
   const cx = 86, cy = height - 134, r = 58, scale = r / 2250, sw = clock * 0.85;
-  ctx.save(); fillCircle(ctx, cx, cy, r, 'rgba(8,14,28,0.86)'); strokeCircle(ctx, cx, cy, r, brassA(0.52), 1.5);
+  ctx.save(); fillCircle(ctx, cx, cy, r, 'rgba(8,14,28,.86)'); strokeCircle(ctx, cx, cy, r, hoveredRadar ? tealA(0.92) : brassA(0.52), hoveredRadar ? 2.2 : 1.5);
   for (const frac of [0.35, 0.7]) strokeCircle(ctx, cx, cy, r * frac, brassA(0.16), 1);
   ctx.strokeStyle = brassA(0.26); ctx.lineWidth = 1; line(ctx, cx, cy, cx + cos(sw) * r, cy + sin(sw) * r);
   fillCircle(ctx, cx, cy, 4, '#f5b041');
@@ -145,9 +145,11 @@ function drawSectorMiniRadar(ctx, height, ship, system, scanState, hazardField, 
   if (hazardField?.comet && !hazardField.comet.sampled) fillCircle(ctx, cx + hazardField.comet.x * scale, cy + hazardField.comet.y * scale, 2.2, '#a6fff4');
   for (const buoy of hazardField?.salvages ?? []) if (!buoy.collected) { ctx.fillStyle = teal; ctx.fillRect(cx + buoy.x * scale - 1.5, cy + buoy.y * scale - 1.5, 3, 3); }
   for (const p of system.planets) if (p.signalVisible) fillCircle(ctx, cx + p.x * scale, cy + p.y * scale, p.id === ship.targetPlanetId ? 3.5 : 2.3, p.id === ship.targetPlanetId ? gold : p.colors[2]);
+  const bTgt = ship.dockGuideTimer > 0 && system.dock ? system.dock : getPlanetById(system, ship.targetPlanetId);
+  if (bTgt) dashLine(ctx, cx + ship.x * scale, cy + ship.y * scale, cx + bTgt.x * scale, cy + bTgt.y * scale, ship.dockGuideTimer > 0 ? tealA(0.55) : goldA(0.45), 1, [2, 3]);
   for (const wave of scanState.waves) strokeCircle(ctx, cx + wave.x * scale, cy + wave.y * scale, wave.radius * scale, tealA(0.75), 1.2);
   fillCircle(ctx, cx + ship.x * scale, cy + ship.y * scale, 3.2, teal);
-  label(ctx, 'SECTOR RADAR', cx, cy + r + 13, muted, `700 9px ${MONO}`); ctx.restore();
+  label(ctx, hoveredRadar ? 'OPEN MAP [M]' : 'SECTOR RADAR', cx, cy + r + 13, hoveredRadar ? teal : muted, `700 9px ${MONO}`); ctx.restore();
 }
 
 export function createGameRenderer(canvas, system) {
@@ -354,7 +356,7 @@ export function createGameRenderer(canvas, system) {
     }
     ctx.restore();
     if (abs(zoom - 1) > 0.03) drawPill(ctx, `ZOOM ${zoom.toFixed(2)}× [Z]`, 86, height - 208, teal, darkA(0.88), `700 9px ${MONO}`, 10, 15);
-    drawSectorMiniRadar(ctx, height, ship, system, scanState, hazardField, clock);
+    drawSectorMiniRadar(ctx, height, ship, system, scanState, hazardField, clock, state.hoveredRadar);
   }
 
   function renderSurfaceScene(width, height, state) {
@@ -461,10 +463,11 @@ export function createGameRenderer(canvas, system) {
     for (const ft of exp.floatingTexts ?? []) { ctx.globalAlpha = max(0, ft.life / ft.maxLife); label(ctx, ft.text, ft.x, ft.y, ft.color ?? gold, `800 14px ${MONO}`); }
     ctx.globalAlpha = 1;
     if (rover.waypoint) {
-      const wp = rover.waypoint;
+      const wp = rover.waypoint, wpDist = hypot(wp.x - rover.x, wp.y - rover.y);
       dashLine(ctx, rover.x, rover.y, wp.x, wp.y, brassA(0.35), 1.3, [4, 5]);
       strokeCircle(ctx, wp.x, wp.y, 8, gold, 1.6); fillCircle(ctx, wp.x, wp.y, 2.5, gold);
       ctx.strokeStyle = gold; ctx.lineWidth = 1.6; crossTicks(ctx, wp.x, wp.y, 10, 14);
+      if (wpDist > 45) label(ctx, `${Math.round(wpDist)}m`, wp.x, wp.y - 17, gold, `700 9px ${MONO}`);
     }
     drawCompassRover(ctx, rover, clock);
     const warn = rover.hazardExposure > 0.35 ? 'HAZARD · HULL' : ship.fuel < 14 && !allLogged ? 'LOW FUEL · [E] LIFT OFF' : null;
