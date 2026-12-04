@@ -348,6 +348,7 @@ export function createGameRenderer(canvas, system) {
       drawPill(ctx, 'SLINGSHOT +VEL', ship.x, ship.y + 52, PALETTE.teal, darkA(0.88), `700 9px ${MONO}`, 10, 14);
     }
     drawAstrolabeShip(ctx, ship.x, ship.y, ship.angle, ship.thrusting, ship.braking, clock, 1.18);
+    if (ship.scooping) strokeCircle(ctx, ship.x, ship.y, 29 + Math.sin(clock * 16) * 2, brassA(0.68), 2);
     if (ship.aligning) {
       ctx.save(); ctx.translate(ship.x, ship.y); ctx.rotate(ship.angle); ctx.strokeStyle = PALETTE.brassBright; ctx.lineWidth = 1.8;
       for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(4, 0, 26, s * 0.18, s * 0.62, s < 0); ctx.stroke(); }
@@ -408,7 +409,8 @@ export function createGameRenderer(canvas, system) {
       const hazardCore = planet.biome === 'basalt' ? 'rgba(255,114,56,0.72)' : planet.biome === 'glacier' ? 'rgba(125,211,252,0.65)' : planet.biome === 'obsidian' ? 'rgba(167,139,250,0.72)' : brassA(0.56);
       hGrad.addColorStop(0, hazardCore); hGrad.addColorStop(1, 'rgba(0,0,0,0)');
       fillCircle(ctx, hz.x, hz.y, hz.radius * pulse, hGrad);
-      ctx.setLineDash([4, 4]); strokeCircle(ctx, hz.x, hz.y, hz.radius * 0.76, 'rgba(242,95,92,0.5)', 1.2); ctx.setLineDash([]);
+      ctx.save(); ctx.translate(hz.x, hz.y); ctx.rotate(clock * 0.65 + hz.phase);
+      ctx.setLineDash([5, 5]); strokeCircle(ctx, 0, 0, hz.radius * 0.78, 'rgba(242,95,92,0.56)', 1.3); ctx.restore();
     }
     const tracks = expedition.rover.tracks;
     if (tracks.length > 1) {

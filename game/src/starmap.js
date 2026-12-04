@@ -87,6 +87,7 @@ export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, h
   label(ctx, 'HELIOS-VESPER', cx, cy + 36, PALETTE.brassBright, `700 10px ${MONO}`);
   if (system.dock) {
     ctx.save(); ctx.translate(cx + system.dock.x * scale, cy + system.dock.y * scale);
+    if (!system.dock.resupplyUsed && (ship.fuel < 50 || ship.hull < 60)) strokeCircle(ctx, 0, 0, 12 + Math.sin(clock * 5) * 2.5, tealA(0.75), 1.4);
     ctx.strokeStyle = PALETTE.brass; ctx.lineWidth = 1.6; ctx.strokeRect(-5, -5, 10, 10);
     ctx.fillStyle = darkA(0.82); ctx.fillRect(7, -6, 76, 12);
     label(ctx, 'ORRERY DOCK', 9, 3, PALETTE.brassBright, `700 9px ${MONO}`, 'left'); ctx.restore();
@@ -101,6 +102,7 @@ export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, h
     const sprite = sprites.get(planet.id);
     if (sprite) ctx.drawImage(sprite, px - pr * 1.45, py - pr * 1.45, pr * 2.9, pr * 2.9);
     if (ship.targetPlanetId === planet.id) strokeCircle(ctx, px, py, pr + 7 + Math.sin(clock * 5) * 1.5, PALETTE.brassBright, 2);
+    else if (hoveredPlanetId === planet.id) strokeCircle(ctx, px, py, pr + 6, tealA(0.85), 1.6);
     label(ctx, planet.name, px, py - pr - 11, PALETTE.ivory, `700 13px ${SANS}`);
     drawPill(ctx, `${planet.au.toFixed(1)} AU · ${estFuel}F`, px, py + pr + 16, statusColor, darkA(0.84), `600 11px ${MONO}`, 10, 16, 4);
     const pipStart = px - ((totalSites - 1) * 10) / 2;

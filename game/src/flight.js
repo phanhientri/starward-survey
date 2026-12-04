@@ -64,6 +64,10 @@ export function updateOrbitalFlight(ship, inputState, system, dt) {
       ship.braking = true; const decel = Math.min(speed, GAME_CONFIG.retroAccel * dt);
       ship.vx -= (ship.vx / speed) * decel; ship.vy -= (ship.vy / speed) * decel;
       ship.fuel = Math.max(0, ship.fuel - GAME_CONFIG.retroFuelPerSecond * ship.fuelEfficiencyMultiplier * dt); ship.cycles += dt * 0.9;
+      if (ship.sparks.length < 70) {
+        const ba = ship.angle + (Math.random() - 0.5) * 0.55, bs = 70 + Math.random() * 65;
+        ship.sparks.push({ x: ship.x + Math.cos(ship.angle) * 18, y: ship.y + Math.sin(ship.angle) * 18, vx: ship.vx * 0.4 + Math.cos(ba) * bs, vy: ship.vy * 0.4 + Math.sin(ba) * bs, life: 0.28 + Math.random() * 0.14, maxLife: 0.42 });
+      }
     }
   }
   const { ax, ay } = computeGravityAcceleration(ship.x, ship.y, system); ship.vx += ax * dt; ship.vy += ay * dt;

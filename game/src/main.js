@@ -175,7 +175,11 @@ export class StarwardSurveyApp {
     if (st.mode === 'flight') {
       if (Math.hypot(x - 86, y - (this.height - 134)) <= 62) { this.toggleStarMap(); return; }
       const [wx, wy] = this.toWorld(x, y);
-      for (const p of st.system.planets) if (p.signalVisible && Math.hypot(wx - p.x, wy - p.y) <= p.radius + 45) { this.selectTargetPlanet(p.id); break; }
+      for (const p of st.system.planets) if (p.signalVisible && Math.hypot(wx - p.x, wy - p.y) <= p.radius + 45) {
+        if (p.id === st.ship.orbitingPlanetId) { if (!p.scanned) this.performScan(); else this.performPrimaryAction(); }
+        else this.selectTargetPlanet(p.id);
+        break;
+      }
     }
   }
 
@@ -197,7 +201,9 @@ export class StarwardSurveyApp {
       const moveInput = this.input.getMovementState();
       updateAsteroidBelt(st.hazardField, clampedDt);
       if (st.mode === 'flight') {
+        const prevOrbit = st.ship.orbitingPlanetId;
         updateOrbitalFlight(st.ship, moveInput, st.system, clampedDt);
+        if (st.ship.orbitingPlanetId && st.ship.orbitingPlanetId !== prevOrbit) this.sound.playOrbitLock();
         if (resolveAsteroidCollisions(st.ship, st.hazardField)) this.sound.playImpact();
         collectNearbySalvage(st.ship, st.hazardField, (b) => { recordSalvage(st.log, st.ship, b); spawnShipBurst(st.ship, b.x, b.y, `+${GAME_CONFIG.salvagePoints} PTS · +${GAME_CONFIG.salvageFuelReward}F`, '#4fd1c5', 16); this.sound.playDiscovery(); });
         sampleCometTail(st.ship, st.hazardField, (c) => { recordCometSample(st.log, st.ship, c); spawnShipBurst(st.ship, st.ship.x, st.ship.y, '+150 PTS · +12F', '#a6fff4', 18); this.sound.playDiscovery(); });
