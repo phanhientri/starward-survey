@@ -18,6 +18,8 @@ export const drawChevron = (g, x, y, ang, r, sz, col) => {
   g.save(); g.translate(x + Math.cos(ang) * r, y + Math.sin(ang) * r); g.rotate(ang); g.fillStyle = col;
   g.beginPath(); g.moveTo(sz, 0); g.lineTo(-sz * 0.55, sz * 0.58); g.lineTo(-sz * 0.25, 0); g.lineTo(-sz * 0.55, -sz * 0.58); g.closePath(); g.fill(); g.restore();
 };
+export const label = (g, t, x, y, c, f, a = 'center') => { g.fillStyle = c; g.font = f; g.textAlign = a; g.fillText(t, x, y); };
+export const poly = (g, pts) => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); };
 
 export const PALETTE = Object.freeze({
   spaceDeep: '#070b16', spaceMid: '#101a32', brass: '#f0b95b', brassBright: '#ffd98e',

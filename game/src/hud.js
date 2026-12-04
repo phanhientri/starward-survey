@@ -28,6 +28,8 @@ export function createHudController(callbacks) {
     const card = e.target.closest('.log-card[data-planet-id]');
     if (card?.dataset.planetId) callbacks.onSelectPlanet?.(card.dataset.planetId);
   });
+  el.discoveryBanner.title = 'Click to dismiss';
+  el.discoveryBanner.addEventListener('click', () => callbacks.onDismissBanner?.());
 
   let renderedLogCount = -1, renderedUpgradesKey = '', renderedSummary = false, lastBannerKey = '';
   const txtCache = new Map(), barCache = new Map();
@@ -144,7 +146,7 @@ export function createHudController(callbacks) {
           renderedSummary = true;
           const recTag = state.isNewRecord ? ' · NEW BEST!' : state.bestScore > 0 ? ` · BEST ${state.bestScore}` : '';
           el.summaryKicker.textContent = `${log.victory ? 'FULL SYSTEM CATALOGUED' : 'EXPEDITION CONCLUDED'}${recTag}`;
-          el.summaryHeading.textContent = rankTitle(worldDiscCount, log.victory); el.summarySub.textContent = log.endReason;
+          el.summaryHeading.textContent = rankTitle(worldDiscCount, log.victory); el.summarySub.textContent = `${log.endReason} · ${Math.round(ship.fuel)}F Reserve · ${Math.floor(ship.cycles)} Cycles`;
           el.summaryScore.textContent = String(log.score); el.summaryDiscoveries.textContent = `${worldDiscCount} / ${log.totalTarget}`;
           el.summarySamples.textContent = String(log.samples); el.summaryWorlds.textContent = `${log.completedWorldIds.size} / ${system.planets.length}`;
           if (el.summaryCommendations) el.summaryCommendations.innerHTML = computeCommendations(log, system, state.hazardField).map((m) => `<span class="commend-badge">${m}</span>`).join('');

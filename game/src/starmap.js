@@ -1,4 +1,4 @@
-import { GAME_CONFIG, PALETTE, TAU, MONO, SANS, tealA, brassA, darkA, doneCount, fillCircle, strokeCircle, line, rrect, drawPill } from './config.js';
+import { GAME_CONFIG, PALETTE, TAU, MONO, SANS, tealA, brassA, darkA, doneCount, fillCircle, strokeCircle, line, rrect, drawPill, label, poly } from './config.js';
 import { estimateRouteFuel } from './flight.js';
 
 export function computeStarMapRoutes(ship, system) {
@@ -26,15 +26,15 @@ function drawTargetDossierCard(ctx, width, height, targetRoute, ship, sprites) {
   ctx.save(); ctx.fillStyle = 'rgba(10,17,33,0.92)'; ctx.strokeStyle = brassA(0.55); ctx.lineWidth = 1.3; rrect(ctx, cardX, cardY, 258, 122, 10); ctx.fill(); ctx.stroke();
   const sprite = sprites.get(planet.id);
   if (sprite) ctx.drawImage(sprite, cardX + 8, cardY + 16, 50, 50);
-  ctx.textAlign = 'left'; ctx.fillStyle = PALETTE.teal; ctx.font = `700 9px ${MONO}`; ctx.fillText('TARGET DOSSIER', cardX + 64, cardY + 18);
-  ctx.fillStyle = PALETTE.ivory; ctx.font = `700 15px ${SANS}`; ctx.fillText(planet.name, cardX + 64, cardY + 35);
-  ctx.fillStyle = statusColor; ctx.font = `700 10px ${MONO}`; ctx.fillText(`${planet.au.toFixed(1)} AU · ${Math.round(ship.fuel)}F -> ${arrivalFuel}F`, cardX + 64, cardY + 51);
+  ctx.textAlign = 'left'; label(ctx, 'TARGET DOSSIER', cardX + 64, cardY + 18, PALETTE.teal, `700 9px ${MONO}`, 'left');
+  label(ctx, planet.name, cardX + 64, cardY + 35, PALETTE.ivory, `700 15px ${SANS}`, 'left');
+  label(ctx, `${planet.au.toFixed(1)} AU · ${Math.round(ship.fuel)}F -> ${arrivalFuel}F`, cardX + 64, cardY + 51, statusColor, `700 10px ${MONO}`, 'left');
   ctx.fillStyle = 'rgba(255,255,255,0.1)'; ctx.fillRect(cardX + 64, cardY + 59, 176, 5);
   ctx.fillStyle = statusColor; ctx.fillRect(cardX + 64, cardY + 59, 176 * Math.min(1, arrivalFuel / ship.maxFuel), 5);
-  ctx.fillStyle = PALETTE.amber; ctx.font = `600 10px ${MONO}`; ctx.fillText(`Hazard: ${planet.hazardLabel}`, cardX + 14, cardY + 84);
+  label(ctx, `Hazard: ${planet.hazardLabel}`, cardX + 14, cardY + 84, PALETTE.amber, `600 10px ${MONO}`, 'left');
   const nextSite = planet.sites.find((s) => !s.collected && s.reward) ?? planet.sites.find((s) => !s.collected);
   const remPts = planet.sites.reduce((s, x) => s + (x.collected ? 0 : x.points), 0);
-  ctx.fillStyle = PALETTE.brassBright; ctx.fillText(nextSite?.reward ? `${nextSite.reward.badge} · +${remPts} PTS` : `${doneSites}/${totalSites} logged · +${remPts} PTS`, cardX + 14, cardY + 102); ctx.restore();
+  label(ctx, nextSite?.reward ? `${nextSite.reward.badge} · +${remPts} PTS` : `${doneSites}/${totalSites} logged · +${remPts} PTS`, cardX + 14, cardY + 102, PALETTE.brassBright, `600 10px ${MONO}`, 'left'); ctx.restore();
 }
 
 export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, hoveredPlanetId, clock, hazardField, nebulaCanvas) {
@@ -83,25 +83,25 @@ export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, h
   const starGrad = ctx.createRadialGradient(cx, cy, 4, cx, cy, 45.6);
   starGrad.addColorStop(0, '#fff7d6'); starGrad.addColorStop(0.45, '#f5b041'); starGrad.addColorStop(1, 'rgba(245,176,65,0)');
   fillCircle(ctx, cx, cy, 45.6, starGrad);
-  ctx.fillStyle = PALETTE.brassBright; ctx.font = `700 10px ${MONO}`; ctx.textAlign = 'center'; ctx.fillStyle = darkA(0.8); ctx.fillRect(cx - 46, cy + 26, 92, 14);
-  ctx.fillStyle = PALETTE.brassBright; ctx.fillText('HELIOS-VESPER', cx, cy + 36);
+  ctx.fillStyle = darkA(0.8); ctx.fillRect(cx - 46, cy + 26, 92, 14);
+  label(ctx, 'HELIOS-VESPER', cx, cy + 36, PALETTE.brassBright, `700 10px ${MONO}`);
   if (system.dock) {
     ctx.save(); ctx.translate(cx + system.dock.x * scale, cy + system.dock.y * scale);
     ctx.strokeStyle = PALETTE.brass; ctx.lineWidth = 1.6; ctx.strokeRect(-5, -5, 10, 10);
     ctx.fillStyle = darkA(0.82); ctx.fillRect(7, -6, 76, 12);
-    ctx.fillStyle = PALETTE.brassBright; ctx.font = `700 9px ${MONO}`; ctx.textAlign = 'left'; ctx.fillText('ORRERY DOCK', 9, 3); ctx.restore();
+    label(ctx, 'ORRERY DOCK', 9, 3, PALETTE.brassBright, `700 9px ${MONO}`, 'left'); ctx.restore();
   }
   for (const { planet, estFuel, doneSites, totalSites, statusColor } of routes) {
     const px = cx + planet.x * scale, py = cy + planet.y * scale, pr = Math.max(13, planet.radius * scale * 2.2);
     if (!planet.signalVisible) {
       const pulse = 0.5 + 0.5 * Math.sin(clock * 3);
       ctx.save(); ctx.setLineDash([3, 4]); strokeCircle(ctx, px, py, pr + 4 * pulse, 'rgba(167,139,250,0.55)', 1);
-      ctx.fillStyle = PALETTE.violet; ctx.font = `700 11px ${MONO}`; ctx.textAlign = 'center'; ctx.fillText('UNCHARTED SIGNAL · 4.4 AU', px, py + pr + 18); ctx.restore(); continue;
+      label(ctx, 'UNCHARTED SIGNAL · 4.4 AU', px, py + pr + 18, PALETTE.violet, `700 11px ${MONO}`); ctx.restore(); continue;
     }
     const sprite = sprites.get(planet.id);
     if (sprite) ctx.drawImage(sprite, px - pr * 1.45, py - pr * 1.45, pr * 2.9, pr * 2.9);
     if (ship.targetPlanetId === planet.id) strokeCircle(ctx, px, py, pr + 7 + Math.sin(clock * 5) * 1.5, PALETTE.brassBright, 2);
-    ctx.textAlign = 'center'; ctx.fillStyle = PALETTE.ivory; ctx.font = `700 13px ${SANS}`; ctx.fillText(planet.name, px, py - pr - 11);
+    label(ctx, planet.name, px, py - pr - 11, PALETTE.ivory, `700 13px ${SANS}`);
     drawPill(ctx, `${planet.au.toFixed(1)} AU · ${estFuel}F`, px, py + pr + 16, statusColor, darkA(0.84), `600 11px ${MONO}`, 10, 16, 4);
     const pipStart = px - ((totalSites - 1) * 10) / 2;
     for (let i = 0; i < totalSites; i++) {
@@ -109,7 +109,7 @@ export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, h
       if (site.collected || site.revealed) fillCircle(ctx, sx, sy, 3.2, site.collected ? PALETTE.teal : PALETTE.brass);
       else strokeCircle(ctx, sx, sy, 3.2, PALETTE.muted, 1.2);
     }
-    if (doneSites === totalSites) { ctx.fillStyle = PALETTE.teal; ctx.font = `700 10px ${MONO}`; ctx.fillText('SURVEYED', px, py + pr + 41); }
+    if (doneSites === totalSites) label(ctx, 'SURVEYED', px, py + pr + 41, PALETTE.teal, `700 10px ${MONO}`);
   }
   for (const { planet, estFuel, statusColor } of routes) {
     if (!planet.signalVisible || (ship.targetPlanetId !== planet.id && hoveredPlanetId !== planet.id)) continue;
@@ -123,7 +123,7 @@ export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, h
   const bRad = 12 + ((clock * 14) % 14);
   strokeCircle(ctx, 0, 0, bRad, tealA(((1 - (bRad - 12) / 14) * 0.65).toFixed(2)), 1.4);
   ctx.rotate(ship.angle); ctx.fillStyle = PALETTE.teal; ctx.strokeStyle = PALETTE.ivory; ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.moveTo(11, 0); ctx.lineTo(-7, 6); ctx.lineTo(-4, 0); ctx.lineTo(-7, -6); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+  poly(ctx, [[11, 0], [-7, 6], [-4, 0], [-7, -6]]); ctx.fill(); ctx.stroke(); ctx.restore();
   const safeRangePx = Math.min(outerRingR * 1.6, (ship.fuel / (GAME_CONFIG.fuelBurnPerSecond * ship.fuelEfficiencyMultiplier * 0.58)) * 195 * scale);
   if (safeRangePx > 32) {
     ctx.save(); ctx.setLineDash([5, 7]); strokeCircle(ctx, shipX, shipY, safeRangePx, tealA(0.24), 1.2); ctx.setLineDash([]);
@@ -146,8 +146,8 @@ export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, h
   drawTargetDossierCard(ctx, width, height, routes.find((r) => r.planet.id === (hoveredPlanetId || ship.targetPlanetId)), ship, sprites);
   const doneWorlds = system.planets.filter((p) => doneCount(p) === p.sites.length).length;
   const pct = Math.round((system.planets.reduce((acc, p) => acc + doneCount(p), 0) / 18) * 100);
-  ctx.textAlign = 'left'; ctx.fillStyle = PALETTE.brassBright; ctx.font = `700 14px ${MONO}`; ctx.fillText('ASTROLABE SYSTEM CHART · CLICK A WORLD TO LOCK COURSE', 24, 108);
-  ctx.fillStyle = PALETTE.muted; ctx.font = `500 12px ${MONO}`; ctx.fillText('Teal = Safe Fuel · Brass = Tight Reserve · Coral = Out of Range', 24, 128);
-  ctx.fillStyle = PALETTE.teal; ctx.font = `700 11px ${MONO}`; ctx.fillText(`SECTOR SURVEY ${pct}% · ${doneWorlds}/6 WORLDS COMPLETE · DIAMOND = BELT SALVAGE`, 24, 146);
+  label(ctx, 'ASTROLABE SYSTEM CHART · CLICK A WORLD TO LOCK COURSE', 24, 108, PALETTE.brassBright, `700 14px ${MONO}`, 'left');
+  label(ctx, 'Teal = Safe Fuel · Brass = Tight Reserve · Coral = Out of Range', 24, 128, PALETTE.muted, `500 12px ${MONO}`, 'left');
+  label(ctx, `SECTOR SURVEY ${pct}% · ${doneWorlds}/6 WORLDS COMPLETE · DIAMOND = BELT SALVAGE`, 24, 146, PALETTE.teal, `700 11px ${MONO}`, 'left');
   ctx.restore();
 }

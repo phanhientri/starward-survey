@@ -1,12 +1,19 @@
-import { GAME_CONFIG, wrapAngle } from './config.js';
+import { GAME_CONFIG, TAU, wrapAngle } from './config.js';
 export function createShipState() {
   return {
     x: 255, y: -120, vx: 0, vy: 0, angle: -0.35, thrusting: false, braking: false,
     fuel: GAME_CONFIG.startingFuel, maxFuel: GAME_CONFIG.startingMaxFuel, hull: GAME_CONFIG.startingHull, maxHull: GAME_CONFIG.startingMaxHull,
     fuelEfficiencyMultiplier: 1.0, scanRangeMultiplier: 1.0, roverSpeedMultiplier: 1.0,
-    trail: [], sparks: [], orbitingPlanetId: null, dockedAtOrrery: true, scooping: false, gravityAssist: false,
+    trail: [], sparks: [], floats: [], orbitingPlanetId: null, dockedAtOrrery: true, scooping: false, gravityAssist: false, aligning: false,
     hitImpulse: 0, targetPlanetId: 'cinderwake', cycles: 0,
   };
+}
+export function spawnShipBurst(ship, x, y, text, color = '#4fd1c5', count = 14) {
+  for (let i = 0; i < count && ship.sparks.length < 90; i++) {
+    const a = (i / count) * TAU + Math.random() * 0.25, s = 55 + Math.random() * 95;
+    ship.sparks.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.48, maxLife: 0.48 });
+  }
+  if (text) (ship.floats ??= []).push({ x, y: y - 24, text, color, life: 1.5, maxLife: 1.5 });
 }
 export function computeGravityAcceleration(shipX, shipY, system) {
   let ax = 0, ay = 0;
@@ -37,9 +44,10 @@ export function predictFlightArc(ship, system, steps = 18, stepDt = 0.14) {
 }
 export function updateOrbitalFlight(ship, inputState, system, dt) {
   const turnDir = (inputState.right ? 1 : 0) - (inputState.left ? 1 : 0);
+  ship.aligning = false;
   if (turnDir === 0 && inputState.align && ship.targetPlanetId) {
     const tgt = system.planets.find((p) => p.id === ship.targetPlanetId);
-    if (tgt) { const diff = wrapAngle(Math.atan2(tgt.y - ship.y, tgt.x - ship.x) - ship.angle); if (Math.abs(diff) > 0.03) ship.angle += Math.sign(diff) * Math.min(Math.abs(diff), GAME_CONFIG.turnSpeed * dt); }
+    if (tgt) { const diff = wrapAngle(Math.atan2(tgt.y - ship.y, tgt.x - ship.x) - ship.angle); if (Math.abs(diff) > 0.03) { ship.angle += Math.sign(diff) * Math.min(Math.abs(diff), GAME_CONFIG.turnSpeed * dt); ship.aligning = true; } }
   } else ship.angle += turnDir * GAME_CONFIG.turnSpeed * dt;
   ship.thrusting = false; ship.braking = false;
   const canBurn = ship.fuel > 0.01;
@@ -89,6 +97,7 @@ export function updateOrbitalFlight(ship, inputState, system, dt) {
   }
   for (const pt of ship.trail) pt.age += dt;
   for (let i = ship.sparks.length - 1; i >= 0; i--) { const s = ship.sparks[i]; s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt; if (s.life <= 0) ship.sparks.splice(i, 1); }
+  for (let i = (ship.floats?.length ?? 0) - 1; i >= 0; i--) { const ft = ship.floats[i]; ft.y -= 26 * dt; ft.life -= dt; if (ft.life <= 0) ship.floats.splice(i, 1); }
   const orbiting = findNearestOrbitPlanet(ship, system);
   ship.orbitingPlanetId = orbiting ? orbiting.id : null;
   if (orbiting) { orbiting.signalVisible = true; if (!orbiting.visited) { orbiting.visited = true; system.visitedRoute.push(orbiting.id); } }

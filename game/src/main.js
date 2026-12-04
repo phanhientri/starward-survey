@@ -1,5 +1,5 @@
 import { GAME_CONFIG } from './config.js';
-import { createShipState, updateOrbitalFlight } from './flight.js';
+import { createShipState, spawnShipBurst, updateOrbitalFlight } from './flight.js';
 import { createSoundEngine } from './audio.js';
 import { collectNearbySalvage, createHazardField, resolveAsteroidCollisions, sampleCometTail, updateAsteroidBelt, updateSolarCoronaScoop } from './hazards.js';
 import { createHudController } from './hud.js';
@@ -27,6 +27,7 @@ export class StarwardSurveyApp {
       onLaunch: () => this.launchExpedition(), onRestart: () => this.launchExpedition(),
       onScan: () => this.performScan(), onPrimaryAction: () => this.performPrimaryAction(),
       onToggleMap: () => this.toggleStarMap(), onSelectPlanet: (id) => this.selectTargetPlanet(id),
+      onDismissBanner: () => { if (this.state.log.banner) { this.state.log.banner.timer = 0; this.hud.sync(this.state); } },
       onToggleAudio: () => { this.state.muted = this.sound.toggleMute(); this.hud.sync(this.state); },
     });
     this.input = createInputController(this.canvas, {
@@ -103,6 +104,7 @@ export class StarwardSurveyApp {
           dock.resupplyUsed = true;
           st.ship.fuel = Math.min(st.ship.maxFuel, st.ship.fuel + dock.resupplyAmount);
           st.ship.hull = Math.min(st.ship.maxHull, st.ship.hull + dock.resupplyAmount);
+          spawnShipBurst(st.ship, st.ship.x, st.ship.y, `+${dock.resupplyAmount}F · +${dock.resupplyAmount}H`, '#ffd98e', 16);
           st.log.banner = { planetName: 'ORRERY DOCK', title: 'Emergency Fuel & Hull Repair', desc: 'Survey carrier pumped reserve hydrazine and patched hull plating.', rewardBadge: `+${dock.resupplyAmount} FUEL · +${dock.resupplyAmount} HULL`, points: 0, timer: 3.5 };
           this.sound.playResupply(); this.hud.sync(st);
         } else {
@@ -197,13 +199,13 @@ export class StarwardSurveyApp {
       if (st.mode === 'flight') {
         updateOrbitalFlight(st.ship, moveInput, st.system, clampedDt);
         if (resolveAsteroidCollisions(st.ship, st.hazardField)) this.sound.playImpact();
-        collectNearbySalvage(st.ship, st.hazardField, (b) => { recordSalvage(st.log, st.ship, b); this.sound.playDiscovery(); });
-        sampleCometTail(st.ship, st.hazardField, (c) => { recordCometSample(st.log, st.ship, c); this.sound.playDiscovery(); });
+        collectNearbySalvage(st.ship, st.hazardField, (b) => { recordSalvage(st.log, st.ship, b); spawnShipBurst(st.ship, b.x, b.y, `+${GAME_CONFIG.salvagePoints} PTS · +${GAME_CONFIG.salvageFuelReward}F`, '#4fd1c5', 16); this.sound.playDiscovery(); });
+        sampleCometTail(st.ship, st.hazardField, (c) => { recordCometSample(st.log, st.ship, c); spawnShipBurst(st.ship, st.ship.x, st.ship.y, '+150 PTS · +12F', '#a6fff4', 18); this.sound.playDiscovery(); });
         updateSolarCoronaScoop(st.ship, st.system, clampedDt);
         if (st.ship.scooping) this.sound.playScoopPulse(performance.now());
         if (st.ship.gravityAssist) this.sound.playSlingshot(performance.now());
         if (st.ship.thrusting) this.sound.playThrustPulse(performance.now());
-        updateOrbitalScans(st.scanState, st.system, clampedDt, (_pl, newly) => { if (newly > 0) this.sound.playScanEcho(newly); }, st.hazardField);
+        updateOrbitalScans(st.scanState, st.system, clampedDt, (pl, newly) => { if (newly > 0) { spawnShipBurst(st.ship, pl.x, pl.y - pl.radius, `+${newly} SITES`, '#ffd98e', 10); this.sound.playScanEcho(newly); } }, st.hazardField);
         if (st.ship.orbitingPlanetId) { const orb = getPlanetById(st.system, st.ship.orbitingPlanetId); if (orb && !orb._warmed) { orb._warmed = true; (window.requestIdleCallback ?? ((fn) => setTimeout(fn, 60)))(() => prewarmPlanetTerrain(orb)); } }
         const tx = st.ship.x + 115 + Math.max(-46, Math.min(46, st.ship.vx * 0.22)), ty = st.ship.y + Math.max(-34, Math.min(34, st.ship.vy * 0.22));
         if (Math.hypot(tx - st.camX, ty - st.camY) > 380) { st.camX = tx; st.camY = ty; }
@@ -212,6 +214,7 @@ export class StarwardSurveyApp {
         const planet = getPlanetById(st.system, st.surfacePlanetId);
         if (planet) updateSurfaceRover(st.expedition, planet, st.ship, moveInput, clampedDt, (site) => { st.ship.hitImpulse = 0.35; const res = recordDiscovery(st.log, st.ship, st.system, planet, site); if (res?.worldJustCompleted) this.sound.playWorldComplete(); else this.sound.playDiscovery(); });
         if (st.ship.hitImpulse > 0) st.ship.hitImpulse = Math.max(0, st.ship.hitImpulse - clampedDt * 2.5);
+        if (st.expedition.rover.hazardExposure > 0.25) this.sound.playHazardTick(performance.now());
         if (st.expedition.rover.extractingSiteId) this.sound.playExtractTick(st.expedition.rover.extractProgress, performance.now());
       }
       if ((st.mode === 'flight' || st.mode === 'surface') && (st.ship.fuel / st.ship.maxFuel < 0.22 || st.ship.hull / st.ship.maxHull < 0.3)) this.sound.playWarning(performance.now());
