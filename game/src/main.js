@@ -124,7 +124,7 @@ export class StarwardSurveyApp {
       const donePl = getPlanetById(st.system, st.surfacePlanetId);
       if (donePl?.sites.every((s) => s.collected)) {
         const next = findNextSurveyTarget(sh, st.system, donePl.id);
-        if (next) sh.targetPlanetId = next.id;
+        if (next) { sh.targetPlanetId = next.id; spawnShipBurst(sh, sh.x, sh.y, `NEXT · ${next.name.toUpperCase()}`, '#ffd98e', 0); }
       }
       sh.fuel = Math.max(0, sh.fuel - C.liftoffFuelCost);
       st.expedition = null; st.surfacePlanetId = null; st.mode = 'flight';

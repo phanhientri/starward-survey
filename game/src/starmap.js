@@ -126,7 +126,7 @@ export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, h
       if (site.collected || site.revealed) fillCircle(ctx, sx, sy, 3.2, site.collected ? teal : brass);
       else strokeCircle(ctx, sx, sy, 3.2, muted, 1.2);
     }
-    if (doneSites === totalSites) label(ctx, 'SURVEYED', px, py + pr + 41, teal, `700 10px ${MONO}`);
+    if (doneSites === totalSites) { strokeCircle(ctx, px, py, pr + 3, tealA(0.45), 1.4); label(ctx, 'SURVEYED', px, py + pr + 41, teal, `700 10px ${MONO}`); }
   }
   for (const { planet, estFuel, statusColor } of routes) {
     if (!planet.signalVisible || (ship.targetPlanetId !== planet.id && hoveredPlanetId !== planet.id)) continue;

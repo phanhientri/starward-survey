@@ -5,7 +5,7 @@ import { renderStarMapCanvas } from './starmap.js';
 import { getNearestUncollectedDist } from './surface.js';
 import { getPlanetById } from './system.js';
 import { bakeBiomeTerrainCanvas, bakeNebulaCanvas, fbm2D, hexRgb, sampleElevation } from './terrain.js';
-const { brass, brassBright: gold, teal, amber, coral, ivory, muted } = PALETTE, { cos, sin, hypot, min, max, abs, PI } = Math;
+const { brass, brassBright: gold, teal, amber, coral, ivory, muted } = PALETTE, { cos, sin, hypot, min, max, abs, PI } = Math, C = GAME_CONFIG;
 
 function createStarfield(count = 300) {
   const stars = [], tints = ['#f4ecdc', '#cfe6ff', '#ffd99e', '#b9f3ea', '#dcd0ff'], rnd = seededRand(918273);
@@ -231,7 +231,7 @@ export function createGameRenderer(canvas, system) {
     ctx.translate(-camX, -camY);
     for (const planet of planets) strokeCircle(ctx, star.x, star.y, planet.orbitRadius, planet.signalVisible ? brassA(0.14) : 'rgba(167,139,250,0.08)', 1.2);
     ctx.save(); ctx.setLineDash([4, 10]);
-    for (const dr of [-0.5, 0.5]) strokeCircle(ctx, star.x, star.y, GAME_CONFIG.asteroidBeltRadius + dr * GAME_CONFIG.asteroidBeltWidth, 'rgba(148,178,219,0.14)', 1.1);
+    for (const dr of [-0.5, 0.5]) strokeCircle(ctx, star.x, star.y, C.asteroidBeltRadius + dr * C.asteroidBeltWidth, 'rgba(148,178,219,0.14)', 1.1);
     ctx.restore();
     ctx.save(); ctx.translate(star.x, star.y); fillCircle(ctx, 0, 0, star.radius * 2.5, starGlow); ctx.restore();
     ctx.save(); ctx.lineCap = 'round';
@@ -256,7 +256,7 @@ export function createGameRenderer(canvas, system) {
       if (!planet.signalVisible) continue;
       const isOrbiting = ship.orbitingPlanetId === planet.id, isTarget = ship.targetPlanetId === planet.id;
       ctx.save(); ctx.setLineDash([7, 7]);
-      strokeCircle(ctx, planet.x, planet.y, planet.radius + GAME_CONFIG.orbitCaptureBonus, isOrbiting ? tealA(0.78) : isTarget ? brassA(0.5) : 'rgba(152,171,199,0.22)', isOrbiting ? 2 : 1.2);
+      strokeCircle(ctx, planet.x, planet.y, planet.radius + C.orbitCaptureBonus, isOrbiting ? tealA(0.78) : isTarget ? brassA(0.5) : 'rgba(152,171,199,0.22)', isOrbiting ? 2 : 1.2);
       ctx.restore();
       if (isOrbiting) strokeCircle(ctx, planet.x, planet.y, planet.radius + 22 + sin(clock * 4) * 2.5, tealA(0.32), 1.4);
       if (state.hoveredPlanetId === planet.id) strokeCircle(ctx, planet.x, planet.y, planet.radius + 14 + sin(clock * 6) * 1.5, tealA(0.75), 1.8);
@@ -280,7 +280,7 @@ export function createGameRenderer(canvas, system) {
       const done = doneCount(planet);
       drawPill(ctx, planet.scanned ? `${done}/${planet.sites.length} LOGGED` : `${planet.au.toFixed(1)} AU · UNSCANNED`, planet.x, planet.y + planet.radius + 35, planet.scanned ? teal : muted, darkA(0.8), `600 11px ${MONO}`, 14, 18, 5);
       if (isOrbiting) {
-        const prompt = !planet.scanned ? 'PRESS [SPACE] TO SCAN' : done < planet.sites.length && ship.fuel >= GAME_CONFIG.landingFuelCost ? 'PRESS [E] TO LAND' : done === planet.sites.length ? 'WORLD COMPLETE' : null;
+        const prompt = !planet.scanned ? 'PRESS [SPACE] TO SCAN' : done < planet.sites.length && ship.fuel >= C.landingFuelCost ? 'PRESS [E] TO LAND' : done === planet.sites.length ? 'WORLD COMPLETE' : null;
         if (prompt) drawPill(ctx, prompt, planet.x, planet.y + planet.radius + 56, !planet.scanned ? teal : gold, darkA(0.92), `700 10px ${MONO}`, 14, 17);
       } else if (state.hoveredPlanetId === planet.id && !isTarget) {
         drawPill(ctx, 'CLICK TO LOCK', planet.x, planet.y + planet.radius + 55, teal, darkA(0.9), `700 9px ${MONO}`, 10, 15);
@@ -475,7 +475,7 @@ export function createGameRenderer(canvas, system) {
       const wp = rover.waypoint;
       ctx.save(); ctx.strokeStyle = brassA(0.35); ctx.lineWidth = 1.3; ctx.setLineDash([4, 5]);
       line(ctx, rover.x, rover.y, wp.x, wp.y);
-      ctx.setLineDash([]); strokeCircle(ctx, wp.x, wp.y, 8, gold, 1.6);
+      ctx.setLineDash([]); strokeCircle(ctx, wp.x, wp.y, 8, gold, 1.6); fillCircle(ctx, wp.x, wp.y, 2.5, gold);
       for (let k = 0; k < 4; k++) { const a = (k * PI) / 2; line(ctx, wp.x + cos(a) * 10, wp.y + sin(a) * 10, wp.x + cos(a) * 14, wp.y + sin(a) * 14); }
       ctx.restore();
     }
