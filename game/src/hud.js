@@ -87,7 +87,7 @@ export function createHudController(callbacks) {
           setTxt(el.targetName, `${activePl.name} (Course Lock)`);
           setTxt(el.targetMeta, `${activePl.au.toFixed(1)} AU · Est. Fuel: ${estimateRouteFuel(ship, activePl)} · Logged: ${doneCount(activePl)}/${activePl.sites.length} · Hazard: ${activePl.hazardLabel}`);
         }
-        setTxt(el.controlsHint, 'Click World / [1-6] Lock · Click Again or [Esc]/[M] Return');
+        setTxt(el.controlsHint, 'Click World / [1-6] / [Q] Lock · Click Again or [Esc]/[M] Return');
       } else if (mode === 'surface') {
         el.btnLand.disabled = false; setTxt(el.btnLand, 'LIFT OFF [E]');
         const sw = getPlanetById(system, state.surfacePlanetId), done = sw ? doneCount(sw) : 0;
@@ -120,7 +120,7 @@ export function createHudController(callbacks) {
             setTxt(el.targetMeta, `${target.au.toFixed(1)} AU · Est. Fuel: ${estimateRouteFuel(ship, target)} · Logged: ${doneCount(target)}/${target.sites.length} · VEL ${speed} m/s`);
           }
         }
-        setTxt(el.controlsHint, 'W/↑ Thrust · A/D Turn · F Align · S Brake · Space Scan · E Land · Z Zoom · M Map');
+        setTxt(el.controlsHint, 'WASD Fly · F Align · Space Scan · E Land · Q Target · Z Zoom · M Map');
       }
       if (log.banner && log.banner.timer > 0) {
         el.discoveryBanner.classList.remove('hidden');

@@ -192,7 +192,7 @@ export function createGameRenderer(canvas, system) {
     if (heroSprite) ctx.drawImage(heroSprite, px - 185, py - 185, 370, 370);
     const moonAng = clock * 0.25 - 0.55, moonX = px + Math.cos(moonAng) * 144, moonY = py + Math.sin(moonAng) * 44;
     fillCircle(ctx, moonX, moonY, 5.2, '#f4dcb1'); fillCircle(ctx, moonX + 1.8, moonY + 1.2, 4.2, 'rgba(10,14,24,0.68)');
-    const comX = width * 0.48, comY = height * 0.84;
+    const comX = width * 0.48 + Math.sin(clock * 0.28) * 18, comY = height * 0.84 + Math.cos(clock * 0.28) * 5;
     ctx.strokeStyle = linGrad(ctx, comX, comY, comX - 95, comY - 24, [[0, 'rgba(166,255,244,0.72)'], [1, tealA(0)]]); ctx.lineWidth = 3; line(ctx, comX, comY, comX - 95, comY - 24);
     fillCircle(ctx, comX, comY, 3, '#ffffff');
     const ringPulse = (clock * 0.38) % 1;
@@ -328,12 +328,13 @@ export function createGameRenderer(canvas, system) {
     ctx.globalAlpha = 1;
     const target = getPlanetById(system, ship.targetPlanetId);
     if (target) {
-      const dx = target.x - ship.x, dy = target.y - ship.y;
-      if (Math.hypot(dx, dy) > target.radius + 165) {
+      const dx = target.x - ship.x, dy = target.y - ship.y, distT = Math.hypot(dx, dy);
+      if (distT > target.radius + 165) {
         const ang = Math.atan2(dy, dx), est = estimateRouteFuel(ship, target);
         drawChevron(ctx, ship.x, ship.y, ang, 56, 8.5, PALETTE.brassBright);
         drawPill(ctx, `${target.name} · ${est}F`, ship.x + Math.cos(ang) * 82, ship.y + Math.sin(ang) * 82 + 3, est > ship.fuel ? PALETTE.coral : PALETTE.brassBright, darkA(), `700 10px ${MONO}`, 10, 17);
       }
+      if (!ship.orbitingPlanetId && speed > 175 && distT < target.radius + 240) drawPill(ctx, 'BRAKE [S]', ship.x, ship.y - 46, PALETTE.amber, darkA(0.9), `700 9px ${MONO}`, 10, 14);
     }
     let bestDs = null, bestDsDist = 900;
     for (const o of [...(hazardField?.salvages ?? []).filter((b) => !b.collected), ...(hazardField?.comet && !hazardField.comet.sampled ? [hazardField.comet] : [])]) {

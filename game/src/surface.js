@@ -59,6 +59,15 @@ export function getActiveSiteInRange(rover, planet) {
   }
   return null;
 }
+export function findClickedSurfaceSite(planet, sx, sy, radius = 44) {
+  if (!planet) return null;
+  for (const site of planet.sites) {
+    if (!site.revealed || site.collected) continue;
+    const x = site.nx * GAME_CONFIG.surfaceWidth, y = site.ny * GAME_CONFIG.surfaceHeight;
+    if (Math.hypot(sx - x, sy - y) <= radius) return { site, x, y };
+  }
+  return null;
+}
 export function updateSurfaceRover(expedition, planet, ship, inputState, dt, onExtractSite) {
   const rover = expedition.rover, { width: w, height: h } = expedition.terrain;
   expedition.clock += dt;

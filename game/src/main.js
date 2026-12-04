@@ -8,7 +8,7 @@ import { countWorldDiscoveries, createSurveyLog, evaluateExpeditionStatus, recor
 import { createGameRenderer } from './render.js';
 import { createScanState, getRevealedSiteCount, triggerOrbitalScan, updateOrbitalScans } from './scan.js';
 import { hitTestStarMap } from './starmap.js';
-import { createSurfaceExpedition, prewarmPlanetTerrain, triggerSurfacePing, updateSurfaceRover } from './surface.js';
+import { createSurfaceExpedition, findClickedSurfaceSite, prewarmPlanetTerrain, triggerSurfacePing, updateSurfaceRover } from './surface.js';
 import { createSystemState, findNextSurveyTarget, getPlanetById } from './system.js';
 
 function readBestScore() {
@@ -164,7 +164,10 @@ export class StarwardSurveyApp {
       if (Math.hypot(x - 86, y - (this.height - 134)) <= 62) { this.canvas.style.cursor = 'pointer'; return; }
       const [wx, wy] = this.toWorld(x, y), dockHover = st.ship.dockedAtOrrery && st.system.dock && Math.hypot(wx - st.system.dock.x, wy - st.system.dock.y) <= st.system.dock.dockRadius;
       this.canvas.style.cursor = dockHover || st.system.planets.some((p) => p.signalVisible && Math.hypot(wx - p.x, wy - p.y) <= p.radius + 45) ? 'pointer' : 'crosshair';
-    } else this.canvas.style.cursor = st.mode === 'surface' && st.expedition && this.onPad(x, y).hitPad ? 'pointer' : 'crosshair';
+    } else if (st.mode === 'surface' && st.expedition) {
+      const { sx, sy, hitPad } = this.onPad(x, y);
+      this.canvas.style.cursor = hitPad || Boolean(findClickedSurfaceSite(getPlanetById(st.system, st.surfacePlanetId), sx, sy)) ? 'pointer' : 'crosshair';
+    } else this.canvas.style.cursor = 'crosshair';
   }
   handleCanvasClick(x, y) {
     const st = this.state;
@@ -177,9 +180,11 @@ export class StarwardSurveyApp {
     if (st.mode === 'surface' && st.expedition) {
       const { exp, sx, sy, hitPad } = this.onPad(x, y);
       if (hitPad) { this.performPrimaryAction(); return; }
-      if (sx >= 0 && sx <= exp.terrain.width && sy >= 0 && sy <= exp.terrain.height) {
-        exp.rover.waypoint = { x: sx, y: sy };
-        exp.pings.push({ x: sx, y: sy, radius: 4, maxRadius: 24, age: 0, duration: 0.35 });
+      const snapped = findClickedSurfaceSite(getPlanetById(st.system, st.surfacePlanetId), sx, sy);
+      const tx = snapped ? snapped.x : sx, ty = snapped ? snapped.y : sy;
+      if (tx >= 0 && tx <= exp.terrain.width && ty >= 0 && ty <= exp.terrain.height) {
+        exp.rover.waypoint = { x: tx, y: ty };
+        exp.pings.push({ x: tx, y: ty, radius: 4, maxRadius: 24, age: 0, duration: 0.35 });
         this.sound.playUi();
       }
       return;
