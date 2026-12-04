@@ -47,11 +47,12 @@ export class StarwardSurveyApp {
   }
 
   selectTargetPlanet(id) {
-    const pl = !this.state.log.ended && this.state.mode !== 'title' ? getPlanetById(this.state.system, id) : null;
+    const st = this.state, pl = !st.log.ended && st.mode !== 'title' ? getPlanetById(st.system, id) : null;
     if (!pl?.signalVisible) return;
-    this.state.ship.targetPlanetId = pl.id; this.sound.playUi(); this.hud.sync(this.state);
+    if (st.mode === 'starmap' && st.ship.targetPlanetId === pl.id) { this.toggleStarMap(); return; }
+    st.ship.targetPlanetId = pl.id; this.sound.playUi(); this.hud.sync(st);
   }
-  quickTargetPlanet(idx) { if (this.state.mode === 'flight' || this.state.mode === 'starmap') { const pl = this.state.system.planets[idx]; if (pl?.signalVisible) this.selectTargetPlanet(pl.id); } }
+  quickTargetPlanet(idx) { const st = this.state; if (st.mode === 'flight' || st.mode === 'starmap') { const pl = st.system.planets[idx]; if (pl?.signalVisible) this.selectTargetPlanet(pl.id); } }
   cycleNextTarget() {
     const st = this.state;
     if (st.log.ended || (st.mode !== 'flight' && st.mode !== 'starmap')) return;
@@ -61,12 +62,12 @@ export class StarwardSurveyApp {
     if (st.mode === 'flight') spawnShipBurst(st.ship, st.ship.x, st.ship.y, `LOCK · ${next.name.toUpperCase()}`, '#ffd98e', 0);
   }
 
-  togglePause() { if (!this.state.log.ended && (this.state.mode === 'flight' || this.state.mode === 'surface')) { this.state.paused = !this.state.paused; this.sound.playUi(); this.hud.sync(this.state); } }
+  togglePause() { const st = this.state; if (!st.log.ended && (st.mode === 'flight' || st.mode === 'surface')) { st.paused = !st.paused; this.sound.playUi(); this.hud.sync(st); } }
   triggerTransition(alpha = 0.72) { this.state.transitionAlpha = Math.max(this.state.transitionAlpha ?? 0, alpha); }
 
   launchExpedition() {
     this.sound.unlock(); this.resetWorld('flight'); this.triggerTransition(0.75); this.hud.reset(); this.hud.sync(this.state);
-    onIdle(() => { const p = getPlanetById(this.state.system, this.state.ship.targetPlanetId); if (p) { p._warmed = true; prewarmPlanetTerrain(p); } }, 140);
+    onIdle(() => { const st = this.state, p = getPlanetById(st.system, st.ship.targetPlanetId); if (p) { p._warmed = true; prewarmPlanetTerrain(p); } }, 140);
   }
 
   performScan() {

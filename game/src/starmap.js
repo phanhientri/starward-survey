@@ -111,6 +111,7 @@ export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, h
     if (!planet.signalVisible) {
       const pulse = 0.5 + 0.5 * sin(clock * 3);
       ctx.save(); ctx.setLineDash([3, 4]); strokeCircle(ctx, px, py, pr + 4 * pulse, 'rgba(167,139,250,0.55)', 1);
+      for (let k = 0; k < 4; k++) { const a = clock * 0.45 + (k * PI) / 2; line(ctx, px + cos(a) * 6, py + sin(a) * 6, px + cos(a) * (pr + 4), py + sin(a) * (pr + 4)); }
       label(ctx, 'UNCHARTED SIGNAL · 4.4 AU', px, py + pr + 18, violet, `700 11px ${MONO}`); ctx.restore(); continue;
     }
     const sprite = sprites.get(planet.id);

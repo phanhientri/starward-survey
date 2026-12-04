@@ -230,6 +230,9 @@ export function createGameRenderer(canvas, system) {
     if (zoom !== 1) ctx.scale(zoom, zoom);
     ctx.translate(-camX, -camY);
     for (const planet of planets) strokeCircle(ctx, star.x, star.y, planet.orbitRadius, planet.signalVisible ? brassA(0.14) : 'rgba(167,139,250,0.08)', 1.2);
+    ctx.save(); ctx.setLineDash([4, 10]);
+    for (const dr of [-0.5, 0.5]) strokeCircle(ctx, star.x, star.y, GAME_CONFIG.asteroidBeltRadius + dr * GAME_CONFIG.asteroidBeltWidth, 'rgba(148,178,219,0.14)', 1.1);
+    ctx.restore();
     ctx.save(); ctx.translate(star.x, star.y); fillCircle(ctx, 0, 0, star.radius * 2.5, starGlow); ctx.restore();
     ctx.save(); ctx.lineCap = 'round';
     strokeCircle(ctx, star.x, star.y, star.radius * (0.98 + sin(clock * 2.6) * 0.025), 'rgba(255,244,200,0.34)', 2);
@@ -380,6 +383,16 @@ export function createGameRenderer(canvas, system) {
       ctx.fillStyle = linGrad(ctx, 0, 50, tw, 220, [[0, tealA(0)], [0.45, tealA(0.18)], [0.75, 'rgba(167,139,250,0.14)'], [1, tealA(0)]]);
       ctx.beginPath(); ctx.moveTo(0, 95); ctx.bezierCurveTo(280, 30 + sin(clock) * 16, 620, 175, tw, 75);
       ctx.lineTo(tw, 165); ctx.bezierCurveTo(620, 265, 280, 120, 0, 185); ctx.closePath(); ctx.fill();
+    } else if (planet.biome === 'obsidian') {
+      ctx.fillStyle = linGrad(ctx, 0, 20, tw, 180, [[0, 'rgba(167,139,250,0)'], [0.5, 'rgba(167,139,250,0.14)'], [1, 'rgba(79,209,197,0)']]);
+      ctx.fillRect(0, 20 + sin(clock * 0.8) * 14, tw, 120);
+    } else if (planet.biome === 'basalt') {
+      ctx.fillStyle = linGrad(ctx, 0, th - 140, 0, th, [[0, 'rgba(255,114,56,0)'], [1, 'rgba(255,114,56,0.12)']]);
+      ctx.fillRect(0, th - 140, tw, 140);
+    } else if (planet.biome === 'relic') {
+      ctx.save(); ctx.setLineDash([8, 12]);
+      strokeCircle(ctx, padX, padY, 225, brassA(0.11), 1.4); strokeCircle(ctx, padX, padY, 155, tealA(0.09), 1);
+      ctx.restore();
     }
     for (const hz of terrain.hazards) {
       const pulse = 0.74 + 0.26 * sin(clock * 3.4 + hz.phase);
