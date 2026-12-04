@@ -1,4 +1,4 @@
-import { GAME_CONFIG, PALETTE, TAU, MONO, SANS, tealA, brassA, darkA, doneCount, fillCircle, strokeCircle, line, rrect, drawPill, label, poly, radGrad } from './config.js';
+import { GAME_CONFIG, PALETTE, TAU, MONO, SANS, tealA, brassA, darkA, doneCount, fillCircle, strokeCircle, line, dashCircle, dashLine, crossTicks, rrect, drawPill, label, poly, radGrad } from './config.js';
 import { estimateRouteFuel } from './flight.js';
 const { brass, brassBright: gold, teal, amber, coral, violet, ivory, muted } = PALETTE, { cos, sin, hypot, min, max, PI } = Math;
 
@@ -25,14 +25,28 @@ function getMapLayout(width, height) {
   return { cx: usableW * 0.5 + 34, cy: height * 0.51, scale: min(usableW, usableH) / 4880 };
 }
 
-function drawTargetDossierCard(ctx, width, height, targetRoute, ship, sprites) {
-  if (!targetRoute?.planet.signalVisible) return;
-  const { planet, estFuel, doneSites, totalSites, statusColor } = targetRoute;
-  const cardX = 22, cardY = height - 196, arrivalFuel = max(0, Math.round(ship.fuel - estFuel));
+function drawTargetDossierCard(ctx, width, height, targetRoute, ship, sprites, dockHover, dock) {
+  if (!dockHover && !targetRoute?.planet.signalVisible) return;
+  const cardX = 22, cardY = height - 196;
   ctx.save(); ctx.fillStyle = 'rgba(10,17,33,0.92)'; ctx.strokeStyle = brassA(0.55); ctx.lineWidth = 1.3; rrect(ctx, cardX, cardY, 258, 122, 10); ctx.fill(); ctx.stroke();
-  const sprite = sprites.get(planet.id);
+  if (dockHover && dock) {
+    const estFuel = estimateRouteFuel(ship, dock), arrivalFuel = max(0, Math.round(ship.fuel - estFuel));
+    const dc = estFuel > ship.fuel ? coral : estFuel > ship.fuel * 0.6 ? brass : teal;
+    ctx.save(); ctx.translate(cardX + 33, cardY + 41); ctx.strokeStyle = brass; ctx.lineWidth = 2; ctx.strokeRect(-11, -11, 22, 22);
+    ctx.rotate(PI * 0.25); ctx.strokeStyle = teal; ctx.lineWidth = 1.4; ctx.strokeRect(-8, -8, 16, 16); ctx.restore();
+    label(ctx, 'HOME BASE DOSSIER', cardX + 64, cardY + 18, teal, `700 9px ${MONO}`, 'left');
+    label(ctx, 'Orrery Survey Dock', cardX + 64, cardY + 35, ivory, `700 15px ${SANS}`, 'left');
+    label(ctx, `0.5 AU · ${Math.round(ship.fuel)}F -> ${arrivalFuel}F`, cardX + 64, cardY + 51, dc, `700 10px ${MONO}`, 'left');
+    ctx.fillStyle = 'rgba(255,255,255,0.1)'; ctx.fillRect(cardX + 64, cardY + 59, 176, 5);
+    ctx.fillStyle = dc; ctx.fillRect(cardX + 64, cardY + 59, 176 * min(1, arrivalFuel / ship.maxFuel), 5);
+    label(ctx, dock.resupplyUsed ? 'Supply bay spent · Safe harbor' : '+35 Fuel & +35 Hull ready', cardX + 14, cardY + 84, dock.resupplyUsed ? amber : teal, `600 10px ${MONO}`, 'left');
+    label(ctx, 'CLICK DOCK TO RETURN TO FLIGHT', cardX + 14, cardY + 102, gold, `600 10px ${MONO}`, 'left'); ctx.restore();
+    return;
+  }
+  const { planet, estFuel, doneSites, totalSites, statusColor } = targetRoute;
+  const arrivalFuel = max(0, Math.round(ship.fuel - estFuel)), sprite = sprites.get(planet.id);
   if (sprite) ctx.drawImage(sprite, cardX + 8, cardY + 16, 50, 50);
-  ctx.textAlign = 'left'; label(ctx, 'TARGET DOSSIER', cardX + 64, cardY + 18, teal, `700 9px ${MONO}`, 'left');
+  label(ctx, 'TARGET DOSSIER', cardX + 64, cardY + 18, teal, `700 9px ${MONO}`, 'left');
   label(ctx, planet.name, cardX + 64, cardY + 35, ivory, `700 15px ${SANS}`, 'left');
   label(ctx, `${planet.au.toFixed(1)} AU · ${Math.round(ship.fuel)}F -> ${arrivalFuel}F`, cardX + 64, cardY + 51, statusColor, `700 10px ${MONO}`, 'left');
   ctx.fillStyle = 'rgba(255,255,255,0.1)'; ctx.fillRect(cardX + 64, cardY + 59, 176, 5);
@@ -65,7 +79,7 @@ export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, h
   const sweep = clock * 0.16; ctx.strokeStyle = brassA(0.2); ctx.lineWidth = 1.2;
   line(ctx, cx + cos(sweep) * 32, cy + sin(sweep) * 32, cx + cos(sweep) * outerRingR, cy + sin(sweep) * outerRingR);
   fillCircle(ctx, cx + cos(sweep) * outerRingR, cy + sin(sweep) * outerRingR, 2.5, gold);
-  ctx.save(); ctx.setLineDash([3, 7]); strokeCircle(ctx, cx, cy, GAME_CONFIG.asteroidBeltRadius * scale, 'rgba(148,178,219,0.16)', GAME_CONFIG.asteroidBeltWidth * scale); ctx.restore();
+  dashCircle(ctx, cx, cy, GAME_CONFIG.asteroidBeltRadius * scale, 'rgba(148,178,219,0.16)', GAME_CONFIG.asteroidBeltWidth * scale, [3, 7]);
   for (const planet of planets) {
     ctx.setLineDash(planet.signalVisible ? [] : [5, 7]); strokeCircle(ctx, cx, cy, planet.orbitRadius * scale, planet.signalVisible ? brassA(0.24) : 'rgba(167,139,250,0.18)', 1.2);
   }
@@ -79,16 +93,11 @@ export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, h
   for (const { planet, statusColor } of routes) {
     if (!planet.signalVisible) continue;
     const isTarget = ship.targetPlanetId === planet.id, isHover = hoveredPlanetId === planet.id;
-    ctx.save(); ctx.setLineDash(isTarget ? [8, 5] : [4, 7]);
-    ctx.strokeStyle = isTarget || isHover ? statusColor : 'rgba(152,171,199,0.22)'; ctx.lineWidth = isTarget ? 2.4 : 1.1;
-    line(ctx, shipX, shipY, cx + planet.x * scale, cy + planet.y * scale); ctx.restore();
+    dashLine(ctx, shipX, shipY, cx + planet.x * scale, cy + planet.y * scale, isTarget || isHover ? statusColor : 'rgba(152,171,199,0.22)', isTarget ? 2.4 : 1.1, isTarget ? [8, 5] : [4, 7]);
   }
   const lockedPlanet = planets.find((p) => p.id === ship.targetPlanetId);
   const nextHop = planets.find((p) => p.id !== ship.targetPlanetId && p.sites.some((s) => !s.collected) && p.orbitRadius > (lockedPlanet?.orbitRadius ?? 0));
-  if (lockedPlanet && nextHop) {
-    ctx.save(); ctx.setLineDash([3, 7]); ctx.strokeStyle = 'rgba(167,139,250,0.35)'; ctx.lineWidth = 1.3;
-    line(ctx, cx + lockedPlanet.x * scale, cy + lockedPlanet.y * scale, cx + nextHop.x * scale, cy + nextHop.y * scale); ctx.restore();
-  }
+  if (lockedPlanet && nextHop) dashLine(ctx, cx + lockedPlanet.x * scale, cy + lockedPlanet.y * scale, cx + nextHop.x * scale, cy + nextHop.y * scale, 'rgba(167,139,250,0.35)', 1.3, [3, 7]);
   fillCircle(ctx, cx, cy, 45.6, radGrad(ctx, cx, cy, 4, 45.6, [[0, '#fff7d6'], [0.45, '#f5b041'], [1, 'rgba(245,176,65,0)']]));
   ctx.fillStyle = darkA(0.8); ctx.fillRect(cx - 46, cy + 26, 92, 14);
   label(ctx, 'HELIOS-VESPER', cx, cy + 36, gold, `700 10px ${MONO}`);
@@ -96,7 +105,7 @@ export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, h
     const dockX = cx + dock.x * scale, dockY = cy + dock.y * scale, dockHover = hoveredPlanetId === '__dock__';
     if (dockHover) {
       const dockFuel = estimateRouteFuel(ship, dock), dc = dockFuel > ship.fuel ? coral : teal;
-      ctx.save(); ctx.setLineDash([6, 5]); ctx.strokeStyle = dc; ctx.lineWidth = 2; line(ctx, shipX, shipY, dockX, dockY); ctx.restore();
+      dashLine(ctx, shipX, shipY, dockX, dockY, dc, 2, [6, 5]);
       drawPill(ctx, `-${dockFuel} FUEL`, shipX + (dockX - shipX) * 0.65, shipY + (dockY - shipY) * 0.65, dc, darkA(0.94), `700 10px ${MONO}`, 12, 20, 5);
     }
     ctx.save(); ctx.translate(dockX, dockY);
@@ -110,9 +119,9 @@ export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, h
     const px = cx + planet.x * scale, py = cy + planet.y * scale, pr = max(13, planet.radius * scale * 2.2);
     if (!planet.signalVisible) {
       const pulse = 0.5 + 0.5 * sin(clock * 3);
-      ctx.save(); ctx.setLineDash([3, 4]); strokeCircle(ctx, px, py, pr + 4 * pulse, 'rgba(167,139,250,0.55)', 1);
-      for (let k = 0; k < 4; k++) { const a = clock * 0.45 + (k * PI) / 2; line(ctx, px + cos(a) * 6, py + sin(a) * 6, px + cos(a) * (pr + 4), py + sin(a) * (pr + 4)); }
-      label(ctx, 'UNCHARTED SIGNAL · 4.4 AU', px, py + pr + 18, violet, `700 11px ${MONO}`); ctx.restore(); continue;
+      dashCircle(ctx, px, py, pr + 4 * pulse, 'rgba(167,139,250,0.55)', 1, [3, 4]);
+      ctx.strokeStyle = 'rgba(167,139,250,0.55)'; ctx.lineWidth = 1; crossTicks(ctx, px, py, 6, pr + 4, 4, clock * 0.45);
+      label(ctx, 'UNCHARTED SIGNAL · 4.4 AU', px, py + pr + 18, violet, `700 11px ${MONO}`); continue;
     }
     const sprite = sprites.get(planet.id);
     if (sprite) ctx.drawImage(sprite, px - pr * 1.45, py - pr * 1.45, pr * 2.9, pr * 2.9);
@@ -143,11 +152,8 @@ export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, h
   poly(ctx, [[11, 0], [-7, 6], [-4, 0], [-7, -6]]); ctx.fill(); ctx.stroke(); ctx.restore();
   const safeRangePx = min(outerRingR * 1.6, (ship.fuel / (GAME_CONFIG.fuelBurnPerSecond * ship.fuelEfficiencyMultiplier * 0.58)) * 195 * scale);
   if (safeRangePx > 32) {
-    ctx.save(); ctx.setLineDash([5, 7]); strokeCircle(ctx, shipX, shipY, safeRangePx, tealA(0.24), 1.2); ctx.setLineDash([]);
-    if (safeRangePx < outerRingR * 1.15 && shipY - safeRangePx > 160) {
-      ctx.fillStyle = tealA(0.65); ctx.font = `700 8px ${MONO}`; ctx.textAlign = 'center'; ctx.fillText('FUEL REACH', shipX, shipY - safeRangePx - 5);
-    }
-    ctx.restore();
+    dashCircle(ctx, shipX, shipY, safeRangePx, tealA(0.24), 1.2, [5, 7]);
+    if (safeRangePx < outerRingR * 1.15 && shipY - safeRangePx > 160) label(ctx, 'FUEL REACH', shipX, shipY - safeRangePx - 5, tealA(0.65), `700 8px ${MONO}`);
   }
   for (const buoy of hazardField?.salvages ?? []) {
     if (buoy.collected) continue;
@@ -155,12 +161,12 @@ export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, h
   }
   if (hazardField?.comet) {
     const c = hazardField.comet; ctx.save(); ctx.beginPath(); ctx.ellipse(cx, cy, c.orbitA * scale, c.orbitB * scale, 0, 0, TAU);
-    ctx.strokeStyle = 'rgba(130,240,255,0.16)'; ctx.setLineDash([4, 8]); ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = 'rgba(130,240,255,0.16)'; ctx.setLineDash([4, 8]); ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
     const comX = cx + c.x * scale, comY = cy + c.y * scale;
     fillCircle(ctx, comX, comY, 3.5, '#a6fff4');
-    ctx.fillStyle = 'rgba(166,255,244,0.85)'; ctx.font = `700 9px ${MONO}`; ctx.textAlign = 'left'; ctx.fillText('HALCYON', comX + 6, comY + 3); ctx.restore();
+    label(ctx, 'HALCYON', comX + 6, comY + 3, 'rgba(166,255,244,0.85)', `700 9px ${MONO}`, 'left');
   }
-  drawTargetDossierCard(ctx, width, height, routes.find((r) => r.planet.id === hoveredPlanetId) ?? routes.find((r) => r.planet.id === ship.targetPlanetId), ship, sprites);
+  drawTargetDossierCard(ctx, width, height, routes.find((r) => r.planet.id === hoveredPlanetId) ?? routes.find((r) => r.planet.id === ship.targetPlanetId), ship, sprites, hoveredPlanetId === '__dock__', dock);
   const doneWorlds = planets.filter((p) => doneCount(p) === p.sites.length).length;
   const pct = Math.round((planets.reduce((acc, p) => acc + doneCount(p), 0) / 18) * 100);
   label(ctx, 'ASTROLABE SYSTEM CHART · CLICK A WORLD TO LOCK COURSE', 24, 108, gold, `700 14px ${MONO}`, 'left');

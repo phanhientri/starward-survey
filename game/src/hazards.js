@@ -1,4 +1,4 @@
-import { GAME_CONFIG, PALETTE, TAU, MONO, tealA, brassA, fillCircle, strokeCircle, label, poly, radGrad, linGrad, seededRand } from './config.js';
+import { GAME_CONFIG, PALETTE, TAU, MONO, tealA, brassA, goldA, fillCircle, strokeCircle, dashCircle, label, poly, radGrad, linGrad, seededRand } from './config.js';
 const { brass, brassBright: gold, teal, muted } = PALETTE, C = GAME_CONFIG, { cos, sin, hypot, min, max } = Math;
 
 const SALVAGE_TEMPLATES = [
@@ -107,14 +107,17 @@ function bakeRockSprite(rock) {
 }
 export function renderHazardField(ctx, hazardField, ship, system, clock) {
   const { star } = system;
-  ctx.save(); ctx.setLineDash([6, 8]); strokeCircle(ctx, star.x, star.y, hazardField.starScoopOuter, ship.scooping ? 'rgba(255,217,142,0.72)' : brassA(0.28), ship.scooping ? 2 : 1.2); ctx.setLineDash([]);
+  dashCircle(ctx, star.x, star.y, hazardField.starScoopOuter, ship.scooping ? goldA(0.72) : brassA(0.28), ship.scooping ? 2 : 1.2, [6, 8]);
   if (ship.scooping) {
-    const ang = Math.atan2(ship.y - star.y, ship.x - star.x);
-    const sx = star.x + cos(ang) * star.radius, sy = star.y + sin(ang) * star.radius;
-    const pulse = 0.65 + 0.35 * sin(clock * 20);
-    ctx.strokeStyle = linGrad(ctx, sx, sy, ship.x, ship.y, [[0, `rgba(255,217,142,${0.85 * pulse})`], [1, tealA(0.75)]]); ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(sx, sy);
-    ctx.quadraticCurveTo((sx + ship.x) * 0.5 + sin(clock * 9) * 18, (sy + ship.y) * 0.5 + cos(clock * 9) * 18, ship.x, ship.y); ctx.stroke();
-    label(ctx, 'SOLAR SCOOP ACTIVE +FUEL', ship.x, ship.y - 30, gold, `700 11px ${MONO}`);
+    const ang = Math.atan2(ship.y - star.y, ship.x - star.x), sx = star.x + cos(ang) * star.radius, sy = star.y + sin(ang) * star.radius;
+    const pulse = 0.65 + 0.35 * sin(clock * 20), cpx = (sx + ship.x) * 0.5 + sin(clock * 9) * 18, cpy = (sy + ship.y) * 0.5 + cos(clock * 9) * 18;
+    ctx.save(); ctx.strokeStyle = linGrad(ctx, sx, sy, ship.x, ship.y, [[0, goldA(0.85 * pulse)], [1, tealA(0.75)]]); ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(cpx, cpy, ship.x, ship.y); ctx.stroke();
+    for (let k = 0; k < 3; k++) {
+      const t = (clock * 1.35 + k / 3) % 1, u = 1 - t;
+      fillCircle(ctx, u * u * sx + 2 * u * t * cpx + t * t * ship.x, u * u * sy + 2 * u * t * cpy + t * t * ship.y, 2.2 + (1 - t) * 2.2, k === 0 ? '#fff7d6' : goldA(0.9));
+    }
+    ctx.restore(); label(ctx, 'SOLAR SCOOP ACTIVE +FUEL', ship.x, ship.y - 30, gold, `700 11px ${MONO}`);
   } else if (ship.fuel < ship.maxFuel - 5 && hypot(ship.x - star.x, ship.y - star.y) < hazardField.starScoopOuter + 120) {
     label(ctx, 'CORONA SCOOP ZONE', star.x, star.y - hazardField.starScoopOuter - 10, gold, `700 10px ${MONO}`);
   }
@@ -133,9 +136,8 @@ export function renderHazardField(ctx, hazardField, ship, system, clock) {
   if (hazardField.comet) {
     const c = hazardField.comet; ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(Math.atan2(c.y, c.x));
     ctx.fillStyle = linGrad(ctx, 0, 0, 155, 0, [[0, 'rgba(130,240,255,0.72)'], [0.5, tealA(0.28)], [1, tealA(0)]]); poly(ctx, [[0, -7], [155, -24], [155, 24], [0, 7]]); ctx.fill();
-    ctx.fillStyle = linGrad(ctx, 0, 0, 110, 16, [[0, 'rgba(255,217,142,0.55)'], [1, 'rgba(255,217,142,0)']]); poly(ctx, [[0, -4], [110, 2], [110, 26], [0, 5]]); ctx.fill();
+    ctx.fillStyle = linGrad(ctx, 0, 0, 110, 16, [[0, goldA(0.55)], [1, goldA(0)]]); poly(ctx, [[0, -4], [110, 2], [110, 26], [0, 5]]); ctx.fill();
     fillCircle(ctx, 0, 0, 22, radGrad(ctx, 0, 0, 2, 22, [[0, '#ffffff'], [0.45, '#a6fff4'], [1, tealA(0)]])); ctx.restore();
     label(ctx, c.sampled ? 'COMET HALCYON (SAMPLED)' : 'COMET HALCYON · SCOOP TAIL', c.x, c.y - 24, c.sampled ? muted : teal, `700 10px ${MONO}`);
   }
-  ctx.restore();
 }

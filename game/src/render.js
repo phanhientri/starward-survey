@@ -1,4 +1,4 @@
-import { GAME_CONFIG, PALETTE, TAU, MONO, SANS, tealA, brassA, darkA, doneCount, fillCircle, strokeCircle, line, rrect, drawPill, drawChevron, label, poly, radGrad, linGrad, seededRand, onIdle } from './config.js';
+import { GAME_CONFIG, PALETTE, TAU, MONO, SANS, tealA, brassA, goldA, darkA, doneCount, fillCircle, strokeCircle, line, dashCircle, dashLine, crossTicks, rrect, drawPill, drawChevron, label, poly, radGrad, linGrad, seededRand, onIdle } from './config.js';
 import { estimateRouteFuel, predictFlightArc } from './flight.js';
 import { renderHazardField } from './hazards.js';
 import { renderStarMapCanvas } from './starmap.js';
@@ -119,7 +119,7 @@ function drawSiteLandmark(ctx, site, sx, sy, planet, clock) {
     return;
   }
   fillCircle(ctx, sx, sy, 46 * pulse, radGrad(ctx, sx, sy, 2, 46 * pulse, [[0, tealA(0.88)], [0.5, brassA(0.34)], [1, tealA(0)]]));
-  ctx.save(); ctx.translate(sx, sy); ctx.rotate(clock * 0.8); ctx.setLineDash([6, 5]); strokeCircle(ctx, 0, 0, 20, 'rgba(255,217,142,0.72)', 1.4); ctx.restore();
+  dashCircle(ctx, sx, sy, 20, goldA(0.72), 1.4, [6, 5]);
   ctx.save(); ctx.translate(sx, sy);
   ctx.fillStyle = 'rgba(4,8,18,0.45)'; ctx.beginPath(); ctx.ellipse(4, 6, 11, 8, 0, 0, TAU); ctx.fill();
   ctx.fillStyle = gold; ctx.strokeStyle = '#091122'; ctx.lineWidth = 1.6;
@@ -198,9 +198,9 @@ export function createGameRenderer(canvas, system) {
     fillCircle(ctx, comX, comY, 3, '#ffffff');
     const ringPulse = (clock * 0.38) % 1;
     strokeCircle(ctx, px, py, 108 + ringPulse * 110, tealA((1 - ringPulse) * 0.45), 2);
-    ctx.save(); ctx.setLineDash([6, 6]); strokeCircle(ctx, px, py, 120, brassA(0.55), 1.4); ctx.setLineDash([]);
+    dashCircle(ctx, px, py, 120, brassA(0.55), 1.4, [6, 6]);
     for (const ang of [-0.9, 0.25, 1.4]) fillCircle(ctx, px + cos(ang) * 120, py + sin(ang) * 120, 4, gold);
-    label(ctx, 'OCHRE CROWN · 2.2 AU · 3 ANOMALIES', px, py - 132, gold, `700 11px ${MONO}`); ctx.restore();
+    label(ctx, 'OCHRE CROWN · 2.2 AU · 3 ANOMALIES', px, py - 132, gold, `700 11px ${MONO}`);
     const sx = width * 0.19 + sin(clock * 0.9) * 12, sy = height * 0.69 + cos(clock * 1.1) * 7;
     ctx.beginPath(); ctx.moveTo(sx - 165, sy + 58); ctx.quadraticCurveTo(sx - 72, sy + 26, sx - 18, sy + 6);
     ctx.strokeStyle = tealA(0.62); ctx.lineWidth = 3.2; ctx.stroke();
@@ -231,9 +231,7 @@ export function createGameRenderer(canvas, system) {
     if (zoom !== 1) ctx.scale(zoom, zoom);
     ctx.translate(-camX, -camY);
     for (const planet of planets) strokeCircle(ctx, star.x, star.y, planet.orbitRadius, planet.signalVisible ? brassA(0.14) : 'rgba(167,139,250,0.08)', 1.2);
-    ctx.save(); ctx.setLineDash([4, 10]);
-    for (const dr of [-0.5, 0.5]) strokeCircle(ctx, star.x, star.y, C.asteroidBeltRadius + dr * C.asteroidBeltWidth, 'rgba(148,178,219,0.14)', 1.1);
-    ctx.restore();
+    for (const dr of [-0.5, 0.5]) dashCircle(ctx, star.x, star.y, C.asteroidBeltRadius + dr * C.asteroidBeltWidth, 'rgba(148,178,219,0.14)', 1.1, [4, 10]);
     ctx.save(); ctx.translate(star.x, star.y); fillCircle(ctx, 0, 0, star.radius * 2.5, starGlow); ctx.restore();
     ctx.save(); ctx.lineCap = 'round';
     strokeCircle(ctx, star.x, star.y, star.radius * (0.98 + sin(clock * 2.6) * 0.025), 'rgba(255,244,200,0.34)', 2);
@@ -257,9 +255,7 @@ export function createGameRenderer(canvas, system) {
     for (const planet of planets) {
       if (!planet.signalVisible) continue;
       const isOrbiting = ship.orbitingPlanetId === planet.id, isTarget = ship.targetPlanetId === planet.id;
-      ctx.save(); ctx.setLineDash([7, 7]);
-      strokeCircle(ctx, planet.x, planet.y, planet.radius + C.orbitCaptureBonus, isOrbiting ? tealA(0.78) : isTarget ? brassA(0.5) : 'rgba(152,171,199,0.22)', isOrbiting ? 2 : 1.2);
-      ctx.restore();
+      dashCircle(ctx, planet.x, planet.y, planet.radius + C.orbitCaptureBonus, isOrbiting ? tealA(0.78) : isTarget ? brassA(0.5) : 'rgba(152,171,199,0.22)', isOrbiting ? 2 : 1.2, [7, 7]);
       if (isOrbiting) strokeCircle(ctx, planet.x, planet.y, planet.radius + 22 + sin(clock * 4) * 2.5, tealA(0.32), 1.4);
       if (state.hoveredPlanetId === planet.id) strokeCircle(ctx, planet.x, planet.y, planet.radius + 14 + sin(clock * 6) * 1.5, tealA(0.75), 1.8);
       const sprite = planetSprites.get(planet.id);
@@ -307,7 +303,7 @@ export function createGameRenderer(canvas, system) {
     if (speed > 15) {
       const velAng = Math.atan2(ship.vy, ship.vx);
       strokeCircle(ctx, ship.x, ship.y, 35, tealA(0.24), 1); ctx.strokeStyle = brassA(0.36); ctx.lineWidth = 1;
-      for (let t = 0; t < 4; t++) { const ca = (t * PI) / 2; line(ctx, ship.x + cos(ca) * 32, ship.y + sin(ca) * 32, ship.x + cos(ca) * 38, ship.y + sin(ca) * 38); }
+      crossTicks(ctx, ship.x, ship.y, 32, 38);
       if (speed > 28) {
         const rx = ship.x - cos(velAng) * 35, ry = ship.y - sin(velAng) * 35;
         ctx.strokeStyle = 'rgba(224,122,71,0.8)'; ctx.lineWidth = 1.4; line(ctx, rx - 3, ry - 3, rx + 3, ry + 3); line(ctx, rx + 3, ry - 3, rx - 3, ry + 3);
@@ -318,7 +314,7 @@ export function createGameRenderer(canvas, system) {
       const a = ship.trail[i - 1], b = ship.trail[i], ratio = i / ship.trail.length;
       ctx.strokeStyle = b.thrusting ? tealA(ratio * 0.78) : brassA(ratio * 0.45); ctx.lineWidth = 1.5 + ratio * 2.4; line(ctx, a.x, a.y, b.x, b.y);
     }
-    for (const s of ship.sparks) fillCircle(ctx, s.x, s.y, 2.3 * max(0, s.life / s.maxLife) + 0.6, `rgba(255,217,142,${max(0, s.life / s.maxLife)})`);
+    for (const s of ship.sparks) fillCircle(ctx, s.x, s.y, 2.3 * max(0, s.life / s.maxLife) + 0.6, goldA(max(0, s.life / s.maxLife)));
     if (ship.gravityAssist) {
       ctx.save(); ctx.translate(ship.x, ship.y); ctx.rotate(ship.angle);
       ctx.strokeStyle = tealA(0.72); ctx.lineWidth = 2;
@@ -332,8 +328,8 @@ export function createGameRenderer(canvas, system) {
       ctx.save(); ctx.translate(ship.x, ship.y); ctx.rotate(ship.angle);
       ctx.strokeStyle = gold; ctx.lineWidth = 1.8;
       for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(4, 0, 26, s * 0.18, s * 0.62, s < 0); ctx.stroke(); }
-      ctx.setLineDash([4, 6]); ctx.strokeStyle = brassA(0.45); ctx.lineWidth = 1.2; line(ctx, 28, 0, 155, 0);
       ctx.restore();
+      dashLine(ctx, ship.x + cos(ship.angle) * 28, ship.y + sin(ship.angle) * 28, ship.x + cos(ship.angle) * 155, ship.y + sin(ship.angle) * 155, brassA(0.45), 1.2, [4, 6]);
     }
     for (const ft of ship.floats ?? []) { ctx.globalAlpha = max(0, ft.life / ft.maxLife); label(ctx, ft.text, ft.x, ft.y, ft.color, `800 13px ${MONO}`); }
     ctx.globalAlpha = 1;
@@ -392,9 +388,8 @@ export function createGameRenderer(canvas, system) {
       ctx.fillStyle = linGrad(ctx, 0, th - 140, 0, th, [[0, 'rgba(255,114,56,0)'], [1, 'rgba(255,114,56,0.12)']]);
       ctx.fillRect(0, th - 140, tw, 140);
     } else if (planet.biome === 'relic') {
-      ctx.save(); ctx.setLineDash([8, 12]);
-      strokeCircle(ctx, padX, padY, 225, brassA(0.11), 1.4); strokeCircle(ctx, padX, padY, 155, tealA(0.09), 1);
-      ctx.restore();
+      dashCircle(ctx, padX, padY, 225, brassA(0.11), 1.4, [8, 12]);
+      dashCircle(ctx, padX, padY, 155, tealA(0.09), 1, [8, 12]);
     }
     for (const hz of terrain.hazards) {
       const pulse = 0.74 + 0.26 * sin(clock * 3.4 + hz.phase);
@@ -419,6 +414,10 @@ export function createGameRenderer(canvas, system) {
     fillCircle(ctx, 0, 0, 34, 'rgba(11,18,34,0.78)'); strokeCircle(ctx, 0, 0, 34, brass, 2);
     drawAstrolabeShip(ctx, 0, 0, -PI * 0.5, false, false, clock, 0.85);
     label(ctx, 'LANDER PAD', 0, -44, gold, `700 11px ${MONO}`); ctx.restore();
+    if (state.hoveredPad) {
+      strokeCircle(ctx, padX, padY, 41 + sin(clock * 7) * 1.5, gold, 2);
+      drawPill(ctx, 'CLICK TO LIFT OFF', padX, padY + 50, gold, darkA(0.92), `700 9px ${MONO}`, 10, 15);
+    }
     const allLogged = planet.sites.every((s) => s.collected);
     if (allLogged) {
       strokeCircle(ctx, padX, padY, 39 + sin(clock * 5) * 2.5, tealA(0.75), 2);
@@ -434,25 +433,21 @@ export function createGameRenderer(canvas, system) {
       for (const s of planet.sites) {
         if (!s.revealed || s.collected) continue;
         const sx = s.nx * tw, sy = s.ny * th, d = hypot(sx - rover.x, sy - rover.y);
-        strokeCircle(ctx, sx, sy, 16 + sin(clock * 8) * 2, `rgba(255, 217, 142, ${(a * 0.65).toFixed(2)})`, 1.8);
+        strokeCircle(ctx, sx, sy, 16 + sin(clock * 8) * 2, goldA((a * 0.65).toFixed(2)), 1.8);
         if (d < nearD) { nearD = d; near = { x: sx, y: sy }; }
       }
-      if (near && nearD > 42) {
-        ctx.save(); ctx.strokeStyle = tealA((a * 0.45).toFixed(2)); ctx.lineWidth = 1.6;
-        ctx.setLineDash([6, 6]); line(ctx, rover.x, rover.y, near.x, near.y); ctx.restore();
-      }
+      if (near && nearD > 42) dashLine(ctx, rover.x, rover.y, near.x, near.y, tealA((a * 0.45).toFixed(2)), 1.6, [6, 6]);
     }
     for (const site of planet.sites) {
       if (!site.revealed) continue;
       const sx = site.nx * tw, sy = site.ny * th;
       drawSiteLandmark(ctx, site, sx, sy, planet, clock);
       if (!site.collected && rover.extractingSiteId !== site.id && hypot(sx - rover.x, sy - rover.y) < 140) {
-        ctx.save(); ctx.setLineDash([4, 4]); strokeCircle(ctx, sx, sy, C.extractionRadius, tealA(0.35), 1.2); ctx.restore();
+        dashCircle(ctx, sx, sy, C.extractionRadius, tealA(0.35), 1.2, [4, 4]);
       }
       if (state.hoveredSiteId === site.id && !site.collected) {
         strokeCircle(ctx, sx, sy, 25 + sin(clock * 8) * 1.5, gold, 1.8);
-        ctx.strokeStyle = gold; ctx.lineWidth = 1.6;
-        for (let k = 0; k < 4; k++) { const a = (k * PI) / 2; line(ctx, sx + cos(a) * 21, sy + sin(a) * 21, sx + cos(a) * 28, sy + sin(a) * 28); }
+        ctx.strokeStyle = gold; ctx.lineWidth = 1.6; crossTicks(ctx, sx, sy, 21, 28);
       }
       if (rover.extractingSiteId === site.id) {
         ctx.save(); ctx.strokeStyle = brassA(0.28); ctx.lineWidth = 5; line(ctx, rover.x, rover.y, sx, sy);
@@ -464,25 +459,23 @@ export function createGameRenderer(canvas, system) {
     if (exp.extractionBeam) {
       const b = exp.extractionBeam, a = max(0, b.life / b.maxLife);
       ctx.save(); ctx.strokeStyle = tealA(a * 0.88); ctx.lineWidth = 2.6; line(ctx, rover.x, rover.y, b.x, b.y);
-      strokeCircle(ctx, b.x, b.y, 18 + (1 - a) * 34, `rgba(255,217,142,${a * 0.72})`, 1.6); ctx.restore();
+      strokeCircle(ctx, b.x, b.y, 18 + (1 - a) * 34, goldA(a * 0.72), 1.6); ctx.restore();
     }
     for (const site of planet.sites) {
       if (!site.revealed || site.collected) continue;
       const sx = site.nx * tw, sy = site.ny * th;
-      if (hypot(sx - rover.x, sy - rover.y) > 70) drawChevron(ctx, rover.x, rover.y, Math.atan2(sy - rover.y, sx - rover.x), 34, 6, 'rgba(255,217,142,0.75)');
+      if (hypot(sx - rover.x, sy - rover.y) > 70) drawChevron(ctx, rover.x, rover.y, Math.atan2(sy - rover.y, sx - rover.x), 34, 6, goldA(0.75));
     }
     for (const ping of exp.pings ?? []) strokeCircle(ctx, ping.x, ping.y, ping.radius, tealA((1 - ping.age / ping.duration) * 0.88), 2.6);
     for (const b of exp.bursts ?? []) { const a = max(0, b.life / b.maxLife); ctx.globalAlpha = a; fillCircle(ctx, b.x, b.y, 3.2 * a + 1, b.color); }
     ctx.globalAlpha = 1;
-    for (const ft of exp.floatingTexts ?? []) { ctx.globalAlpha = max(0, ft.life / ft.maxLife); label(ctx, ft.text, ft.x, ft.y, gold, `800 14px ${MONO}`); }
+    for (const ft of exp.floatingTexts ?? []) { ctx.globalAlpha = max(0, ft.life / ft.maxLife); label(ctx, ft.text, ft.x, ft.y, ft.color ?? gold, `800 14px ${MONO}`); }
     ctx.globalAlpha = 1;
     if (rover.waypoint) {
       const wp = rover.waypoint;
-      ctx.save(); ctx.strokeStyle = brassA(0.35); ctx.lineWidth = 1.3; ctx.setLineDash([4, 5]);
-      line(ctx, rover.x, rover.y, wp.x, wp.y);
-      ctx.setLineDash([]); strokeCircle(ctx, wp.x, wp.y, 8, gold, 1.6); fillCircle(ctx, wp.x, wp.y, 2.5, gold);
-      for (let k = 0; k < 4; k++) { const a = (k * PI) / 2; line(ctx, wp.x + cos(a) * 10, wp.y + sin(a) * 10, wp.x + cos(a) * 14, wp.y + sin(a) * 14); }
-      ctx.restore();
+      dashLine(ctx, rover.x, rover.y, wp.x, wp.y, brassA(0.35), 1.3, [4, 5]);
+      strokeCircle(ctx, wp.x, wp.y, 8, gold, 1.6); fillCircle(ctx, wp.x, wp.y, 2.5, gold);
+      ctx.strokeStyle = gold; ctx.lineWidth = 1.6; crossTicks(ctx, wp.x, wp.y, 10, 14);
     }
     drawCompassRover(ctx, rover, clock);
     const warn = rover.hazardExposure > 0.35 ? 'HAZARD · HULL' : ship.fuel < 14 && !allLogged ? 'LOW FUEL · [E] LIFT OFF' : null;

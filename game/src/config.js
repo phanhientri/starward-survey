@@ -3,11 +3,15 @@ export const MONO = '"SF Mono", ui-monospace, monospace';
 export const SANS = '"SF Pro Display", system-ui, sans-serif';
 export const tealA = (a) => `rgba(79,209,197,${a})`;
 export const brassA = (a) => `rgba(240,185,91,${a})`;
+export const goldA = (a) => `rgba(255,217,142,${a})`;
 export const darkA = (a = 0.82) => `rgba(7,11,22,${a})`;
 export const doneCount = (p) => p.sites.filter((s) => s.collected).length;
 export const fillCircle = (g, x, y, r, s) => { g.fillStyle = s; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
 export const strokeCircle = (g, x, y, r, s, lw = 1.2) => { g.strokeStyle = s; g.lineWidth = lw; g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke(); };
 export const line = (g, x1, y1, x2, y2) => { g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
+export const dashCircle = (g, x, y, r, s, lw, d) => { g.save(); g.setLineDash(d); strokeCircle(g, x, y, r, s, lw); g.restore(); };
+export const dashLine = (g, x1, y1, x2, y2, s, lw, d) => { g.save(); g.setLineDash(d); g.strokeStyle = s; g.lineWidth = lw; line(g, x1, y1, x2, y2); g.restore(); };
+export const crossTicks = (g, x, y, r0, r1, n = 4, off = 0) => { for (let k = 0; k < n; k++) { const a = off + (k * TAU) / n; line(g, x + Math.cos(a) * r0, y + Math.sin(a) * r0, x + Math.cos(a) * r1, y + Math.sin(a) * r1); } };
 export const rrect = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
 export const drawPill = (g, txt, x, y, fg, bg = darkA(), font = `700 10px ${MONO}`, pad = 12, h = 17, r = 4) => {
   g.font = font; g.textAlign = 'center'; const w = g.measureText(txt).width + pad;

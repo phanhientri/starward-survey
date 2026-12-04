@@ -43,7 +43,7 @@ export class StarwardSurveyApp {
 
   resetWorld(mode = 'flight') {
     const system = createSystemState();
-    this.state = { mode, previousMode: 'flight', system, ship: createShipState(), hazardField: createHazardField(system), scanState: createScanState(), log: createSurveyLog(system), expedition: null, surfacePlanetId: null, hoveredPlanetId: null, hoveredSiteId: null, muted: this.sound.isMuted(), paused: false, bestScore: readBestScore(), isNewRecord: false, clock: 0, camX: 370, camY: -120, camZoom: 1, targetZoom: 1, transitionAlpha: 0 };
+    this.state = { mode, previousMode: 'flight', system, ship: createShipState(), hazardField: createHazardField(system), scanState: createScanState(), log: createSurveyLog(system), expedition: null, surfacePlanetId: null, hoveredPlanetId: null, hoveredSiteId: null, hoveredPad: false, muted: this.sound.isMuted(), paused: false, bestScore: readBestScore(), isNewRecord: false, clock: 0, camX: 370, camY: -120, camZoom: 1, targetZoom: 1, transitionAlpha: 0 };
   }
 
   selectTargetPlanet(id) {
@@ -78,7 +78,10 @@ export class StarwardSurveyApp {
       const res = triggerOrbitalScan(sh, st.system, st.scanState);
       if (res.ok) sound.playScan();
       else { spawnShipBurst(sh, sh.x, sh.y, 'LOW FUEL TO SCAN', '#f25f5c', 0); sound.playUi(); }
-    } else if (st.mode === 'surface' && st.expedition && triggerSurfacePing(st.expedition, sh).ok) sound.playScan();
+    } else if (st.mode === 'surface' && st.expedition) {
+      if (triggerSurfacePing(st.expedition, sh).ok) sound.playScan();
+      else { st.expedition.floatingTexts.push({ x: st.expedition.rover.x, y: st.expedition.rover.y - 26, text: 'LOW FUEL TO PING', life: 1.1, maxLife: 1.1, color: '#f25f5c' }); sound.playUi(); }
+    }
     hud.sync(st);
   }
 
@@ -151,7 +154,7 @@ export class StarwardSurveyApp {
   inDock(wx, wy) { const st = this.state; return Boolean(st.ship.dockedAtOrrery && st.system.dock && Math.hypot(wx - st.system.dock.x, wy - st.system.dock.y) <= st.system.dock.dockRadius); }
   handleCanvasHover(x, y) {
     const st = this.state;
-    st.hoveredSiteId = null;
+    st.hoveredSiteId = null; st.hoveredPad = false;
     if (st.paused) { this.canvas.style.cursor = 'pointer'; return; }
     if (st.mode === 'starmap') {
       const hit = hitTestStarMap(x, y, this.width, this.height, st.system);
@@ -166,7 +169,7 @@ export class StarwardSurveyApp {
       this.canvas.style.cursor = st.hoveredPlanetId ? 'pointer' : 'crosshair';
     } else if (st.mode === 'surface' && st.expedition) {
       const { sx, sy, hitPad } = this.onPad(x, y), snap = findClickedSurfaceSite(getPlanetById(st.system, st.surfacePlanetId), sx, sy);
-      st.hoveredSiteId = snap ? snap.site.id : null;
+      st.hoveredPad = hitPad; st.hoveredSiteId = snap ? snap.site.id : null;
       this.canvas.style.cursor = hitPad || Boolean(snap) ? 'pointer' : 'crosshair';
     } else this.canvas.style.cursor = 'crosshair';
   }

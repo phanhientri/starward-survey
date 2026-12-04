@@ -7,7 +7,7 @@ import { getPlanetById } from './system.js';
 const C = GAME_CONFIG, $ = (id) => document.getElementById(id);
 
 export function createHudController(callbacks) {
-  const el = { launchHint: document.querySelector('.launch-hint') };
+  const el = { launchHint: document.querySelector('.launch-hint'), targetTelemetry: document.querySelector('.target-telemetry') };
   for (const id of 'hud-top hud-bottom survey-log-panel title-overlay summary-overlay mode-pill fuel-value fuel-fill hull-value hull-fill samples-value catalog-value score-value cycles-value upgrades-strip log-count-badge log-progress-fill log-entries target-name target-meta controls-hint discovery-banner banner-planet banner-title banner-desc banner-reward banner-points btn-scan btn-land btn-map btn-audio btn-launch btn-restart summary-kicker summary-heading summary-sub summary-score summary-discoveries summary-samples summary-worlds summary-commendations summary-log-list'.split(' ')) {
     el[id.replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = $(id);
   }
@@ -21,9 +21,14 @@ export function createHudController(callbacks) {
   });
   el.discoveryBanner.title = 'Click to dismiss';
   el.discoveryBanner.addEventListener('click', () => callbacks.onDismissBanner?.());
+  if (el.targetTelemetry) {
+    el.targetTelemetry.title = 'Click to open Astrolabe Map [M]';
+    el.targetTelemetry.addEventListener('click', () => callbacks.onToggleMap?.());
+  }
 
-  let renderedLogCount = -1, renderedUpgradesKey = '', renderedSummary = false, lastBannerKey = '';
+  let renderedLogCount = -1, renderedUpgradesKey = '', renderedSummary = false, lastBannerKey = '', lastScore = 0, lastDisc = 0;
   const txtCache = new Map(), barCache = new Map();
+  const popEl = (node) => { if (!node) return; node.classList.remove('stat-pop'); void node.offsetWidth; node.classList.add('stat-pop'); };
   const setTxt = (node, val) => { const s = String(val); if (txtCache.get(node) !== s) { txtCache.set(node, s); node.textContent = s; } };
   const setBar = (node, pct, lowThresh = -1) => {
     if (!node) return;
@@ -52,7 +57,7 @@ export function createHudController(callbacks) {
   }
 
   return {
-    reset() { renderedLogCount = -1; renderedUpgradesKey = ''; renderedSummary = false; lastBannerKey = ''; txtCache.clear(); barCache.clear(); },
+    reset() { renderedLogCount = -1; renderedUpgradesKey = ''; renderedSummary = false; lastBannerKey = ''; lastScore = 0; lastDisc = 0; txtCache.clear(); barCache.clear(); },
     sync(state) {
       const { mode, ship, system, log, muted } = state, showHud = mode !== 'title';
       el.hudTop.classList.toggle('hidden', !showHud); el.hudBottom.classList.toggle('hidden', !showHud); el.surveyLogPanel.classList.toggle('hidden', !showHud); el.titleOverlay.classList.toggle('hidden', mode !== 'title');
@@ -70,6 +75,9 @@ export function createHudController(callbacks) {
       if (el.hullValue) { setTxt(el.hullValue, hullInt); setBar(el.hullFill, (hullInt / (ship.maxHull ?? 100)) * 100, 35); }
       setTxt(el.samplesValue, log.samples); setTxt(el.catalogValue, `${worldDiscCount} / ${log.totalTarget}`);
       setTxt(el.scoreValue, log.score); setTxt(el.cyclesValue, Math.floor(ship.cycles)); setTxt(el.logCountBadge, `${log.entries.length} LOGS`);
+      if (log.score > lastScore) popEl(el.scoreValue);
+      if (worldDiscCount > lastDisc) popEl(el.catalogValue);
+      lastScore = log.score; lastDisc = worldDiscCount;
       setBar(el.logProgressFill, (worldDiscCount / (log.totalTarget || 18)) * 100);
       const upLabels = getUpgradeLabels(log), upKey = upLabels.join('|');
       if (upKey !== renderedUpgradesKey) { renderedUpgradesKey = upKey; el.upgradesStrip.innerHTML = upLabels.map((lbl) => `<span class="upgrade-chip">${lbl}</span>`).join(''); }

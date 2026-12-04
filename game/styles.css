@@ -62,7 +62,8 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:v
 .log-note{font-size:11px;line-height:1.38;color:var(--muted)}
 .log-reward{display:inline-block;margin-top:5px;color:var(--brass-bright);background:rgba(240,185,91,0.14);padding:2px 6px;border-radius:4px}
 #hud-bottom{bottom:14px;left:16px;right:16px;height:44px;padding:0 14px;gap:16px;z-index:20}
-.target-telemetry{gap:10px;font-size:13px}
+.target-telemetry{gap:10px;font-size:13px;cursor:pointer;padding:3px 8px;border-radius:6px;transition:background 0.14s ease}
+.target-telemetry:hover{background:rgba(79,209,197,0.12)}
 .target-kicker{letter-spacing:0.1em;color:var(--teal);padding:2px 6px;border:1px solid rgba(79,209,197,0.45);border-radius:4px}
 .target-meta{font-size:12px;color:var(--muted)}
 .controls-hint{font-size:11px;color:var(--muted);white-space:nowrap}
@@ -102,6 +103,8 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:v
 @keyframes fadeSlideUp{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
 @keyframes cardPop{from{opacity:0;transform:scale(0.96)}to{opacity:1;transform:scale(1)}}
 @keyframes spin{to{transform:rotate(360deg)}}
+.stat-pop{animation:statPop 0.24s ease-out}
+@keyframes statPop{0%{transform:scale(1)}40%{transform:scale(1.16);color:var(--brass-bright)}100%{transform:scale(1)}}
 .summary-kicker{font-size:11px;letter-spacing:0.14em;color:var(--teal)}
 .summary-heading{margin:0;font-size:30px;color:var(--brass-bright)}
 .summary-sub{margin:0;font-size:13px;color:var(--muted)}
