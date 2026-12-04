@@ -5,7 +5,7 @@ export function createShipState() {
     x: 255, y: -120, vx: 0, vy: 0, angle: -0.35, thrusting: false, braking: false,
     fuel: C.startingFuel, maxFuel: C.startingMaxFuel, hull: C.startingHull, maxHull: C.startingMaxHull,
     fuelEfficiencyMultiplier: 1.0, scanRangeMultiplier: 1.0, roverSpeedMultiplier: 1.0,
-    trail: [], sparks: [], floats: [], orbitingPlanetId: null, dockedAtOrrery: true, scooping: false, gravityAssist: false, aligning: false,
+    trail: [], sparks: [], floats: [], orbitingPlanetId: null, dockedAtOrrery: true, dockGuideTimer: 0, scooping: false, gravityAssist: false, aligning: false,
     hitImpulse: 0, targetPlanetId: 'cinderwake', cycles: 0,
   };
 }
@@ -106,6 +106,7 @@ export function updateOrbitalFlight(ship, inputState, system, dt) {
   const orbiting = findNearestOrbitPlanet(ship, system);
   ship.orbitingPlanetId = orbiting ? orbiting.id : null;
   if (orbiting) { orbiting.signalVisible = true; if (!orbiting.visited) { orbiting.visited = true; system.visitedRoute.push(orbiting.id); } }
-  if (system.dock) ship.dockedAtOrrery = hypot(ship.x - system.dock.x, ship.y - system.dock.y) <= system.dock.dockRadius;
+  if (system.dock) { ship.dockedAtOrrery = hypot(ship.x - system.dock.x, ship.y - system.dock.y) <= system.dock.dockRadius; if (ship.dockedAtOrrery) ship.dockGuideTimer = 0; }
+  if (ship.dockGuideTimer > 0) ship.dockGuideTimer = max(0, ship.dockGuideTimer - dt);
   if (ship.hitImpulse > 0) ship.hitImpulse = max(0, ship.hitImpulse - dt * 2.5);
 }

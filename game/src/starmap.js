@@ -26,35 +26,35 @@ function getMapLayout(width, height) {
 }
 
 function drawTargetDossierCard(ctx, width, height, targetRoute, ship, sprites, dockHover, dock) {
-  if (!dockHover && !targetRoute?.planet.signalVisible) return;
-  const cardX = 22, cardY = height - 196;
-  ctx.save(); ctx.fillStyle = 'rgba(10,17,33,0.92)'; ctx.strokeStyle = brassA(0.55); ctx.lineWidth = 1.3; rrect(ctx, cardX, cardY, 258, 122, 10); ctx.fill(); ctx.stroke();
-  if (dockHover && dock) {
-    const estFuel = estimateRouteFuel(ship, dock), arrivalFuel = max(0, Math.round(ship.fuel - estFuel));
-    const dc = estFuel > ship.fuel ? coral : estFuel > ship.fuel * 0.6 ? brass : teal;
-    ctx.save(); ctx.translate(cardX + 33, cardY + 41); ctx.strokeStyle = brass; ctx.lineWidth = 2; ctx.strokeRect(-11, -11, 22, 22);
-    ctx.rotate(PI * 0.25); ctx.strokeStyle = teal; ctx.lineWidth = 1.4; ctx.strokeRect(-8, -8, 16, 16); ctx.restore();
-    label(ctx, 'HOME BASE DOSSIER', cardX + 64, cardY + 18, teal, `700 9px ${MONO}`, 'left');
-    label(ctx, 'Orrery Survey Dock', cardX + 64, cardY + 35, ivory, `700 15px ${SANS}`, 'left');
-    label(ctx, `0.5 AU · ${Math.round(ship.fuel)}F -> ${arrivalFuel}F`, cardX + 64, cardY + 51, dc, `700 10px ${MONO}`, 'left');
-    ctx.fillStyle = 'rgba(255,255,255,0.1)'; ctx.fillRect(cardX + 64, cardY + 59, 176, 5);
-    ctx.fillStyle = dc; ctx.fillRect(cardX + 64, cardY + 59, 176 * min(1, arrivalFuel / ship.maxFuel), 5);
-    label(ctx, dock.resupplyUsed ? 'Supply bay spent · Safe harbor' : '+35 Fuel & +35 Hull ready', cardX + 14, cardY + 84, dock.resupplyUsed ? amber : teal, `600 10px ${MONO}`, 'left');
-    label(ctx, 'CLICK DOCK TO RETURN TO FLIGHT', cardX + 14, cardY + 102, gold, `600 10px ${MONO}`, 'left'); ctx.restore();
-    return;
+  const isDock = Boolean(dockHover && dock);
+  if (!isDock && !targetRoute?.planet.signalVisible) return;
+  const x = 22, y = height - 196, estFuel = isDock ? estimateRouteFuel(ship, dock) : targetRoute.estFuel;
+  const arrivalFuel = max(0, Math.round(ship.fuel - estFuel));
+  const dc = isDock ? (estFuel > ship.fuel ? coral : estFuel > ship.fuel * 0.6 ? brass : teal) : targetRoute.statusColor;
+  let kicker = 'HOME BASE DOSSIER', title = 'Orrery Survey Dock', au = '0.5 AU', sprite = null;
+  let l1 = dock?.resupplyUsed ? 'Supply bay spent · Safe harbor' : '+35 Fuel & +35 Hull ready', c1 = dock?.resupplyUsed ? amber : teal;
+  let l2 = 'CLICK DOCK TO RETURN TO FLIGHT', c2 = gold;
+  if (!isDock) {
+    const { planet, doneSites, totalSites } = targetRoute;
+    const nextSite = planet.sites.find((s) => !s.collected && s.reward) ?? planet.sites.find((s) => !s.collected);
+    const remPts = planet.sites.reduce((s, p) => s + (p.collected ? 0 : p.points), 0);
+    kicker = 'TARGET DOSSIER'; title = planet.name; au = `${planet.au.toFixed(1)} AU`; sprite = sprites.get(planet.id);
+    l1 = `Hazard: ${planet.hazardLabel}`; c1 = amber; c2 = doneSites === totalSites ? teal : gold;
+    l2 = nextSite?.reward ? `${nextSite.reward.badge} · +${remPts} PTS` : doneSites === totalSites ? `WORLD SURVEY COMPLETE · ${doneSites}/${totalSites}` : `${doneSites}/${totalSites} logged · +${remPts} PTS`;
   }
-  const { planet, estFuel, doneSites, totalSites, statusColor } = targetRoute;
-  const arrivalFuel = max(0, Math.round(ship.fuel - estFuel)), sprite = sprites.get(planet.id);
-  if (sprite) ctx.drawImage(sprite, cardX + 8, cardY + 16, 50, 50);
-  label(ctx, 'TARGET DOSSIER', cardX + 64, cardY + 18, teal, `700 9px ${MONO}`, 'left');
-  label(ctx, planet.name, cardX + 64, cardY + 35, ivory, `700 15px ${SANS}`, 'left');
-  label(ctx, `${planet.au.toFixed(1)} AU · ${Math.round(ship.fuel)}F -> ${arrivalFuel}F`, cardX + 64, cardY + 51, statusColor, `700 10px ${MONO}`, 'left');
-  ctx.fillStyle = 'rgba(255,255,255,0.1)'; ctx.fillRect(cardX + 64, cardY + 59, 176, 5);
-  ctx.fillStyle = statusColor; ctx.fillRect(cardX + 64, cardY + 59, 176 * min(1, arrivalFuel / ship.maxFuel), 5);
-  label(ctx, `Hazard: ${planet.hazardLabel}`, cardX + 14, cardY + 84, amber, `600 10px ${MONO}`, 'left');
-  const nextSite = planet.sites.find((s) => !s.collected && s.reward) ?? planet.sites.find((s) => !s.collected);
-  const remPts = planet.sites.reduce((s, x) => s + (x.collected ? 0 : x.points), 0);
-  label(ctx, nextSite?.reward ? `${nextSite.reward.badge} · +${remPts} PTS` : doneSites === totalSites ? `WORLD SURVEY COMPLETE · ${doneSites}/${totalSites}` : `${doneSites}/${totalSites} logged · +${remPts} PTS`, cardX + 14, cardY + 102, doneSites === totalSites ? teal : gold, `600 10px ${MONO}`, 'left'); ctx.restore();
+  ctx.save(); ctx.fillStyle = 'rgba(10,17,33,0.92)'; ctx.strokeStyle = brassA(0.55); ctx.lineWidth = 1.3; rrect(ctx, x, y, 258, 122, 10); ctx.fill(); ctx.stroke();
+  if (sprite) ctx.drawImage(sprite, x + 8, y + 16, 50, 50);
+  else if (isDock) {
+    ctx.save(); ctx.translate(x + 33, y + 41); ctx.strokeStyle = brass; ctx.lineWidth = 2; ctx.strokeRect(-11, -11, 22, 22);
+    ctx.rotate(PI * 0.25); ctx.strokeStyle = teal; ctx.lineWidth = 1.4; ctx.strokeRect(-8, -8, 16, 16); ctx.restore();
+  }
+  label(ctx, kicker, x + 64, y + 18, teal, `700 9px ${MONO}`, 'left');
+  label(ctx, title, x + 64, y + 35, ivory, `700 15px ${SANS}`, 'left');
+  label(ctx, `${au} · ${Math.round(ship.fuel)}F -> ${arrivalFuel}F`, x + 64, y + 51, dc, `700 10px ${MONO}`, 'left');
+  ctx.fillStyle = 'rgba(255,255,255,0.1)'; ctx.fillRect(x + 64, y + 59, 176, 5);
+  ctx.fillStyle = dc; ctx.fillRect(x + 64, y + 59, 176 * min(1, arrivalFuel / ship.maxFuel), 5);
+  label(ctx, l1, x + 14, y + 84, c1, `600 10px ${MONO}`, 'left');
+  label(ctx, l2, x + 14, y + 102, c2, `600 10px ${MONO}`, 'left'); ctx.restore();
 }
 
 export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, hoveredPlanetId, clock, hazardField, nebulaCanvas) {
@@ -140,10 +140,7 @@ export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, h
   for (const { planet, estFuel, statusColor } of routes) {
     if (!planet.signalVisible || (ship.targetPlanetId !== planet.id && hoveredPlanetId !== planet.id)) continue;
     const mx = shipX + (cx + planet.x * scale - shipX) * 0.72, my = shipY + (cy + planet.y * scale - shipY) * 0.72;
-    ctx.save(); ctx.fillStyle = 'rgba(10,18,34,0.94)'; ctx.strokeStyle = statusColor; ctx.lineWidth = 1.2;
-    const tag = `-${estFuel} FUEL`; ctx.font = `700 11px ${MONO}`; const tw = ctx.measureText(tag).width + 14;
-    rrect(ctx, mx - tw / 2, my - 11, tw, 22, 5); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = statusColor; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(tag, mx, my); ctx.restore();
+    drawPill(ctx, `-${estFuel} FUEL`, mx, my + 4, statusColor, 'rgba(10,18,34,0.94)', `700 11px ${MONO}`, 14, 22, 5, statusColor);
   }
   ctx.save(); ctx.translate(shipX, shipY);
   const bRad = 12 + ((clock * 14) % 14);

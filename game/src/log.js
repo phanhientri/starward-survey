@@ -1,9 +1,9 @@
-import { GAME_CONFIG, UPGRADE_DEFS } from './config.js';
+import { GAME_CONFIG, UPGRADE_DEFS, doneCount } from './config.js';
 import { getTotalDiscoveryCount } from './system.js';
-const C = GAME_CONFIG;
+const C = GAME_CONFIG, { min } = Math;
 
 export function countWorldDiscoveries(system) {
-  let count = 0; for (const p of system.planets) for (const s of p.sites) if (s.collected) count++; return count;
+  return system.planets.reduce((n, p) => n + doneCount(p), 0);
 }
 
 export function createSurveyLog(system) {
@@ -13,9 +13,9 @@ export function createSurveyLog(system) {
 export function applyUpgradeEffect(ship, system, log, reward) {
   if (!reward) return;
   if (reward.type === 'fuel') {
-    ship.fuel = Math.min(ship.maxFuel, ship.fuel + reward.amount); ship.hull = Math.min(ship.maxHull, ship.hull + 12);
+    ship.fuel = min(ship.maxFuel, ship.fuel + reward.amount); ship.hull = min(ship.maxHull, ship.hull + 12);
   } else if (reward.type === 'fuelAndMax') {
-    ship.maxFuel += reward.maxBonus; ship.fuel = Math.min(ship.maxFuel, ship.fuel + reward.fuel); ship.hull = Math.min(ship.maxHull, ship.hull + 18);
+    ship.maxFuel += reward.maxBonus; ship.fuel = min(ship.maxFuel, ship.fuel + reward.fuel); ship.hull = min(ship.maxHull, ship.hull + 18);
     if (!log.upgrades.includes('maxFuel')) log.upgrades.push('maxFuel');
   } else if (reward.type === 'upgrade') {
     const key = reward.key;
@@ -47,8 +47,8 @@ export function recordDiscovery(log, ship, system, planet, site) {
     { planetName: planet.name, title: site.title, desc: site.note, rewardBadge: worldJustCompleted ? `${baseReward} · WORLD +${C.worldCompletionBonus}` : baseReward, points: site.points, timer: 4.5 });
 }
 export function recordSalvage(log, ship, buoy) {
-  ship.fuel = Math.min(ship.maxFuel, ship.fuel + C.salvageFuelReward);
-  ship.hull = Math.min(ship.maxHull, ship.hull + C.salvageHullReward);
+  ship.fuel = min(ship.maxFuel, ship.fuel + C.salvageFuelReward);
+  ship.hull = min(ship.maxHull, ship.hull + C.salvageHullReward);
   log.samples += 1; log.score += C.salvagePoints;
   const rewardBadge = `+${C.salvageFuelReward}F · +${C.salvageHullReward} HULL`;
   return pushLog(log,
@@ -56,7 +56,7 @@ export function recordSalvage(log, ship, buoy) {
     { planetName: 'ASTEROID BELT SALVAGE', title: buoy.title, desc: buoy.note, rewardBadge, points: C.salvagePoints, timer: 3.8 });
 }
 export function recordCometSample(log, ship, comet) {
-  ship.fuel = Math.min(ship.maxFuel, ship.fuel + 12); ship.hull = Math.min(ship.maxHull, ship.hull + 10);
+  ship.fuel = min(ship.maxFuel, ship.fuel + 12); ship.hull = min(ship.maxHull, ship.hull + 10);
   log.samples += 2; log.score += 150;
   const note = 'Scooped sublimated water-ice and ionized deuterium directly from Halcyon coma.';
   return pushLog(log,

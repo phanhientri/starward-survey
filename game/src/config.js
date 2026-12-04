@@ -13,9 +13,11 @@ export const dashCircle = (g, x, y, r, s, lw, d) => { g.save(); g.setLineDash(d)
 export const dashLine = (g, x1, y1, x2, y2, s, lw, d) => { g.save(); g.setLineDash(d); g.strokeStyle = s; g.lineWidth = lw; line(g, x1, y1, x2, y2); g.restore(); };
 export const crossTicks = (g, x, y, r0, r1, n = 4, off = 0) => { for (let k = 0; k < n; k++) { const a = off + (k * TAU) / n; line(g, x + Math.cos(a) * r0, y + Math.sin(a) * r0, x + Math.cos(a) * r1, y + Math.sin(a) * r1); } };
 export const rrect = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
-export const drawPill = (g, txt, x, y, fg, bg = darkA(), font = `700 10px ${MONO}`, pad = 12, h = 17, r = 4) => {
+export const drawPill = (g, txt, x, y, fg, bg = darkA(), font = `700 10px ${MONO}`, pad = 12, h = 17, r = 4, stroke = null) => {
   g.font = font; g.textAlign = 'center'; const w = g.measureText(txt).width + pad;
-  g.fillStyle = bg; rrect(g, x - w / 2, y - h + 5, w, h, r); g.fill(); g.fillStyle = fg; g.fillText(txt, x, y);
+  g.fillStyle = bg; rrect(g, x - w / 2, y - h + 5, w, h, r); g.fill();
+  if (stroke) { g.strokeStyle = stroke; g.lineWidth = 1.2; g.stroke(); }
+  g.fillStyle = fg; g.fillText(txt, x, y);
 };
 export const wrapAngle = (a) => { while (a > Math.PI) a -= TAU; while (a < -Math.PI) a += TAU; return a; };
 export const drawChevron = (g, x, y, ang, r, sz, col) => {
