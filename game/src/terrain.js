@@ -1,3 +1,4 @@
+import { hashStr } from './config.js';
 function hash2(ix, iy, seed) {
   let n = Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(seed, 1442695041);
   n = (n ^ (n >>> 13)) >>> 0; n = Math.imul(n, 1274126177) >>> 0; return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
@@ -12,9 +13,7 @@ export function fbm2D(x, y, seed, octaves = 4) {
   for (let i = 0; i < octaves; i++) { sum += amp * valueNoise2D(x * freq, y * freq, seed + i * 31); norm += amp; amp *= 0.5; freq *= 2.05; }
   return sum / norm;
 }
-function hashStr(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 export function hexRgb(hex) { const v = parseInt(hex.slice(1), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; }
-export function mixRgb(a, b, t) { const k = Math.max(0, Math.min(1, t)); return [Math.round(a[0] + (b[0] - a[0]) * k), Math.round(a[1] + (b[1] - a[1]) * k), Math.round(a[2] + (b[2] - a[2]) * k)]; }
 const heightmapCache = new Map(), terrainCanvasCache = new Map();
 export function bakeNebulaCanvas(width = 240, height = 150) {
   const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height;

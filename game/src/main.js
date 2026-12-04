@@ -34,7 +34,7 @@ export class StarwardSurveyApp {
       onScan: () => { if (this.state.mode === 'title') this.launchExpedition(); else if (!this.state.paused && (this.state.mode === 'flight' || this.state.mode === 'surface')) this.performScan(); },
       onPrimaryAction: () => { if (this.state.mode === 'title' || this.state.log.ended) this.launchExpedition(); else if (!this.state.paused) this.performPrimaryAction(); },
       onToggleMap: () => this.toggleStarMap(), onTogglePause: () => this.togglePause(),
-      onQuickTarget: (idx) => this.quickTargetPlanet(idx), onToggleAudio: () => { this.state.muted = this.sound.toggleMute(); },
+      onQuickTarget: (idx) => this.quickTargetPlanet(idx), onCycleTarget: () => this.cycleNextTarget(), onToggleAudio: () => { this.state.muted = this.sound.toggleMute(); },
       onToggleZoom: () => { if (this.state.mode === 'flight') { this.state.targetZoom = this.state.targetZoom < 0.9 ? 1 : 0.76; this.sound.playUi(); } },
       onWheel: (dy) => { if (this.state.mode !== 'flight') return false; this.state.targetZoom = Math.max(0.72, Math.min(1.18, this.state.targetZoom - Math.sign(dy) * 0.08)); return true; },
       onEscape: () => { if (this.state.mode === 'starmap') this.toggleStarMap(); else if (this.state.paused) this.togglePause(); },
@@ -64,6 +64,14 @@ export class StarwardSurveyApp {
       const pl = this.state.system.planets[idx];
       if (pl?.signalVisible) this.selectTargetPlanet(pl.id);
     }
+  }
+  cycleNextTarget() {
+    const st = this.state;
+    if (st.log.ended || (st.mode !== 'flight' && st.mode !== 'starmap')) return;
+    const next = findNextSurveyTarget(st.ship, st.system, st.ship.targetPlanetId) ?? findNextSurveyTarget(st.ship, st.system);
+    if (!next) return;
+    this.selectTargetPlanet(next.id);
+    if (st.mode === 'flight') spawnShipBurst(st.ship, st.ship.x, st.ship.y, `LOCK · ${next.name.toUpperCase()}`, '#ffd98e', 0);
   }
 
   togglePause() { if (!this.state.log.ended && (this.state.mode === 'flight' || this.state.mode === 'surface')) { this.state.paused = !this.state.paused; this.sound.playUi(); this.hud.sync(this.state); } }

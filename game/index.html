@@ -1,89 +1,82 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Starward Survey — Helios-Vesper Cartography</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23070b16'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23f0b95b' stroke-width='2'/%3E%3Cpolygon points='23,16 12,11 15,16 12,21' fill='%234fd1c5'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./styles.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Starward Survey — Helios-Vesper Cartography</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23070b16'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23f0b95b' stroke-width='2'/%3E%3Cpolygon points='23,16 12,11 15,16 12,21' fill='%234fd1c5'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-  <div id="app-frame">
-    <canvas id="viewport" width="1280" height="800" aria-label="Starward Survey Viewport"></canvas>
-
-    <header id="hud-top" class="hud-panel hidden" aria-label="Ship Telemetry">
-      <div class="brand-cell"><span class="ship-badge">S.V. ASTROLABE</span><span id="mode-pill" class="mode-pill">ORBITAL FLIGHT</span></div>
-      <div class="stat-group">
-        <div class="stat-block fuel-block" id="fuel-block"><div class="stat-header"><span class="stat-label">FUEL</span><span id="fuel-value" class="stat-figure">100 / 100</span></div><div class="meter-track"><div id="fuel-fill" class="meter-fill" style="width: 100%"></div></div></div>
-        <div class="stat-block hull-block" id="hull-block"><div class="stat-header"><span class="stat-label">HULL</span><span id="hull-value" class="stat-figure">100</span></div><div class="meter-track"><div id="hull-fill" class="meter-fill hull-fill" style="width: 100%"></div></div></div>
-        <div class="stat-block"><span class="stat-label">SAMPLES</span><span id="samples-value" class="stat-figure accent-teal">0</span></div>
-        <div class="stat-block"><span class="stat-label">CATALOG</span><span id="catalog-value" class="stat-figure accent-brass">0 / 18</span></div>
-        <div class="stat-block"><span class="stat-label">SCORE</span><span id="score-value" class="stat-figure">0</span></div>
-        <div class="stat-block"><span class="stat-label">CYCLES</span><span id="cycles-value" class="stat-figure">0</span></div>
-      </div>
-      <div id="upgrades-strip" class="upgrades-strip" aria-label="Installed Upgrades"></div>
-      <div class="action-buttons">
-        <button id="btn-scan" class="hud-btn" type="button" title="Orbital Sonar Scan (Space)">SCAN [Space]</button>
-        <button id="btn-land" class="hud-btn btn-primary" type="button" title="Land or Lift Off (E)">LAND [E]</button>
-        <button id="btn-map" class="hud-btn" type="button" title="Astrolabe Star Map (M)">MAP [M]</button>
-        <button id="btn-audio" class="hud-btn btn-icon" type="button" title="Toggle Audio (V)">AUDIO</button>
-      </div>
-    </header>
-
-    <aside id="survey-log-panel" class="hud-panel hidden" aria-label="Ship Survey Log">
-      <div class="panel-heading"><span class="heading-title">SHIP'S SURVEY LOG</span><span id="log-count-badge" class="count-pill">0 / 18</span></div>
-      <div class="log-progress"><div id="log-progress-fill" class="log-progress-fill" style="width:0%"></div></div>
-      <div id="log-entries" class="log-entries"><div class="log-empty">Sweep a planet with orbital sonar [Space] and land [E] to log surface anomalies.</div></div>
-    </aside>
-
-    <footer id="hud-bottom" class="hud-panel hidden" aria-label="Navigation Telemetry">
-      <div id="target-telemetry" class="target-telemetry"><span class="target-kicker">NAV LOCK</span><strong id="target-name">Cinderwake</strong><span id="target-meta" class="target-meta">1.0 AU · Est. Fuel: 8 · Sites: 0/3</span></div>
-      <div id="controls-hint" class="controls-hint">W/↑ Thrust · A/D Turn · S Brake · Space Scan · E Land · M Star Map</div>
-    </footer>
-
-    <div id="discovery-banner" class="discovery-banner hidden" role="status" aria-live="polite">
-      <div class="discovery-kicker">DISCOVERY LOGGED · <span id="banner-planet"></span></div>
-      <div id="banner-title" class="discovery-title"></div>
-      <div id="banner-desc" class="discovery-desc"></div>
-      <div class="discovery-rewards"><span id="banner-reward" class="reward-chip"></span><span id="banner-points" class="points-chip"></span></div>
-    </div>
-
-    <section id="title-overlay" class="overlay-layer" aria-label="Title Screen">
-      <div class="title-card">
-        <div class="title-crest-row">
-          <svg class="astrolabe-crest" viewBox="0 0 36 36" width="32" height="32" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke="#f0b95b" stroke-width="1.6"/><circle cx="18" cy="18" r="9" fill="none" stroke="#4fd1c5" stroke-width="1.3" stroke-dasharray="3 2"/><polygon points="18,4 21,18 18,32 15,18" fill="#ffd98e" opacity="0.85"/><circle cx="18" cy="18" r="3" fill="#4fd1c5"/></svg>
-          <div class="title-eyebrow">HELIOS-VESPER SECTOR · EXPEDITION BRIEFING</div>
-        </div>
-        <h1 class="game-title">STARWARD SURVEY</h1>
-        <div class="title-rule"></div>
-        <p class="title-subtitle">Pilot the survey catamaran <em>S.V. Astrolabe</em> across six uncharted worlds. Budget Newtonian thrust and drift fuel, sweep orbits with active sonar, and deploy the <em>Compass-4</em> rover before your tanks run dry.</p>
-        <div class="worlds-strip" aria-label="Helios-Vesper Worlds">
-          <span><i style="background:#e07a47"></i>Cinderwake</span><span><i style="background:#4fd1c5"></i>Verdant Silt</span><span><i style="background:#f0b95b"></i>Ochre Crown</span>
-          <span><i style="background:#67b7f5"></i>Glacis Nine</span><span><i style="background:#a78bfa"></i>Vesper Spire</span><span><i style="background:#d6a453"></i>Hollow Drift</span>
-        </div>
-        <div class="feature-chips"><span>6 Distinct Worlds</span><span>Thrust &amp; Drift Fuel</span><span>Orbital Sonar</span><span>Surface Rover</span><span>18-Entry Catalog</span></div>
-        <div class="title-actions"><button id="btn-launch" class="launch-btn" type="button">LAUNCH EXPEDITION</button><span class="launch-hint">Keyboard &amp; Mouse · Press Enter or Click to Begin</span></div>
-      </div>
-    </section>
-
-    <section id="summary-overlay" class="overlay-layer hidden" aria-label="Expedition Debrief">
-      <div class="summary-card">
-        <div id="summary-kicker" class="summary-kicker">EXPEDITION COMPLETE</div>
-        <h2 id="summary-heading" class="summary-heading">Master Astrogator</h2>
-        <p id="summary-sub" class="summary-sub"></p>
-        <div class="summary-metrics">
-          <div class="metric-box"><span class="metric-label">CATALOG SCORE</span><strong id="summary-score" class="metric-val accent-brass">0</strong></div>
-          <div class="metric-box"><span class="metric-label">DISCOVERIES</span><strong id="summary-discoveries" class="metric-val accent-teal">0 / 18</strong></div>
-          <div class="metric-box"><span class="metric-label">SAMPLES</span><strong id="summary-samples" class="metric-val">0</strong></div>
-          <div class="metric-box"><span class="metric-label">WORLDS SURVEYED</span><strong id="summary-worlds" class="metric-val">0 / 6</strong></div>
-        </div>
-        <div id="summary-commendations" class="summary-commendations"></div>
-        <div id="summary-log-list" class="summary-log-list"></div>
-        <div class="summary-actions"><button id="btn-restart" class="launch-btn" type="button">NEW EXPEDITION [R]</button></div>
-      </div>
-    </section>
-  </div>
-
-  <script type="module" src="./src/main.js"></script>
+<div id="app-frame">
+<canvas id="viewport" width="1280" height="800" aria-label="Starward Survey Viewport"></canvas>
+<header id="hud-top" class="hud-panel hidden" aria-label="Ship Telemetry">
+<div class="brand-cell"><span class="ship-badge">S.V. ASTROLABE</span><span id="mode-pill" class="mode-pill">ORBITAL FLIGHT</span></div>
+<div class="stat-group">
+<div class="stat-block fuel-block" id="fuel-block"><div class="stat-header"><span class="stat-label">FUEL</span><span id="fuel-value" class="stat-figure">100 / 100</span></div><div class="meter-track"><div id="fuel-fill" class="meter-fill" style="width: 100%"></div></div></div>
+<div class="stat-block hull-block" id="hull-block"><div class="stat-header"><span class="stat-label">HULL</span><span id="hull-value" class="stat-figure">100</span></div><div class="meter-track"><div id="hull-fill" class="meter-fill hull-fill" style="width: 100%"></div></div></div>
+<div class="stat-block"><span class="stat-label">SAMPLES</span><span id="samples-value" class="stat-figure accent-teal">0</span></div>
+<div class="stat-block"><span class="stat-label">CATALOG</span><span id="catalog-value" class="stat-figure accent-brass">0 / 18</span></div>
+<div class="stat-block"><span class="stat-label">SCORE</span><span id="score-value" class="stat-figure">0</span></div>
+<div class="stat-block"><span class="stat-label">CYCLES</span><span id="cycles-value" class="stat-figure">0</span></div>
+</div>
+<div id="upgrades-strip" class="upgrades-strip" aria-label="Installed Upgrades"></div>
+<div class="action-buttons">
+<button id="btn-scan" class="hud-btn" type="button" title="Orbital Sonar Scan (Space)">SCAN [Space]</button>
+<button id="btn-land" class="hud-btn btn-primary" type="button" title="Land or Lift Off (E)">LAND [E]</button>
+<button id="btn-map" class="hud-btn" type="button" title="Astrolabe Star Map (M)">MAP [M]</button>
+<button id="btn-audio" class="hud-btn btn-icon" type="button" title="Toggle Audio (V)">AUDIO</button>
+</div>
+</header>
+<aside id="survey-log-panel" class="hud-panel hidden" aria-label="Ship Survey Log">
+<div class="panel-heading"><span class="heading-title">SHIP'S SURVEY LOG</span><span id="log-count-badge" class="count-pill">0 / 18</span></div>
+<div class="log-progress"><div id="log-progress-fill" class="log-progress-fill" style="width:0%"></div></div>
+<div id="log-entries" class="log-entries"><div class="log-empty">Sweep a planet with orbital sonar [Space] and land [E] to log surface anomalies.</div></div>
+</aside>
+<footer id="hud-bottom" class="hud-panel hidden" aria-label="Navigation Telemetry">
+<div id="target-telemetry" class="target-telemetry"><span class="target-kicker">NAV LOCK</span><strong id="target-name">Cinderwake</strong><span id="target-meta" class="target-meta">1.0 AU · Est. Fuel: 8 · Sites: 0/3</span></div>
+<div id="controls-hint" class="controls-hint">W/↑ Thrust · A/D Turn · S Brake · Space Scan · E Land · M Star Map</div>
+</footer>
+<div id="discovery-banner" class="discovery-banner hidden" role="status" aria-live="polite">
+<div class="discovery-kicker">DISCOVERY LOGGED · <span id="banner-planet"></span></div>
+<div id="banner-title" class="discovery-title"></div>
+<div id="banner-desc" class="discovery-desc"></div>
+<div class="discovery-rewards"><span id="banner-reward" class="reward-chip"></span><span id="banner-points" class="points-chip"></span></div>
+</div>
+<section id="title-overlay" class="overlay-layer" aria-label="Title Screen">
+<div class="title-card">
+<div class="title-crest-row">
+<svg class="astrolabe-crest" viewBox="0 0 36 36" width="32" height="32" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke="#f0b95b" stroke-width="1.6"/><circle cx="18" cy="18" r="9" fill="none" stroke="#4fd1c5" stroke-width="1.3" stroke-dasharray="3 2"/><polygon points="18,4 21,18 18,32 15,18" fill="#ffd98e" opacity="0.85"/><circle cx="18" cy="18" r="3" fill="#4fd1c5"/></svg>
+<div class="title-eyebrow">HELIOS-VESPER SECTOR · EXPEDITION BRIEFING</div>
+</div>
+<h1 class="game-title">STARWARD SURVEY</h1>
+<div class="title-rule"></div>
+<p class="title-subtitle">Pilot the survey catamaran <em>S.V. Astrolabe</em> across six uncharted worlds. Budget Newtonian thrust and drift fuel, sweep orbits with active sonar, and deploy the <em>Compass-4</em> rover before your tanks run dry.</p>
+<div class="worlds-strip" aria-label="Helios-Vesper Worlds">
+<span><i style="background:#e07a47"></i>Cinderwake</span><span><i style="background:#4fd1c5"></i>Verdant Silt</span><span><i style="background:#f0b95b"></i>Ochre Crown</span>
+<span><i style="background:#67b7f5"></i>Glacis Nine</span><span><i style="background:#a78bfa"></i>Vesper Spire</span><span><i style="background:#d6a453"></i>Hollow Drift</span>
+</div>
+<div class="feature-chips"><span>6 Distinct Worlds</span><span>Thrust &amp; Drift Fuel</span><span>Orbital Sonar</span><span>Surface Rover</span><span>18-Entry Catalog</span></div>
+<div class="title-actions"><button id="btn-launch" class="launch-btn" type="button">LAUNCH EXPEDITION</button><span class="launch-hint">Keyboard &amp; Mouse · Press Enter or Click to Begin</span></div>
+</div>
+</section>
+<section id="summary-overlay" class="overlay-layer hidden" aria-label="Expedition Debrief">
+<div class="summary-card">
+<div id="summary-kicker" class="summary-kicker">EXPEDITION COMPLETE</div>
+<h2 id="summary-heading" class="summary-heading">Master Astrogator</h2>
+<p id="summary-sub" class="summary-sub"></p>
+<div class="summary-metrics">
+<div class="metric-box"><span class="metric-label">CATALOG SCORE</span><strong id="summary-score" class="metric-val accent-brass">0</strong></div>
+<div class="metric-box"><span class="metric-label">DISCOVERIES</span><strong id="summary-discoveries" class="metric-val accent-teal">0 / 18</strong></div>
+<div class="metric-box"><span class="metric-label">SAMPLES</span><strong id="summary-samples" class="metric-val">0</strong></div>
+<div class="metric-box"><span class="metric-label">WORLDS SURVEYED</span><strong id="summary-worlds" class="metric-val">0 / 6</strong></div>
+</div>
+<div id="summary-commendations" class="summary-commendations"></div>
+<div id="summary-log-list" class="summary-log-list"></div>
+<div class="summary-actions"><button id="btn-restart" class="launch-btn" type="button">NEW EXPEDITION [R]</button></div>
+</div>
+</section>
+</div>
+<script type="module" src="./src/main.js"></script>
 </body>
 </html>

@@ -1,10 +1,8 @@
-import { GAME_CONFIG, TAU, wrapAngle } from './config.js';
+import { GAME_CONFIG, TAU, wrapAngle, seededRand, hashStr } from './config.js';
 import { bakeBiomeTerrainCanvas, buildBiomeHeightmap, sampleElevation } from './terrain.js';
 
-function seededRand(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
-function hashId(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 export function generatePlanetTerrain(planet) {
-  const rand = seededRand(hashId(planet.id)), w = GAME_CONFIG.surfaceWidth, h = GAME_CONFIG.surfaceHeight, craters = [], hazards = [];
+  const rand = seededRand(hashStr(planet.id)), w = GAME_CONFIG.surfaceWidth, h = GAME_CONFIG.surfaceHeight, craters = [], hazards = [];
   for (let i = 0; i < 14; i++) {
     const cx = 60 + rand() * (w - 120), cy = 60 + rand() * (h - 120);
     if (Math.hypot(cx - w * 0.5, cy - h * 0.52) >= 75) craters.push({ x: cx, y: cy, r: 10 + rand() * 22 });
@@ -23,7 +21,7 @@ export function prewarmPlanetTerrain(planet) {
 export function createSurfaceExpedition(planet) {
   const terrain = generatePlanetTerrain(planet);
   terrain.heightmap = buildBiomeHeightmap(planet, terrain.craters);
-  const padX = terrain.width * 0.5, padY = terrain.height * 0.52, rand = seededRand(hashId(planet.id) ^ 0x51a7);
+  const padX = terrain.width * 0.5, padY = terrain.height * 0.52, rand = seededRand(hashStr(planet.id) ^ 0x51a7);
   const weather = Array.from({ length: 28 }, () => ({ x: rand() * terrain.width, y: rand() * terrain.height, vx: 14 + rand() * 24, vy: (rand() - 0.5) * 14, size: 1.3 + rand() * 2.2, alpha: 0.25 + rand() * 0.45 }));
   return {
     planetId: planet.id, terrain, padX, padY,

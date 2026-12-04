@@ -1,4 +1,4 @@
-import { GAME_CONFIG, PALETTE, TAU, MONO, SANS, tealA, brassA, darkA, doneCount, fillCircle, strokeCircle, line, rrect, drawPill, drawChevron, label, poly, radGrad } from './config.js';
+import { GAME_CONFIG, PALETTE, TAU, MONO, SANS, tealA, brassA, darkA, doneCount, fillCircle, strokeCircle, line, rrect, drawPill, drawChevron, label, poly, radGrad, linGrad, seededRand } from './config.js';
 import { estimateRouteFuel, predictFlightArc } from './flight.js';
 import { renderHazardField } from './hazards.js';
 import { renderStarMapCanvas } from './starmap.js';
@@ -7,8 +7,7 @@ import { getPlanetById } from './system.js';
 import { bakeBiomeTerrainCanvas, bakeNebulaCanvas, fbm2D, hexRgb, sampleElevation } from './terrain.js';
 
 function createStarfield(count = 300) {
-  const stars = [], tints = ['#f4ecdc', '#cfe6ff', '#ffd99e', '#b9f3ea', '#dcd0ff'];
-  let s = 918273; const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const stars = [], tints = ['#f4ecdc', '#cfe6ff', '#ffd99e', '#b9f3ea', '#dcd0ff'], rnd = seededRand(918273);
   for (let i = 0; i < count; i++) stars.push({ x: rnd() * 2800 - 1400, y: rnd() * 2800 - 1400, depth: 0.1 + rnd() * 0.48, size: 0.7 + rnd() * 2.0, phase: rnd() * TAU, color: tints[i % tints.length] });
   return stars;
 }
@@ -22,81 +21,54 @@ function drawRingHalf(g, cx, cy, r, ringColors, backHalf) {
   g.restore();
 }
 
-export function bakePlanetSprites(planets) {
-  const sprites = new Map(), lx = -0.58, ly = -0.52, lz = 0.63;
-  for (let pi = 0; pi < planets.length; pi++) {
-    const p = planets[pi], r = p.radius, pad = p.hasRings ? r * 1.48 : r * 0.68, size = Math.ceil((r + pad) * 2);
-    const canvas = document.createElement('canvas'); canvas.width = size; canvas.height = size;
-    const g = canvas.getContext('2d'), cx = size * 0.5, cy = size * 0.5;
-    fillCircle(g, cx, cy, r * 1.6, radGrad(g, cx, cy, r * 0.72, r * 1.6, [[0, p.atmosphere], [1, 'rgba(0,0,0,0)']]));
-    if (p.hasRings) drawRingHalf(g, cx, cy, r, p.ringColors, true);
-    const d = Math.ceil(r * 2 + 4), off = document.createElement('canvas'); off.width = d; off.height = d;
-    const og = off.getContext('2d'), img = og.createImageData(d, d), buf = img.data;
-    const c0 = hexRgb(p.colors[0]), c1 = hexRgb(p.colors[1]), c2 = hexRgb(p.colors[2]), c3 = hexRgb(p.colors[3]);
-    const seed = 700 + pi * 137, half = d * 0.5;
-    let r0 = 0, g0 = 0, b0 = 0;
-    const setMix = (a, b, k) => { const t = k < 0 ? 0 : k > 1 ? 1 : k; r0 = a[0] + (b[0] - a[0]) * t; g0 = a[1] + (b[1] - a[1]) * t; b0 = a[2] + (b[2] - a[2]) * t; };
-    const blend = (tr, tg, tb, k) => { r0 += (tr - r0) * k; g0 += (tg - g0) * k; b0 += (tb - b0) * k; };
-
-    for (let py = 0; py < d; py++) {
-      for (let px = 0; px < d; px++) {
-        const nx = (px - half) / r, ny = (py - half) / r, r2 = nx * nx + ny * ny;
-        if (r2 > 1) continue;
-        const nz = Math.sqrt(1 - r2), u = Math.atan2(nx, nz) * 1.1 + 3.2, v = ny * 2.1 + 2.5;
-        const n = fbm2D(u * 1.9, v * 1.9, seed, 4);
-        let emissive = 0;
-
-    if (p.biome === 'basalt') {
-      if (Math.abs(fbm2D(u * 3.4, v * 3.4, seed + 41, 3) - 0.5) < 0.048) { r0 = 255; g0 = 178; b0 = 78; emissive = 0.85; } else setMix(c0, c2, n * 0.9);
-    } else if (p.biome === 'marsh') {
-      const cloud = fbm2D(u * 2.5 + 0.7, v * 4.2, seed + 83, 3);
-      if (n > 0.52) setMix(c2, c3, (n - 0.52) * 2); else setMix(c0, c1, n * 1.9);
-      if (cloud > 0.58) blend(228, 252, 246, Math.min(1, (cloud - 0.58) * 1.8));
-    } else if (p.biome === 'canyon') {
-      const strata = Math.sin((ny * 6.5 + n * 1.4) * Math.PI) * 0.5 + 0.5; setMix(c1, c3, strata * 0.75 + n * 0.25);
-      const rotY = ny * 0.9492 - nx * 0.3146 - nz * 0.08, distBand = Math.abs(rotY - 0.14);
-      if (distBand < 0.13 && nz > 0.1) { const k = 1 - distBand / 0.13; blend(20, 14, 18, k * k * (3 - 2 * k) * 0.56); }
-    } else if (p.biome === 'glacier') {
-      const crack = Math.abs(fbm2D(u * 4.0, v * 4.0, seed + 19, 3) - 0.5);
-      if (Math.abs(ny) > 0.72) setMix(c2, c3, 0.85); else setMix(c0, c2, n);
-      if (crack < 0.036) blend(232, 248, 255, 0.85);
-    } else if (p.biome === 'obsidian') {
-      setMix(c0, c2, n * 0.85); if (Math.abs(fbm2D(u * 3.8, v * 3.8, seed + 61, 3) - 0.5) < 0.042) { r0 = 214; g0 = 178; b0 = 255; emissive = 0.55; }
-    } else {
-      if (Math.abs(((u * 3) % 1) - 0.5) < 0.06 || Math.abs(((v * 3) % 1) - 0.5) < 0.06) { r0 = 240; g0 = 190; b0 = 102; } else setMix(c0, c1, n);
-      if (r2 < 0.22) { blend(110, 232, 214, 0.65); emissive = 0.45; }
+function bakeOnePlanetSprite(p, pi) {
+  const lx = -0.58, ly = -0.52, lz = 0.63, r = p.radius, pad = p.hasRings ? r * 1.48 : r * 0.68, size = Math.ceil((r + pad) * 2);
+  const canvas = document.createElement('canvas'); canvas.width = size; canvas.height = size;
+  const g = canvas.getContext('2d'), cx = size * 0.5, cy = size * 0.5;
+  fillCircle(g, cx, cy, r * 1.6, radGrad(g, cx, cy, r * 0.72, r * 1.6, [[0, p.atmosphere], [1, 'rgba(0,0,0,0)']]));
+  if (p.hasRings) drawRingHalf(g, cx, cy, r, p.ringColors, true);
+  const d = Math.ceil(r * 2 + 4), off = document.createElement('canvas'); off.width = d; off.height = d;
+  const og = off.getContext('2d'), img = og.createImageData(d, d), buf = img.data;
+  const c0 = hexRgb(p.colors[0]), c1 = hexRgb(p.colors[1]), c2 = hexRgb(p.colors[2]), c3 = hexRgb(p.colors[3]), seed = 700 + pi * 137, half = d * 0.5;
+  let r0 = 0, g0 = 0, b0 = 0;
+  const setMix = (a, b, k) => { const t = k < 0 ? 0 : k > 1 ? 1 : k; r0 = a[0] + (b[0] - a[0]) * t; g0 = a[1] + (b[1] - a[1]) * t; b0 = a[2] + (b[2] - a[2]) * t; };
+  const blend = (tr, tg, tb, k) => { r0 += (tr - r0) * k; g0 += (tg - g0) * k; b0 += (tb - b0) * k; };
+  for (let py = 0; py < d; py++) {
+    for (let px = 0; px < d; px++) {
+      const nx = (px - half) / r, ny = (py - half) / r, r2 = nx * nx + ny * ny;
+      if (r2 > 1) continue;
+      const nz = Math.sqrt(1 - r2), u = Math.atan2(nx, nz) * 1.1 + 3.2, v = ny * 2.1 + 2.5, n = fbm2D(u * 1.9, v * 1.9, seed, 4);
+      let emissive = 0;
+      if (p.biome === 'basalt') { if (Math.abs(fbm2D(u * 3.4, v * 3.4, seed + 41, 3) - 0.5) < 0.048) { r0 = 255; g0 = 178; b0 = 78; emissive = 0.85; } else setMix(c0, c2, n * 0.9); }
+      else if (p.biome === 'marsh') { const cl = fbm2D(u * 2.5 + 0.7, v * 4.2, seed + 83, 3); if (n > 0.52) setMix(c2, c3, (n - 0.52) * 2); else setMix(c0, c1, n * 1.9); if (cl > 0.58) blend(228, 252, 246, Math.min(1, (cl - 0.58) * 1.8)); }
+      else if (p.biome === 'canyon') { const st = Math.sin((ny * 6.5 + n * 1.4) * Math.PI) * 0.5 + 0.5; setMix(c1, c3, st * 0.75 + n * 0.25); const db = Math.abs(ny * 0.9492 - nx * 0.3146 - nz * 0.08 - 0.14); if (db < 0.13 && nz > 0.1) { const k = 1 - db / 0.13; blend(20, 14, 18, k * k * (3 - 2 * k) * 0.56); } }
+      else if (p.biome === 'glacier') { const cr = Math.abs(fbm2D(u * 4.0, v * 4.0, seed + 19, 3) - 0.5); if (Math.abs(ny) > 0.72) setMix(c2, c3, 0.85); else setMix(c0, c2, n); if (cr < 0.036) blend(232, 248, 255, 0.85); }
+      else if (p.biome === 'obsidian') { setMix(c0, c2, n * 0.85); if (Math.abs(fbm2D(u * 3.8, v * 3.8, seed + 61, 3) - 0.5) < 0.042) { r0 = 214; g0 = 178; b0 = 255; emissive = 0.55; } }
+      else { if (Math.abs(((u * 3) % 1) - 0.5) < 0.06 || Math.abs(((v * 3) % 1) - 0.5) < 0.06) { r0 = 240; g0 = 190; b0 = 102; } else setMix(c0, c1, n); if (r2 < 0.22) { blend(110, 232, 214, 0.65); emissive = 0.45; } }
+      const ndl = Math.max(0, nx * lx + ny * ly + nz * lz), diff = ndl > 0 ? Math.sqrt(ndl) * (0.45 + 0.55 * ndl) : 0;
+      const lit = Math.min(1.18, 0.14 + diff * 0.98 + emissive * 0.75), omz = 1 - nz, fr = omz * omz * omz * 0.52, idx = (py * d + px) * 4;
+      buf[idx] = Math.min(255, (r0 * lit + c3[0] * fr) | 0); buf[idx + 1] = Math.min(255, (g0 * lit + c3[1] * fr) | 0); buf[idx + 2] = Math.min(255, (b0 * lit + c3[2] * fr) | 0); buf[idx + 3] = 255;
     }
-    const ndl = Math.max(0, nx * lx + ny * ly + nz * lz), diff = ndl > 0 ? Math.sqrt(ndl) * (0.45 + 0.55 * ndl) : 0;
-    const lit = Math.min(1.18, 0.14 + diff * 0.98 + emissive * 0.75), omz = 1 - nz, fresnel = omz * omz * omz * 0.52, idx = (py * d + px) * 4;
-    buf[idx] = Math.min(255, (r0 * lit + c3[0] * fresnel) | 0); buf[idx + 1] = Math.min(255, (g0 * lit + c3[1] * fresnel) | 0); buf[idx + 2] = Math.min(255, (b0 * lit + c3[2] * fresnel) | 0); buf[idx + 3] = 255;
   }
-}
-
-    og.putImageData(img, 0, 0);
-    g.drawImage(off, cx - half, cy - half);
-
-    if (p.biome === 'glacier') {
-      const aur = g.createLinearGradient(cx - r, cy - r, cx + r, cy - r * 0.3);
-      aur.addColorStop(0, 'rgba(79, 209, 197, 0)'); aur.addColorStop(0.5, 'rgba(79, 209, 197, 0.75)'); aur.addColorStop(1, 'rgba(167, 139, 250, 0)');
-      g.strokeStyle = aur; g.lineWidth = 6; g.beginPath(); g.arc(cx, cy - r * 0.18, r * 0.78, -Math.PI * 0.82, -Math.PI * 0.18); g.stroke();
-    }
-    if (p.hasRings) drawRingHalf(g, cx, cy, r, p.ringColors, false);
-    sprites.set(p.id, canvas);
+  og.putImageData(img, 0, 0); g.drawImage(off, cx - half, cy - half);
+  if (p.biome === 'glacier') {
+    g.strokeStyle = linGrad(g, cx - r, cy - r, cx + r, cy - r * 0.3, [[0, tealA(0)], [0.5, tealA(0.75)], [1, 'rgba(167,139,250,0)']]);
+    g.lineWidth = 6; g.beginPath(); g.arc(cx, cy - r * 0.18, r * 0.78, -Math.PI * 0.82, -Math.PI * 0.18); g.stroke();
   }
-  return sprites;
+  if (p.hasRings) drawRingHalf(g, cx, cy, r, p.ringColors, false);
+  return canvas;
 }
+export function bakePlanetSprites(planets) { const sprites = new Map(); planets.forEach((p, i) => sprites.set(p.id, bakeOnePlanetSprite(p, i))); return sprites; }
 
 export function drawAstrolabeShip(ctx, x, y, angle, thrusting, braking, clock, scale = 1) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(angle); ctx.scale(scale, scale);
   if (thrusting) {
     const fl = 0.88 + Math.sin(clock * 48) * 0.18;
     for (const py of [-7.8, 7.8]) {
-      const outer = ctx.createLinearGradient(-15, py, -15 - 52 * fl, py);
-      outer.addColorStop(0, tealA(0.94)); outer.addColorStop(0.45, brassA(0.56)); outer.addColorStop(1, tealA(0));
-      ctx.fillStyle = outer; poly(ctx, [[-14, py - 5.2], [-14 - 52 * fl, py], [-14, py + 5.2]]); ctx.fill();
-      const core = ctx.createLinearGradient(-15, py, -15 - 30 * fl, py);
-      core.addColorStop(0, '#fff9de'); core.addColorStop(0.55, '#a6fff4'); core.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = core; poly(ctx, [[-14, py - 2.4], [-14 - 30 * fl, py], [-14, py + 2.4]]); ctx.fill();
+      ctx.fillStyle = linGrad(ctx, -15, py, -15 - 52 * fl, py, [[0, tealA(0.94)], [0.45, brassA(0.56)], [1, tealA(0)]]);
+      poly(ctx, [[-14, py - 5.2], [-14 - 52 * fl, py], [-14, py + 5.2]]); ctx.fill();
+      ctx.fillStyle = linGrad(ctx, -15, py, -15 - 30 * fl, py, [[0, '#fff9de'], [0.55, '#a6fff4'], [1, 'rgba(255,255,255,0)']]);
+      poly(ctx, [[-14, py - 2.4], [-14 - 30 * fl, py], [-14, py + 2.4]]); ctx.fill();
     }
   } else if (braking) {
     ctx.fillStyle = brassA(0.78);
@@ -111,8 +83,7 @@ export function drawAstrolabeShip(ctx, x, y, angle, thrusting, braking, clock, s
   ctx.strokeStyle = PALETTE.brassBright; ctx.lineWidth = 1.7; ctx.beginPath(); ctx.arc(4, -12.5, 4.5, Math.PI * 0.15, Math.PI * 0.95); ctx.stroke(); fillCircle(ctx, 4, -13.5, 1.6, PALETTE.teal);
   ctx.fillStyle = PALETTE.ivory; poly(ctx, [[21, 0], [4, 5.6], [-11, 4.5], [-11, -4.5], [4, -5.6]]); ctx.fill();
   ctx.strokeStyle = '#19263e'; ctx.stroke();
-  const canopy = ctx.createLinearGradient(0, -3, 12, 3); canopy.addColorStop(0, PALETTE.teal); canopy.addColorStop(1, PALETTE.brassBright);
-  ctx.fillStyle = canopy; ctx.beginPath(); ctx.ellipse(6, 0, 5.6, 2.9, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = linGrad(ctx, 0, -3, 12, 3, [[0, PALETTE.teal], [1, PALETTE.brassBright]]); ctx.beginPath(); ctx.ellipse(6, 0, 5.6, 2.9, 0, 0, TAU); ctx.fill();
   ctx.globalAlpha = 0.55 + 0.45 * Math.sin(clock * 6); fillCircle(ctx, -2, -10.2, 1.4, PALETTE.coral); fillCircle(ctx, -2, 10.2, 1.4, PALETTE.teal);
   ctx.globalAlpha = 1; ctx.restore();
 }
@@ -178,7 +149,11 @@ function drawSectorMiniRadar(ctx, height, ship, system, scanState, hazardField) 
 }
 
 export function createGameRenderer(canvas, system) {
-  const ctx = canvas.getContext('2d'), stars = createStarfield(300), planetSprites = bakePlanetSprites(system.planets), nebulaCanvas = bakeNebulaCanvas(240, 150);
+  const ctx = canvas.getContext('2d'), stars = createStarfield(300), planetSprites = new Map(), nebulaCanvas = bakeNebulaCanvas(240, 150);
+  const titleIds = new Set(['cinderwake', 'ochre-crown', 'glacis-nine']);
+  system.planets.forEach((p, i) => { if (titleIds.has(p.id)) planetSprites.set(p.id, bakeOnePlanetSprite(p, i)); });
+  const ensureAllSprites = () => { system.planets.forEach((p, i) => { if (!planetSprites.has(p.id)) planetSprites.set(p.id, bakeOnePlanetSprite(p, i)); }); };
+  (window.requestIdleCallback ?? ((fn) => setTimeout(fn, 80)))(ensureAllSprites);
   const neb1Grad = radGrad(ctx, 0, 0, 20, 420, [[0, tealA(0.11)], [1, tealA(0)]]);
   const neb2Grad = radGrad(ctx, 0, 0, 20, 440, [[0, 'rgba(224,122,71,0.1)'], [1, 'rgba(224,122,71,0)']]);
   const starGlow = radGrad(ctx, 0, 0, system.star.radius * 0.2, system.star.radius * 2.5, [[0, '#fff7d6'], [0.36, system.star.midColor], [0.62, system.star.glowColor], [1, 'rgba(240,152,56,0)']]);
@@ -217,9 +192,8 @@ export function createGameRenderer(canvas, system) {
     if (heroSprite) ctx.drawImage(heroSprite, px - 185, py - 185, 370, 370);
     const moonAng = clock * 0.25 - 0.55, moonX = px + Math.cos(moonAng) * 144, moonY = py + Math.sin(moonAng) * 44;
     fillCircle(ctx, moonX, moonY, 5.2, '#f4dcb1'); fillCircle(ctx, moonX + 1.8, moonY + 1.2, 4.2, 'rgba(10,14,24,0.68)');
-    const comX = width * 0.48, comY = height * 0.84, cTail = ctx.createLinearGradient(comX, comY, comX - 95, comY - 24);
-    cTail.addColorStop(0, 'rgba(166,255,244,0.72)'); cTail.addColorStop(1, tealA(0));
-    ctx.strokeStyle = cTail; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(comX, comY); ctx.lineTo(comX - 95, comY - 24); ctx.stroke();
+    const comX = width * 0.48, comY = height * 0.84;
+    ctx.strokeStyle = linGrad(ctx, comX, comY, comX - 95, comY - 24, [[0, 'rgba(166,255,244,0.72)'], [1, tealA(0)]]); ctx.lineWidth = 3; line(ctx, comX, comY, comX - 95, comY - 24);
     fillCircle(ctx, comX, comY, 3, '#ffffff');
     const ringPulse = (clock * 0.38) % 1;
     strokeCircle(ctx, px, py, 108 + ringPulse * 110, tealA((1 - ringPulse) * 0.45), 2);
@@ -395,9 +369,8 @@ export function createGameRenderer(canvas, system) {
     if (expedition.terrainCanvas) ctx.drawImage(expedition.terrainCanvas, 0, 0);
     else { ctx.fillStyle = planet.colors[1]; ctx.fillRect(0, 0, expedition.terrain.width, expedition.terrain.height); }
     if (planet.biome === 'glacier') {
-      const aurora = ctx.createLinearGradient(0, 50, expedition.terrain.width, 220);
-      aurora.addColorStop(0, tealA(0)); aurora.addColorStop(0.45, tealA(0.18)); aurora.addColorStop(0.75, 'rgba(167,139,250,0.14)'); aurora.addColorStop(1, tealA(0));
-      ctx.fillStyle = aurora; ctx.beginPath(); ctx.moveTo(0, 95); ctx.bezierCurveTo(280, 30 + Math.sin(clock) * 16, 620, 175, expedition.terrain.width, 75);
+      ctx.fillStyle = linGrad(ctx, 0, 50, expedition.terrain.width, 220, [[0, tealA(0)], [0.45, tealA(0.18)], [0.75, 'rgba(167,139,250,0.14)'], [1, tealA(0)]]);
+      ctx.beginPath(); ctx.moveTo(0, 95); ctx.bezierCurveTo(280, 30 + Math.sin(clock) * 16, 620, 175, expedition.terrain.width, 75);
       ctx.lineTo(expedition.terrain.width, 165); ctx.bezierCurveTo(620, 265, 280, 120, 0, 185); ctx.closePath(); ctx.fill();
     }
     for (const hz of expedition.terrain.hazards) {
@@ -517,6 +490,7 @@ export function createGameRenderer(canvas, system) {
   return {
     getSurfaceViewport,
     render(width, height, state) {
+      if (state.mode !== 'title') ensureAllSprites();
       if (state.mode === 'title') renderTitleScene(width, height, state.clock);
       else if (state.mode === 'starmap') renderStarMapCanvas(ctx, width, height, state.ship, state.system, planetSprites, state.hoveredPlanetId, state.clock, state.hazardField, nebulaCanvas);
       else if (state.mode === 'surface' && state.expedition) renderSurfaceScene(width, height, state);

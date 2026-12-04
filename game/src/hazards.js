@@ -1,5 +1,4 @@
-import { GAME_CONFIG, PALETTE, TAU, MONO, tealA, brassA, fillCircle, strokeCircle, label, poly, radGrad } from './config.js';
-function seededRand(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+import { GAME_CONFIG, PALETTE, TAU, MONO, tealA, brassA, fillCircle, strokeCircle, label, poly, radGrad, linGrad, seededRand } from './config.js';
 
 const SALVAGE_TEMPLATES = [
   { id: 'salvage-pod', title: 'Scout Telemetry Pod', note: 'Drifting black-box beacon from an earlier unmanned Helios-Vesper probe.' },
@@ -93,14 +92,25 @@ export function updateSolarCoronaScoop(ship, system, dt) {
   return false;
 }
 
+function bakeRockSprite(rock) {
+  const size = Math.ceil(rock.radius * 2.8), half = size * 0.5, c = document.createElement('canvas');
+  c.width = size; c.height = size; const g = c.getContext('2d'); g.translate(half, half);
+  const pts = rock.verts.map((v) => [v.x, v.y]), mid = Math.floor(pts.length / 2);
+  poly(g, pts); g.fillStyle = linGrad(g, -rock.radius, -rock.radius, rock.radius, rock.radius, [[0, '#a6b5cc'], [0.45, '#596882'], [1, '#182132']]); g.fill();
+  g.fillStyle = 'rgba(255,224,175,0.16)'; poly(g, [[0, 0], pts[0], pts[1]]); g.fill();
+  g.fillStyle = 'rgba(8,12,22,0.34)'; poly(g, [[0, 0], pts[mid], pts[pts.length - 1]]); g.fill();
+  poly(g, pts); g.strokeStyle = brassA(0.42); g.lineWidth = 1.1; g.stroke();
+  fillCircle(g, rock.radius * 0.2, -rock.radius * 0.15, rock.radius * 0.23, 'rgba(10,15,28,0.5)');
+  fillCircle(g, -rock.radius * 0.24, rock.radius * 0.18, rock.radius * 0.14, 'rgba(10,15,28,0.42)');
+  return (rock._sprite = c);
+}
 export function renderHazardField(ctx, hazardField, ship, system, clock) {
   ctx.save(); ctx.setLineDash([6, 8]); strokeCircle(ctx, system.star.x, system.star.y, hazardField.starScoopOuter, ship.scooping ? 'rgba(255,217,142,0.72)' : brassA(0.28), ship.scooping ? 2 : 1.2); ctx.setLineDash([]);
   if (ship.scooping) {
     const ang = Math.atan2(ship.y - system.star.y, ship.x - system.star.x);
     const sx = system.star.x + Math.cos(ang) * system.star.radius, sy = system.star.y + Math.sin(ang) * system.star.radius;
-    const pulse = 0.65 + 0.35 * Math.sin(clock * 20), grad = ctx.createLinearGradient(sx, sy, ship.x, ship.y);
-    grad.addColorStop(0, `rgba(255,217,142,${0.85 * pulse})`); grad.addColorStop(1, tealA(0.75));
-    ctx.strokeStyle = grad; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(sx, sy);
+    const pulse = 0.65 + 0.35 * Math.sin(clock * 20);
+    ctx.strokeStyle = linGrad(ctx, sx, sy, ship.x, ship.y, [[0, `rgba(255,217,142,${0.85 * pulse})`], [1, tealA(0.75)]]); ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(sx, sy);
     ctx.quadraticCurveTo((sx + ship.x) * 0.5 + Math.sin(clock * 9) * 18, (sy + ship.y) * 0.5 + Math.cos(clock * 9) * 18, ship.x, ship.y); ctx.stroke();
     label(ctx, 'SOLAR SCOOP ACTIVE +FUEL', ship.x, ship.y - 30, PALETTE.brassBright, `700 11px ${MONO}`);
   }
@@ -113,23 +123,13 @@ export function renderHazardField(ctx, hazardField, ship, system, clock) {
     label(ctx, `SALVAGE · ${buoy.title}`, buoy.x, buoy.y - 18, PALETTE.teal, `700 10px ${MONO}`);
   }
   for (const rock of hazardField.asteroids) {
-    ctx.save(); ctx.translate(rock.x, rock.y); ctx.rotate(rock.spin);
-    ctx.beginPath(); rock.verts.forEach((v, idx) => (idx === 0 ? ctx.moveTo(v.x, v.y) : ctx.lineTo(v.x, v.y))); ctx.closePath();
-    const grad = ctx.createLinearGradient(-rock.radius, -rock.radius, rock.radius, rock.radius);
-    grad.addColorStop(0, '#a6b5cc'); grad.addColorStop(0.45, '#596882'); grad.addColorStop(1, '#182132'); ctx.fillStyle = grad; ctx.fill();
-    ctx.fillStyle = 'rgba(255,224,175,0.16)'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(rock.verts[0].x, rock.verts[0].y); ctx.lineTo(rock.verts[1].x, rock.verts[1].y); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = 'rgba(8,12,22,0.34)'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(rock.verts[Math.floor(rock.verts.length / 2)].x, rock.verts[Math.floor(rock.verts.length / 2)].y);
-    ctx.lineTo(rock.verts[rock.verts.length - 1].x, rock.verts[rock.verts.length - 1].y); ctx.closePath(); ctx.fill();
-    ctx.beginPath(); rock.verts.forEach((v, idx) => (idx === 0 ? ctx.moveTo(v.x, v.y) : ctx.lineTo(v.x, v.y))); ctx.closePath();
-    ctx.strokeStyle = brassA(0.42); ctx.lineWidth = 1.1; ctx.stroke();
-    fillCircle(ctx, rock.radius * 0.2, -rock.radius * 0.15, rock.radius * 0.23, 'rgba(10,15,28,0.5)'); ctx.restore();
+    const sp = rock._sprite ?? bakeRockSprite(rock);
+    ctx.save(); ctx.translate(rock.x, rock.y); ctx.rotate(rock.spin); ctx.drawImage(sp, -sp.width * 0.5, -sp.height * 0.5); ctx.restore();
   }
   if (hazardField.comet) {
     const c = hazardField.comet; ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(Math.atan2(c.y, c.x));
-    const ionTail = ctx.createLinearGradient(0, 0, 155, 0); ionTail.addColorStop(0, 'rgba(130,240,255,0.72)'); ionTail.addColorStop(0.5, tealA(0.28)); ionTail.addColorStop(1, tealA(0));
-    ctx.fillStyle = ionTail; poly(ctx, [[0, -7], [155, -24], [155, 24], [0, 7]]); ctx.fill();
-    const dustTail = ctx.createLinearGradient(0, 0, 110, 16); dustTail.addColorStop(0, 'rgba(255,217,142,0.55)'); dustTail.addColorStop(1, 'rgba(255,217,142,0)');
-    ctx.fillStyle = dustTail; poly(ctx, [[0, -4], [110, 2], [110, 26], [0, 5]]); ctx.fill();
+    ctx.fillStyle = linGrad(ctx, 0, 0, 155, 0, [[0, 'rgba(130,240,255,0.72)'], [0.5, tealA(0.28)], [1, tealA(0)]]); poly(ctx, [[0, -7], [155, -24], [155, 24], [0, 7]]); ctx.fill();
+    ctx.fillStyle = linGrad(ctx, 0, 0, 110, 16, [[0, 'rgba(255,217,142,0.55)'], [1, 'rgba(255,217,142,0)']]); poly(ctx, [[0, -4], [110, 2], [110, 26], [0, 5]]); ctx.fill();
     fillCircle(ctx, 0, 0, 22, radGrad(ctx, 0, 0, 2, 22, [[0, '#ffffff'], [0.45, '#a6fff4'], [1, tealA(0)]])); ctx.restore();
     label(ctx, c.sampled ? 'COMET HALCYON (SAMPLED)' : 'COMET HALCYON · SCOOP TAIL', c.x, c.y - 24, c.sampled ? PALETTE.muted : PALETTE.teal, `700 10px ${MONO}`);
   }

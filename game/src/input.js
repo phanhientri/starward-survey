@@ -22,6 +22,7 @@ export function createInputController(canvas, handlers) {
     else if (e.code === 'KeyP') handlers.onTogglePause?.();
     else if (e.code === 'KeyV') handlers.onToggleAudio?.();
     else if (e.code === 'KeyZ') handlers.onToggleZoom?.();
+    else if (e.code === 'KeyQ') handlers.onCycleTarget?.();
     else if (e.code === 'KeyR') handlers.onRestart?.();
     else if (e.code >= 'Digit1' && e.code <= 'Digit6') handlers.onQuickTarget?.(Number(e.code.slice(5)) - 1);
   }
