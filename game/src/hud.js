@@ -4,49 +4,21 @@ import { computeCommendations, countWorldDiscoveries, getUpgradeLabels } from '.
 import { getRevealedSiteCount } from './scan.js';
 import { getPlanetById } from './system.js';
 
+const $ = (id) => document.getElementById(id);
+
 export function createHudController(callbacks) {
   const el = {
-    top: document.getElementById('hud-top'),
-    bottom: document.getElementById('hud-bottom'),
-    logPanel: document.getElementById('survey-log-panel'),
-    titleOverlay: document.getElementById('title-overlay'),
-    summaryOverlay: document.getElementById('summary-overlay'),
-    modePill: document.getElementById('mode-pill'),
-    fuelValue: document.getElementById('fuel-value'),
-    fuelFill: document.getElementById('fuel-fill'),
-    hullValue: document.getElementById('hull-value'),
-    hullFill: document.getElementById('hull-fill'),
-    samplesValue: document.getElementById('samples-value'),
-    catalogValue: document.getElementById('catalog-value'),
-    scoreValue: document.getElementById('score-value'),
-    cyclesValue: document.getElementById('cycles-value'),
-    upgradesStrip: document.getElementById('upgrades-strip'),
-    logCountBadge: document.getElementById('log-count-badge'),
-    logEntries: document.getElementById('log-entries'),
-    targetName: document.getElementById('target-name'),
-    targetMeta: document.getElementById('target-meta'),
-    controlsHint: document.getElementById('controls-hint'),
-    discoveryBanner: document.getElementById('discovery-banner'),
-    bannerPlanet: document.getElementById('banner-planet'),
-    bannerTitle: document.getElementById('banner-title'),
-    bannerDesc: document.getElementById('banner-desc'),
-    bannerReward: document.getElementById('banner-reward'),
-    bannerPoints: document.getElementById('banner-points'),
-    btnScan: document.getElementById('btn-scan'),
-    btnLand: document.getElementById('btn-land'),
-    btnMap: document.getElementById('btn-map'),
-    btnAudio: document.getElementById('btn-audio'),
-    btnLaunch: document.getElementById('btn-launch'),
-    btnRestart: document.getElementById('btn-restart'),
-    summaryKicker: document.getElementById('summary-kicker'),
-    summaryHeading: document.getElementById('summary-heading'),
-    summarySub: document.getElementById('summary-sub'),
-    summaryScore: document.getElementById('summary-score'),
-    summaryDiscoveries: document.getElementById('summary-discoveries'),
-    summarySamples: document.getElementById('summary-samples'),
-    summaryWorlds: document.getElementById('summary-worlds'),
-    summaryCommendations: document.getElementById('summary-commendations'),
-    summaryLogList: document.getElementById('summary-log-list'),
+    top: $('hud-top'), bottom: $('hud-bottom'), logPanel: $('survey-log-panel'), titleOverlay: $('title-overlay'),
+    summaryOverlay: $('summary-overlay'), modePill: $('mode-pill'), fuelValue: $('fuel-value'), fuelFill: $('fuel-fill'),
+    hullValue: $('hull-value'), hullFill: $('hull-fill'), samplesValue: $('samples-value'), catalogValue: $('catalog-value'),
+    scoreValue: $('score-value'), cyclesValue: $('cycles-value'), upgradesStrip: $('upgrades-strip'), logCountBadge: $('log-count-badge'),
+    logEntries: $('log-entries'), targetName: $('target-name'), targetMeta: $('target-meta'), controlsHint: $('controls-hint'),
+    discoveryBanner: $('discovery-banner'), bannerPlanet: $('banner-planet'), bannerTitle: $('banner-title'), bannerDesc: $('banner-desc'),
+    bannerReward: $('banner-reward'), bannerPoints: $('banner-points'), btnScan: $('btn-scan'), btnLand: $('btn-land'),
+    btnMap: $('btn-map'), btnAudio: $('btn-audio'), btnLaunch: $('btn-launch'), btnRestart: $('btn-restart'),
+    summaryKicker: $('summary-kicker'), summaryHeading: $('summary-heading'), summarySub: $('summary-sub'), summaryScore: $('summary-score'),
+    summaryDiscoveries: $('summary-discoveries'), summarySamples: $('summary-samples'), summaryWorlds: $('summary-worlds'),
+    summaryCommendations: $('summary-commendations'), summaryLogList: $('summary-log-list'),
   };
 
   el.btnLaunch.addEventListener('click', () => callbacks.onLaunch?.());
@@ -60,20 +32,9 @@ export function createHudController(callbacks) {
     if (card?.dataset.planetId) callbacks.onSelectPlanet?.(card.dataset.planetId);
   });
 
-  let renderedLogCount = -1;
-  let renderedUpgradesKey = '';
-  let renderedSummary = false;
-  let lastFuelW = '';
-  let lastHullW = '';
-  let lastBannerKey = '';
+  let renderedLogCount = -1, renderedUpgradesKey = '', renderedSummary = false, lastFuelW = '', lastHullW = '', lastBannerKey = '';
   const txtCache = new Map();
-  const setTxt = (node, val) => {
-    const str = String(val);
-    if (txtCache.get(node) !== str) {
-      txtCache.set(node, str);
-      node.textContent = str;
-    }
-  };
+  const setTxt = (node, val) => { const s = String(val); if (txtCache.get(node) !== s) { txtCache.set(node, s); node.textContent = s; } };
 
   function renderLogEntries(entries) {
     if (entries.length === 0) {
@@ -179,6 +140,14 @@ export function createHudController(callbacks) {
       if (mode === 'starmap') {
         el.btnLand.disabled = true;
         setTxt(el.btnLand, 'IN MAP VIEW');
+        const activePl = getPlanetById(system, state.hoveredPlanetId || ship.targetPlanetId) ?? system.planets[0];
+        if (activePl) {
+          const est = estimateRouteFuel(ship, activePl);
+          const done = activePl.sites.filter((s) => s.collected).length;
+          setTxt(el.targetName, `${activePl.name} (Course Lock)`);
+          setTxt(el.targetMeta, `${activePl.au.toFixed(1)} AU · Est. Fuel: ${est} · Logged: ${done}/${activePl.sites.length} · Hazard: ${activePl.hazardLabel}`);
+        }
+        setTxt(el.controlsHint, 'Click World / [1-6] Lock · Click Again or [Esc]/[M] Return');
       } else if (mode === 'surface') {
         el.btnLand.disabled = false;
         setTxt(el.btnLand, 'LIFT OFF [E]');

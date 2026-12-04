@@ -62,29 +62,9 @@ export const GAME_CONFIG = Object.freeze({
 });
 
 export const UPGRADE_DEFS = Object.freeze({
-  scanRange: {
-    id: 'scanRange',
-    label: 'DEEP LENS +40%',
-    short: 'SCAN +40%',
-  },
-  fuelEfficiency: {
-    id: 'fuelEfficiency',
-    label: 'CRYO NOZZLE -22%',
-    short: 'BURN -22%',
-  },
-  revealOuter: {
-    id: 'revealOuter',
-    label: 'OUTER BEACON',
-    short: 'OUTER LOCK',
-  },
-  roverSpeed: {
-    id: 'roverSpeed',
-    label: 'ION TREADS +25%',
-    short: 'ROVER +25%',
-  },
-  maxFuel: {
-    id: 'maxFuel',
-    label: 'QUANTUM TANK +20',
-    short: 'MAX FUEL 120',
-  },
+  scanRange: { id: 'scanRange', label: 'DEEP LENS +40%', short: 'SCAN +40%' },
+  fuelEfficiency: { id: 'fuelEfficiency', label: 'CRYO NOZZLE -22%', short: 'BURN -22%' },
+  revealOuter: { id: 'revealOuter', label: 'OUTER BEACON', short: 'OUTER LOCK' },
+  roverSpeed: { id: 'roverSpeed', label: 'ION TREADS +25%', short: 'ROVER +25%' },
+  maxFuel: { id: 'maxFuel', label: 'QUANTUM TANK +20', short: 'MAX FUEL 120' },
 });

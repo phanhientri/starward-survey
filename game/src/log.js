@@ -10,161 +10,71 @@ export function countWorldDiscoveries(system) {
 }
 
 export function createSurveyLog(system) {
-  return {
-    entries: [],
-    samples: 0,
-    score: 0,
-    upgrades: [],
-    totalTarget: getTotalDiscoveryCount(system),
-    completedWorldIds: new Set(),
-    banner: null,
-    ended: false,
-    victory: false,
-    endReason: '',
-  };
+  return { entries: [], samples: 0, score: 0, upgrades: [], totalTarget: getTotalDiscoveryCount(system), completedWorldIds: new Set(), banner: null, ended: false, victory: false, endReason: '' };
 }
 
 export function applyUpgradeEffect(ship, system, log, reward) {
   if (!reward) return;
-
   if (reward.type === 'fuel') {
-    ship.fuel = Math.min(ship.maxFuel, ship.fuel + reward.amount);
-    ship.hull = Math.min(ship.maxHull, ship.hull + 12);
+    ship.fuel = Math.min(ship.maxFuel, ship.fuel + reward.amount); ship.hull = Math.min(ship.maxHull, ship.hull + 12);
   } else if (reward.type === 'fuelAndMax') {
-    ship.maxFuel += reward.maxBonus;
-    ship.fuel = Math.min(ship.maxFuel, ship.fuel + reward.fuel);
-    ship.hull = Math.min(ship.maxHull, ship.hull + 18);
-    if (!log.upgrades.includes('maxFuel')) {
-      log.upgrades.push('maxFuel');
-    }
+    ship.maxFuel += reward.maxBonus; ship.fuel = Math.min(ship.maxFuel, ship.fuel + reward.fuel); ship.hull = Math.min(ship.maxHull, ship.hull + 18);
+    if (!log.upgrades.includes('maxFuel')) log.upgrades.push('maxFuel');
   } else if (reward.type === 'upgrade') {
     const key = reward.key;
-    if (!log.upgrades.includes(key)) {
-      log.upgrades.push(key);
-    }
-    if (key === 'scanRange') {
-      ship.scanRangeMultiplier = 1.4;
-    } else if (key === 'fuelEfficiency') {
-      ship.fuelEfficiencyMultiplier = 0.78;
-    } else if (key === 'roverSpeed') {
-      ship.roverSpeedMultiplier = 1.25;
-    } else if (key === 'revealOuter') {
+    if (!log.upgrades.includes(key)) log.upgrades.push(key);
+    if (key === 'scanRange') ship.scanRangeMultiplier = 1.4;
+    else if (key === 'fuelEfficiency') ship.fuelEfficiencyMultiplier = 0.78;
+    else if (key === 'roverSpeed') ship.roverSpeedMultiplier = 1.25;
+    else if (key === 'revealOuter') {
       const hollow = system.planets.find((p) => p.id === 'hollow-drift');
-      if (hollow) {
-        hollow.signalVisible = true;
-      }
+      if (hollow) hollow.signalVisible = true;
     }
   }
 }
 
 export function recordDiscovery(log, ship, system, planet, site) {
   if (site.collected) return null;
-  site.collected = true;
-  site.revealed = true;
-
-  log.samples += site.samples;
-  log.score += site.points;
-
+  site.collected = true; site.revealed = true;
+  log.samples += site.samples; log.score += site.points;
   applyUpgradeEffect(ship, system, log, site.reward);
 
-  const worldDone = planet.sites.every((s) => s.collected);
-  if (worldDone && !log.completedWorldIds.has(planet.id)) {
-    log.completedWorldIds.add(planet.id);
-    log.score += GAME_CONFIG.worldCompletionBonus;
+  if (planet.sites.every((s) => s.collected) && !log.completedWorldIds.has(planet.id)) {
+    log.completedWorldIds.add(planet.id); log.score += GAME_CONFIG.worldCompletionBonus;
   }
-
   if (countWorldDiscoveries(system) >= log.totalTarget) {
     log.score += GAME_CONFIG.fullCatalogBonus + Math.round(ship.fuel * GAME_CONFIG.remainingFuelScoreFactor);
-    log.victory = true;
-    log.ended = true;
+    log.victory = true; log.ended = true;
     log.endReason = 'Every anomaly across the six Helios-Vesper worlds has been logged!';
   }
 
   const entry = {
-    id: site.id,
-    planetId: planet.id,
-    planetName: planet.name,
-    title: site.title,
-    kind: site.kind,
-    note: site.note,
-    points: site.points,
-    samples: site.samples,
-    rewardBadge: site.reward ? site.reward.badge : null,
-    cycle: Math.round(ship.cycles),
+    id: site.id, planetId: planet.id, planetName: planet.name, title: site.title, kind: site.kind,
+    note: site.note, points: site.points, samples: site.samples, rewardBadge: site.reward ? site.reward.badge : null, cycle: Math.round(ship.cycles),
   };
-
   log.entries.unshift(entry);
-  log.banner = {
-    planetName: planet.name,
-    title: site.title,
-    desc: site.note,
-    rewardBadge: site.reward ? site.reward.badge : `+${site.samples} SAMPLES`,
-    points: site.points,
-    timer: 4.5,
-  };
-
+  log.banner = { planetName: planet.name, title: site.title, desc: site.note, rewardBadge: site.reward ? site.reward.badge : `+${site.samples} SAMPLES`, points: site.points, timer: 4.5 };
   return entry;
 }
 
 export function recordSalvage(log, ship, buoy) {
   ship.fuel = Math.min(ship.maxFuel, ship.fuel + GAME_CONFIG.salvageFuelReward);
   ship.hull = Math.min(ship.maxHull, ship.hull + GAME_CONFIG.salvageHullReward);
-  log.samples += 1;
-  log.score += GAME_CONFIG.salvagePoints;
-
-  const entry = {
-    id: buoy.id,
-    planetId: 'deep-space',
-    planetName: 'DEEP SPACE',
-    title: buoy.title,
-    kind: 'Belt Salvage',
-    note: buoy.note,
-    points: GAME_CONFIG.salvagePoints,
-    samples: 1,
-    rewardBadge: `+${GAME_CONFIG.salvageFuelReward}F · +${GAME_CONFIG.salvageHullReward} HULL`,
-    cycle: Math.round(ship.cycles),
-  };
-
+  log.samples += 1; log.score += GAME_CONFIG.salvagePoints;
+  const rewardBadge = `+${GAME_CONFIG.salvageFuelReward}F · +${GAME_CONFIG.salvageHullReward} HULL`;
+  const entry = { id: buoy.id, planetId: 'deep-space', planetName: 'DEEP SPACE', title: buoy.title, kind: 'Belt Salvage', note: buoy.note, points: GAME_CONFIG.salvagePoints, samples: 1, rewardBadge, cycle: Math.round(ship.cycles) };
   log.entries.unshift(entry);
-  log.banner = {
-    planetName: 'ASTEROID BELT SALVAGE',
-    title: buoy.title,
-    desc: buoy.note,
-    rewardBadge: entry.rewardBadge,
-    points: GAME_CONFIG.salvagePoints,
-    timer: 3.8,
-  };
+  log.banner = { planetName: 'ASTEROID BELT SALVAGE', title: buoy.title, desc: buoy.note, rewardBadge, points: GAME_CONFIG.salvagePoints, timer: 3.8 };
   return entry;
 }
 
 export function recordCometSample(log, ship, comet) {
-  ship.fuel = Math.min(ship.maxFuel, ship.fuel + 12);
-  ship.hull = Math.min(ship.maxHull, ship.hull + 10);
-  log.samples += 2;
-  log.score += 150;
-
-  const entry = {
-    id: 'comet-halcyon',
-    planetId: 'comet-halcyon',
-    planetName: 'SOLAR COMET',
-    title: `${comet.name} Tail`,
-    kind: 'Volatile Plume',
-    note: 'Scooped sublimated water-ice and ionized deuterium directly from Halcyon coma.',
-    points: 150,
-    samples: 2,
-    rewardBadge: '+12F · +10 HULL',
-    cycle: Math.round(ship.cycles),
-  };
-
+  ship.fuel = Math.min(ship.maxFuel, ship.fuel + 12); ship.hull = Math.min(ship.maxHull, ship.hull + 10);
+  log.samples += 2; log.score += 150;
+  const note = 'Scooped sublimated water-ice and ionized deuterium directly from Halcyon coma.';
+  const entry = { id: 'comet-halcyon', planetId: 'comet-halcyon', planetName: 'SOLAR COMET', title: `${comet.name} Tail`, kind: 'Volatile Plume', note, points: 150, samples: 2, rewardBadge: '+12F · +10 HULL', cycle: Math.round(ship.cycles) };
   log.entries.unshift(entry);
-  log.banner = {
-    planetName: 'COMET TAIL SCOOP',
-    title: entry.title,
-    desc: entry.note,
-    rewardBadge: entry.rewardBadge,
-    points: 150,
-    timer: 3.8,
-  };
+  log.banner = { planetName: 'COMET TAIL SCOOP', title: entry.title, desc: note, rewardBadge: '+12F · +10 HULL', points: 150, timer: 3.8 };
   return entry;
 }
 

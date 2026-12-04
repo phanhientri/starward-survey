@@ -1,89 +1,47 @@
 function hash2(ix, iy, seed) {
   let n = Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(seed, 1442695041);
-  n = (n ^ (n >>> 13)) >>> 0;
-  n = Math.imul(n, 1274126177) >>> 0;
+  n = (n ^ (n >>> 13)) >>> 0; n = Math.imul(n, 1274126177) >>> 0;
   return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
 }
 
 function valueNoise2D(x, y, seed) {
-  const ix = Math.floor(x);
-  const iy = Math.floor(y);
-  const fx = x - ix;
-  const fy = y - iy;
-  const ux = fx * fx * (3 - 2 * fx);
-  const uy = fy * fy * (3 - 2 * fy);
-  const a = hash2(ix, iy, seed);
-  const b = hash2(ix + 1, iy, seed);
-  const c = hash2(ix, iy + 1, seed);
-  const d = hash2(ix + 1, iy + 1, seed);
+  const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
+  const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+  const a = hash2(ix, iy, seed), b = hash2(ix + 1, iy, seed), c = hash2(ix, iy + 1, seed), d = hash2(ix + 1, iy + 1, seed);
   return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
 }
 
 export function fbm2D(x, y, seed, octaves = 4) {
-  let sum = 0;
-  let amp = 0.5;
-  let freq = 1;
-  let norm = 0;
-  for (let i = 0; i < octaves; i++) {
-    sum += amp * valueNoise2D(x * freq, y * freq, seed + i * 31);
-    norm += amp;
-    amp *= 0.5;
-    freq *= 2.05;
-  }
+  let sum = 0, amp = 0.5, freq = 1, norm = 0;
+  for (let i = 0; i < octaves; i++) { sum += amp * valueNoise2D(x * freq, y * freq, seed + i * 31); norm += amp; amp *= 0.5; freq *= 2.05; }
   return sum / norm;
 }
 
 function hashStr(str) {
   let h = 2166136261;
-  for (let i = 0; i < str.length; i++) {
-    h ^= str.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
   return h >>> 0;
 }
 
-export function hexRgb(hex) {
-  const v = parseInt(hex.slice(1), 16);
-  return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
-}
+export function hexRgb(hex) { const v = parseInt(hex.slice(1), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; }
+export function mixRgb(a, b, t) { const k = Math.max(0, Math.min(1, t)); return [Math.round(a[0] + (b[0] - a[0]) * k), Math.round(a[1] + (b[1] - a[1]) * k), Math.round(a[2] + (b[2] - a[2]) * k)]; }
 
-export function mixRgb(a, b, t) {
-  const k = Math.max(0, Math.min(1, t));
-  return [
-    Math.round(a[0] + (b[0] - a[0]) * k),
-    Math.round(a[1] + (b[1] - a[1]) * k),
-    Math.round(a[2] + (b[2] - a[2]) * k),
-  ];
-}
+const heightmapCache = new Map(), terrainCanvasCache = new Map();
 
-const heightmapCache = new Map();
-const terrainCanvasCache = new Map();
-
-export function bakeNebulaCanvas(width = 320, height = 200) {
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  const g = canvas.getContext('2d');
-  const img = g.createImageData(width, height);
-  const buf = img.data;
+export function bakeNebulaCanvas(width = 240, height = 150) {
+  const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height;
+  const g = canvas.getContext('2d'), img = g.createImageData(width, height), buf = img.data;
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
-      const nx = x / width;
-      const ny = y / height;
-      const w1 = fbm2D(nx * 2.8, ny * 2.2, 409, 4);
-      const w2 = fbm2D(nx * 3.6 + 4.1, ny * 2.9, 977, 3);
+      const nx = x / width, ny = y / height, w1 = fbm2D(nx * 2.8, ny * 2.2, 409, 4), w2 = fbm2D(nx * 3.6 + 4.1, ny * 2.9, 977, 3);
       const idx = (y * width + x) * 4;
-      const r = 8 + Math.max(0, w2 - 0.45) * 85 + Math.max(0, w1 - 0.52) * 32;
-      const gr = 14 + Math.max(0, w1 - 0.44) * 78 + Math.max(0, w2 - 0.5) * 38;
-      const b = 28 + Math.max(0, w1 - 0.35) * 75 + Math.max(0, w2 - 0.42) * 45;
-      buf[idx] = Math.min(255, Math.round(r));
-      buf[idx + 1] = Math.min(255, Math.round(gr));
-      buf[idx + 2] = Math.min(255, Math.round(b));
+      buf[idx] = Math.min(255, Math.round(8 + Math.max(0, w2 - 0.45) * 85 + Math.max(0, w1 - 0.52) * 32));
+      buf[idx + 1] = Math.min(255, Math.round(14 + Math.max(0, w1 - 0.44) * 78 + Math.max(0, w2 - 0.5) * 38));
+      buf[idx + 2] = Math.min(255, Math.round(28 + Math.max(0, w1 - 0.35) * 75 + Math.max(0, w2 - 0.42) * 45));
       buf[idx + 3] = 255;
     }
   }
-  g.putImageData(img, 0, 0);
-  return canvas;
+  g.putImageData(img, 0, 0); return canvas;
 }
 
 export function buildBiomeHeightmap(planet, craters, cols = 320, rows = 206) {

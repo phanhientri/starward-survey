@@ -9,21 +9,9 @@ function seededRand(seed) {
 }
 
 const SALVAGE_TEMPLATES = [
-  {
-    id: 'salvage-pod',
-    title: 'Scout Telemetry Pod',
-    note: 'Drifting black-box beacon from an earlier unmanned Helios-Vesper probe.',
-  },
-  {
-    id: 'salvage-canister',
-    title: 'Belt Fuel Canister',
-    note: 'Insulated hydrazine cylinder recovered intact from silicate debris.',
-  },
-  {
-    id: 'salvage-relay',
-    title: 'Astrogator Relay Buoy',
-    note: 'Gyro-stabilized brass transponder logging outer belt drift vectors.',
-  },
+  { id: 'salvage-pod', title: 'Scout Telemetry Pod', note: 'Drifting black-box beacon from an earlier unmanned Helios-Vesper probe.' },
+  { id: 'salvage-canister', title: 'Belt Fuel Canister', note: 'Insulated hydrazine cylinder recovered intact from silicate debris.' },
+  { id: 'salvage-relay', title: 'Astrogator Relay Buoy', note: 'Gyro-stabilized brass transponder logging outer belt drift vectors.' },
 ];
 
 export function createHazardField(system) {
@@ -99,6 +87,10 @@ export function resolveAsteroidCollisions(ship, hazardField) {
       ship.fuel = Math.max(0, ship.fuel - GAME_CONFIG.asteroidImpactFuelLoss);
       ship.hull = Math.max(0, ship.hull - GAME_CONFIG.asteroidImpactHullLoss);
       ship.hitImpulse = Math.min(1, (ship.hitImpulse ?? 0) + 0.9);
+      for (let i = 0; i < 12 && ship.sparks.length < 85; i++) {
+        const a = (i / 12) * Math.PI * 2 + Math.random() * 0.3, s = 80 + Math.random() * 110;
+        ship.sparks.push({ x: ship.x - nx * 10, y: ship.y - ny * 10, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.45, maxLife: 0.45 });
+      }
     }
   }
   return hit;

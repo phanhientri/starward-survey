@@ -2,6 +2,8 @@ export function createSoundEngine() {
   let ctx = null;
   let muted = false;
   let lastThrustTick = 0;
+  let lastExtractTick = 0;
+  let lastWarningTick = 0;
 
   function ensureContext() {
     if (muted) return null;
@@ -49,45 +51,16 @@ export function createSoundEngine() {
       muted = !muted;
       return muted;
     },
-    playScan() {
-      tone(420, 0.28, 'sine', 0.09, 0);
-      tone(640, 0.34, 'triangle', 0.06, 0.08);
-    },
-    playScanEcho(count) {
-      for (let i = 0; i < Math.min(3, count); i++) {
-        tone(760 + i * 110, 0.22, 'sine', 0.06, 0.14 + i * 0.1);
-      }
-    },
-    playDiscovery() {
-      tone(392, 0.26, 'triangle', 0.09, 0);
-      tone(493.88, 0.28, 'triangle', 0.09, 0.08);
-      tone(587.33, 0.34, 'sine', 0.1, 0.16);
-      tone(783.99, 0.45, 'sine', 0.08, 0.25);
-    },
-    playLand() {
-      tone(220, 0.25, 'sawtooth', 0.05, 0);
-      tone(165, 0.32, 'triangle', 0.07, 0.12);
-    },
-    playLiftoff() {
-      tone(190, 0.18, 'triangle', 0.06, 0);
-      tone(310, 0.24, 'sine', 0.07, 0.08);
-    },
-    playUi() {
-      tone(540, 0.07, 'sine', 0.04, 0);
-    },
-    playThrustPulse(nowMs) {
-      if (nowMs - lastThrustTick < 140) return;
-      lastThrustTick = nowMs;
-      tone(95 + Math.random() * 18, 0.12, 'sawtooth', 0.022, 0);
-    },
-    playResupply() {
-      tone(330, 0.2, 'sine', 0.07, 0);
-      tone(440, 0.22, 'sine', 0.07, 0.09);
-      tone(660, 0.3, 'triangle', 0.08, 0.18);
-    },
-    playImpact() {
-      tone(110, 0.22, 'square', 0.06, 0);
-      tone(72, 0.28, 'sawtooth', 0.05, 0.04);
-    },
+    playScan() { tone(420, 0.28, 'sine', 0.09, 0); tone(640, 0.34, 'triangle', 0.06, 0.08); },
+    playScanEcho(count) { for (let i = 0; i < Math.min(3, count); i++) tone(760 + i * 110, 0.22, 'sine', 0.06, 0.14 + i * 0.1); },
+    playDiscovery() { tone(392, 0.26, 'triangle', 0.09, 0); tone(493.88, 0.28, 'triangle', 0.09, 0.08); tone(587.33, 0.34, 'sine', 0.1, 0.16); tone(783.99, 0.45, 'sine', 0.08, 0.25); },
+    playLand() { tone(220, 0.25, 'sawtooth', 0.05, 0); tone(165, 0.32, 'triangle', 0.07, 0.12); },
+    playLiftoff() { tone(190, 0.18, 'triangle', 0.06, 0); tone(310, 0.24, 'sine', 0.07, 0.08); },
+    playUi() { tone(540, 0.07, 'sine', 0.04, 0); },
+    playThrustPulse(nowMs) { if (nowMs - lastThrustTick < 140) return; lastThrustTick = nowMs; tone(95 + Math.random() * 18, 0.12, 'sawtooth', 0.022, 0); },
+    playResupply() { tone(330, 0.2, 'sine', 0.07, 0); tone(440, 0.22, 'sine', 0.07, 0.09); tone(660, 0.3, 'triangle', 0.08, 0.18); },
+    playImpact() { tone(110, 0.22, 'square', 0.06, 0); tone(72, 0.28, 'sawtooth', 0.05, 0.04); },
+    playExtractTick(progress, nowMs) { if (nowMs - lastExtractTick < 180) return; lastExtractTick = nowMs; tone(360 + Math.min(1, progress) * 320, 0.09, 'sine', 0.035, 0); },
+    playWarning(nowMs) { if (nowMs - lastWarningTick < 3600) return; lastWarningTick = nowMs; tone(280, 0.11, 'triangle', 0.045, 0); tone(220, 0.14, 'triangle', 0.04, 0.14); },
   };
 }

@@ -267,8 +267,13 @@ export class StarwardSurveyApp {
       const vp = this.renderer.getSurfaceViewport(this.width, this.height, this.state.expedition);
       const sx = (x - vp.ox) / vp.scale;
       const sy = (y - vp.oy) / vp.scale;
-      if (sx >= 0 && sx <= this.state.expedition.terrain.width && sy >= 0 && sy <= this.state.expedition.terrain.height) {
-        this.state.expedition.rover.waypoint = { x: sx, y: sy };
+      const exp = this.state.expedition;
+      if (Math.hypot(sx - exp.padX, sy - exp.padY) <= 38 && Math.hypot(exp.rover.x - exp.padX, exp.rover.y - exp.padY) <= 72) {
+        this.performPrimaryAction();
+        return;
+      }
+      if (sx >= 0 && sx <= exp.terrain.width && sy >= 0 && sy <= exp.terrain.height) {
+        exp.rover.waypoint = { x: sx, y: sy };
       }
       return;
     }
@@ -357,8 +362,14 @@ export class StarwardSurveyApp {
         if (this.state.ship.hitImpulse > 0) {
           this.state.ship.hitImpulse = Math.max(0, this.state.ship.hitImpulse - clampedDt * 2.5);
         }
+        if (this.state.expedition.rover.extractingSiteId) {
+          this.sound.playExtractTick(this.state.expedition.rover.extractProgress, performance.now());
+        }
       }
 
+      if ((this.state.mode === 'flight' || this.state.mode === 'surface') && (this.state.ship.fuel / this.state.ship.maxFuel < 0.22 || this.state.ship.hull / this.state.ship.maxHull < 0.3)) {
+        this.sound.playWarning(performance.now());
+      }
       evaluateExpeditionStatus(this.state.log, this.state.ship, this.state.mode);
     }
 

@@ -1,6 +1,9 @@
 import { GAME_CONFIG, PALETTE } from './config.js';
 import { estimateRouteFuel } from './flight.js';
 
+const MONO = '"SF Mono", ui-monospace, monospace';
+const SANS = '"SF Pro Display", system-ui, sans-serif';
+
 export function computeStarMapRoutes(ship, system) {
   return system.planets.map((planet) => {
     const dist = Math.hypot(planet.x - ship.x, planet.y - ship.y);
@@ -62,26 +65,26 @@ function drawTargetDossierCard(ctx, width, height, targetRoute, ship, sprites) {
   if (sprite) ctx.drawImage(sprite, cardX + 8, cardY + 16, 50, 50);
 
   ctx.textAlign = 'left';
-  ctx.fillStyle = PALETTE.teal; ctx.font = '700 9px "SF Mono", ui-monospace, monospace';
+  ctx.fillStyle = PALETTE.teal; ctx.font = `700 9px ${MONO}`;
   ctx.fillText('TARGET DOSSIER', cardX + 64, cardY + 18);
-  ctx.fillStyle = PALETTE.ivory; ctx.font = '700 15px "SF Pro Display", system-ui, sans-serif';
+  ctx.fillStyle = PALETTE.ivory; ctx.font = `700 15px ${SANS}`;
   ctx.fillText(planet.name, cardX + 64, cardY + 35);
 
   const arrivalFuel = Math.max(0, Math.round(ship.fuel - estFuel));
-  ctx.fillStyle = statusColor; ctx.font = '700 10px "SF Mono", ui-monospace, monospace';
+  ctx.fillStyle = statusColor; ctx.font = `700 10px ${MONO}`;
   ctx.fillText(`${planet.au.toFixed(1)} AU · ${Math.round(ship.fuel)}F -> ${arrivalFuel}F`, cardX + 64, cardY + 51);
 
   const barX = cardX + 64, barY = cardY + 59, barW = 176;
   ctx.fillStyle = 'rgba(255, 255, 255, 0.1)'; ctx.fillRect(barX, barY, barW, 5);
   ctx.fillStyle = statusColor; ctx.fillRect(barX, barY, barW * Math.min(1, arrivalFuel / ship.maxFuel), 5);
 
-  ctx.fillStyle = PALETTE.amber; ctx.font = '600 10px "SF Mono", ui-monospace, monospace';
+  ctx.fillStyle = PALETTE.amber; ctx.font = `600 10px ${MONO}`;
   ctx.fillText(`Hazard: ${planet.hazardLabel}`, cardX + 14, cardY + 84);
 
   const nextSite = planet.sites.find((s) => !s.collected);
   const remPts = planet.sites.reduce((s, x) => s + (x.collected ? 0 : x.points), 0);
   const teaser = nextSite?.reward ? `${nextSite.reward.badge} · +${remPts} PTS` : `${doneSites}/${totalSites} logged · +${remPts} PTS`;
-  ctx.fillStyle = PALETTE.brassBright; ctx.font = '600 10px "SF Mono", ui-monospace, monospace';
+  ctx.fillStyle = PALETTE.brassBright; ctx.font = `600 10px ${MONO}`;
   ctx.fillText(teaser, cardX + 14, cardY + 102);
   ctx.restore();
 }
@@ -102,7 +105,7 @@ export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, h
     ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
     ctx.strokeStyle = major ? 'rgba(240, 185, 91, 0.55)' : 'rgba(240, 185, 91, 0.22)'; ctx.lineWidth = major ? 1.5 : 1; ctx.stroke();
     if (major) {
-      ctx.fillStyle = 'rgba(240, 185, 91, 0.65)'; ctx.font = '700 10px "SF Mono", ui-monospace, monospace';
+      ctx.fillStyle = 'rgba(240, 185, 91, 0.65)'; ctx.font = `700 10px ${MONO}`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(`${deg}°`, cx + Math.cos(a) * (outerRingR + 18), cy + Math.sin(a) * (outerRingR + 18));
     }
@@ -157,7 +160,7 @@ export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, h
   const starGrad = ctx.createRadialGradient(cx, cy, 4, cx, cy, 45.6);
   starGrad.addColorStop(0, '#fff7d6'); starGrad.addColorStop(0.45, '#f5b041'); starGrad.addColorStop(1, 'rgba(245, 176, 65, 0)');
   ctx.fillStyle = starGrad; ctx.beginPath(); ctx.arc(cx, cy, 45.6, 0, Math.PI * 2); ctx.fill();
-  ctx.font = '700 10px "SF Mono", ui-monospace, monospace'; ctx.textAlign = 'center';
+  ctx.font = `700 10px ${MONO}`; ctx.textAlign = 'center';
   ctx.fillStyle = 'rgba(6, 11, 22, 0.8)'; ctx.fillRect(cx - 46, cy + 26, 92, 14);
   ctx.fillStyle = PALETTE.brassBright; ctx.fillText('HELIOS-VESPER', cx, cy + 36);
 
@@ -165,7 +168,7 @@ export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, h
     ctx.save(); ctx.translate(cx + system.dock.x * scale, cy + system.dock.y * scale);
     ctx.strokeStyle = PALETTE.brass; ctx.lineWidth = 1.6; ctx.strokeRect(-5, -5, 10, 10);
     ctx.fillStyle = 'rgba(6, 11, 22, 0.82)'; ctx.fillRect(7, -6, 76, 12);
-    ctx.fillStyle = PALETTE.brassBright; ctx.font = '700 9px "SF Mono", ui-monospace, monospace'; ctx.textAlign = 'left';
+    ctx.fillStyle = PALETTE.brassBright; ctx.font = `700 9px ${MONO}`; ctx.textAlign = 'left';
     ctx.fillText('ORRERY DOCK', 9, 3); ctx.restore();
   }
 
@@ -178,7 +181,7 @@ export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, h
       const pulse = 0.5 + 0.5 * Math.sin(clock * 3);
       ctx.save(); ctx.beginPath(); ctx.arc(px, py, pr + 4 * pulse, 0, Math.PI * 2);
       ctx.strokeStyle = 'rgba(167, 139, 250, 0.55)'; ctx.setLineDash([3, 4]); ctx.stroke();
-      ctx.fillStyle = PALETTE.violet; ctx.font = '700 11px "SF Mono", ui-monospace, monospace'; ctx.textAlign = 'center';
+      ctx.fillStyle = PALETTE.violet; ctx.font = `700 11px ${MONO}`; ctx.textAlign = 'center';
       ctx.fillText('UNCHARTED SIGNAL · 4.4 AU', px, py + pr + 18); ctx.restore();
       continue;
     }
@@ -190,9 +193,9 @@ export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, h
       ctx.strokeStyle = PALETTE.brassBright; ctx.lineWidth = 2; ctx.stroke();
     }
 
-    ctx.textAlign = 'center'; ctx.fillStyle = PALETTE.ivory; ctx.font = '700 13px "SF Pro Display", system-ui, sans-serif';
+    ctx.textAlign = 'center'; ctx.fillStyle = PALETTE.ivory; ctx.font = `700 13px ${SANS}`;
     ctx.fillText(planet.name, px, py - pr - 11);
-    ctx.font = '600 11px "SF Mono", ui-monospace, monospace';
+    ctx.font = `600 11px ${MONO}`;
     const metaTxt = `${planet.au.toFixed(1)} AU · ${estFuel}F`, mw = ctx.measureText(metaTxt).width + 10;
     ctx.fillStyle = 'rgba(6, 11, 22, 0.84)'; ctx.beginPath(); ctx.roundRect(px - mw / 2, py + pr + 5, mw, 16, 4); ctx.fill();
     ctx.fillStyle = statusColor; ctx.fillText(metaTxt, px, py + pr + 16);
@@ -205,7 +208,7 @@ export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, h
       else { ctx.strokeStyle = PALETTE.muted; ctx.lineWidth = 1.2; ctx.stroke(); }
     }
     if (doneSites === totalSites) {
-      ctx.fillStyle = PALETTE.teal; ctx.font = '700 10px "SF Mono", ui-monospace, monospace'; ctx.fillText('SURVEYED', px, py + pr + 41);
+      ctx.fillStyle = PALETTE.teal; ctx.font = `700 10px ${MONO}`; ctx.fillText('SURVEYED', px, py + pr + 41);
     }
   }
 
@@ -215,13 +218,17 @@ export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, h
     const px = cx + planet.x * scale, py = cy + planet.y * scale;
     const mx = shipX + (px - shipX) * 0.72, my = shipY + (py - shipY) * 0.72;
     ctx.save(); ctx.fillStyle = 'rgba(10, 18, 34, 0.94)'; ctx.strokeStyle = statusColor; ctx.lineWidth = 1.2;
-    const tag = `-${estFuel} FUEL`; ctx.font = '700 11px "SF Mono", ui-monospace, monospace';
+    const tag = `-${estFuel} FUEL`; ctx.font = `700 11px ${MONO}`;
     const tw = ctx.measureText(tag).width + 14;
     ctx.beginPath(); ctx.roundRect(mx - tw / 2, my - 11, tw, 22, 5); ctx.fill(); ctx.stroke();
     ctx.fillStyle = statusColor; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(tag, mx, my); ctx.restore();
   }
 
-  ctx.save(); ctx.translate(shipX, shipY); ctx.rotate(ship.angle);
+  ctx.save(); ctx.translate(shipX, shipY);
+  const bRad = 12 + ((clock * 14) % 14);
+  ctx.strokeStyle = `rgba(79, 209, 197, ${((1 - (bRad - 12) / 14) * 0.65).toFixed(2)})`; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.arc(0, 0, bRad, 0, Math.PI * 2); ctx.stroke();
+  ctx.rotate(ship.angle);
   ctx.fillStyle = PALETTE.teal; ctx.strokeStyle = PALETTE.ivory; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.moveTo(11, 0); ctx.lineTo(-7, 6); ctx.lineTo(-4, 0); ctx.lineTo(-7, -6); ctx.closePath();
   ctx.fill(); ctx.stroke(); ctx.restore();
@@ -238,7 +245,7 @@ export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, h
     ctx.strokeStyle = 'rgba(130, 240, 255, 0.16)'; ctx.setLineDash([4, 8]); ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]);
     const comX = cx + c.x * scale, comY = cy + c.y * scale;
     ctx.fillStyle = '#a6fff4'; ctx.beginPath(); ctx.arc(comX, comY, 3.5, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = 'rgba(166, 255, 244, 0.85)'; ctx.font = '700 9px "SF Mono", ui-monospace, monospace'; ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(166, 255, 244, 0.85)'; ctx.font = `700 9px ${MONO}`; ctx.textAlign = 'left';
     ctx.fillText('HALCYON', comX + 6, comY + 3); ctx.restore();
   }
 
@@ -249,11 +256,11 @@ export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, h
   const doneSitesTotal = system.planets.reduce((acc, p) => acc + p.sites.filter((s) => s.collected).length, 0);
   const pct = Math.round((doneSitesTotal / 18) * 100);
   ctx.textAlign = 'left';
-  ctx.fillStyle = PALETTE.brassBright; ctx.font = '700 14px "SF Mono", ui-monospace, monospace';
+  ctx.fillStyle = PALETTE.brassBright; ctx.font = `700 14px ${MONO}`;
   ctx.fillText('ASTROLABE SYSTEM CHART · CLICK A WORLD TO LOCK COURSE', 24, 108);
-  ctx.fillStyle = PALETTE.muted; ctx.font = '500 12px "SF Mono", ui-monospace, monospace';
+  ctx.fillStyle = PALETTE.muted; ctx.font = `500 12px ${MONO}`;
   ctx.fillText('Teal = Safe Fuel · Brass = Tight Reserve · Coral = Out of Range', 24, 128);
-  ctx.fillStyle = PALETTE.teal; ctx.font = '700 11px "SF Mono", ui-monospace, monospace';
+  ctx.fillStyle = PALETTE.teal; ctx.font = `700 11px ${MONO}`;
   ctx.fillText(`SECTOR SURVEY ${pct}% · ${doneWorlds}/6 WORLDS COMPLETE · DIAMOND = BELT SALVAGE`, 24, 146);
   ctx.restore();
 }
