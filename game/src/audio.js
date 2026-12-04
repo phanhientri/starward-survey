@@ -7,50 +7,23 @@ export function createSoundEngine() {
 
   function ensureContext() {
     if (muted) return null;
-    if (ctx) {
-      if (ctx.state === 'suspended') {
-        ctx.resume().catch(() => {});
-      }
-      return ctx;
-    }
+    if (ctx) { if (ctx.state === 'suspended') ctx.resume().catch(() => {}); return ctx; }
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return null;
-    try {
-      ctx = new AudioCtx();
-    } catch {
-      return null;
-    }
+    try { ctx = new AudioCtx(); } catch { return null; }
     return ctx;
   }
 
   function tone(freq, duration, type = 'sine', gainVal = 0.08, delay = 0) {
-    const audio = ensureContext();
-    if (!audio) return;
-    const now = audio.currentTime + delay;
-    const osc = audio.createOscillator();
-    const gain = audio.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, now);
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-    osc.connect(gain);
-    gain.connect(audio.destination);
-    osc.start(now);
-    osc.stop(now + duration + 0.03);
+    const audio = ensureContext(); if (!audio) return;
+    const now = audio.currentTime + delay, osc = audio.createOscillator(), gain = audio.createGain();
+    osc.type = type; osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(0.0001, now); gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.02); gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    osc.connect(gain); gain.connect(audio.destination); osc.start(now); osc.stop(now + duration + 0.03);
   }
 
   return {
-    unlock() {
-      ensureContext();
-    },
-    isMuted() {
-      return muted;
-    },
-    toggleMute() {
-      muted = !muted;
-      return muted;
-    },
+    unlock() { ensureContext(); }, isMuted() { return muted; }, toggleMute() { muted = !muted; return muted; },
     playScan() { tone(420, 0.28, 'sine', 0.09, 0); tone(640, 0.34, 'triangle', 0.06, 0.08); },
     playScanEcho(count) { for (let i = 0; i < Math.min(3, count); i++) tone(760 + i * 110, 0.22, 'sine', 0.06, 0.14 + i * 0.1); },
     playDiscovery() { tone(392, 0.26, 'triangle', 0.09, 0); tone(493.88, 0.28, 'triangle', 0.09, 0.08); tone(587.33, 0.34, 'sine', 0.1, 0.16); tone(783.99, 0.45, 'sine', 0.08, 0.25); },

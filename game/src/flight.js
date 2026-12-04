@@ -94,41 +94,22 @@ export function updateOrbitalFlight(ship, inputState, system, dt) {
   const { ax, ay } = computeGravityAcceleration(ship.x, ship.y, system);
   ship.vx += ax * dt; ship.vy += ay * dt;
 
-  // Gravity Slingshot boost when skimming a world's rim at high speed
   ship.gravityAssist = false;
-  const spdNow = Math.hypot(ship.vx, ship.vy);
-  if (spdNow > 115 && !ship.braking) {
+  if (Math.hypot(ship.vx, ship.vy) > 115 && !ship.braking) {
     for (const planet of system.planets) {
       if (!planet.signalVisible) continue;
-      const dx = ship.x - planet.x;
-      const dy = ship.y - planet.y;
-      const dist = Math.hypot(dx, dy);
+      const dx = ship.x - planet.x, dy = ship.y - planet.y, dist = Math.hypot(dx, dy);
       if (dist >= planet.radius + 55 && dist <= planet.radius + 135) {
-        const tx = -dy / (dist || 1);
-        const ty = dx / (dist || 1);
-        const sign = ship.vx * tx + ship.vy * ty >= 0 ? 1 : -1;
-        ship.vx += tx * sign * 22 * dt;
-        ship.vy += ty * sign * 22 * dt;
-        ship.gravityAssist = true;
-        break;
+        const tx = -dy / (dist || 1), ty = dx / (dist || 1), sign = ship.vx * tx + ship.vy * ty >= 0 ? 1 : -1;
+        ship.vx += tx * sign * 22 * dt; ship.vy += ty * sign * 22 * dt; ship.gravityAssist = true; break;
       }
     }
   }
-
-  const orbitingStabilize = Boolean(findNearestOrbitPlanet(ship, system) && !ship.thrusting && !ship.braking);
-  const damp = Math.exp(-GAME_CONFIG.spaceDriftDamping * (orbitingStabilize ? 2.4 : 1) * dt);
-  ship.vx *= damp;
-  ship.vy *= damp;
-
+  const damp = Math.exp(-GAME_CONFIG.spaceDriftDamping * (findNearestOrbitPlanet(ship, system) && !ship.thrusting && !ship.braking ? 2.4 : 1) * dt);
+  ship.vx *= damp; ship.vy *= damp;
   const speed = Math.hypot(ship.vx, ship.vy);
-  if (speed > GAME_CONFIG.maxShipSpeed) {
-    const ratio = GAME_CONFIG.maxShipSpeed / speed;
-    ship.vx *= ratio;
-    ship.vy *= ratio;
-  }
-
-  ship.x += ship.vx * dt;
-  ship.y += ship.vy * dt;
+  if (speed > GAME_CONFIG.maxShipSpeed) { const ratio = GAME_CONFIG.maxShipSpeed / speed; ship.vx *= ratio; ship.vy *= ratio; }
+  ship.x += ship.vx * dt; ship.y += ship.vy * dt;
 
   const starDist = Math.hypot(ship.x - system.star.x, ship.y - system.star.y), safeStarMin = system.star.radius + 36;
   if (starDist < safeStarMin && starDist > 0.001) {

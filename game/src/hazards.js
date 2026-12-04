@@ -1,12 +1,6 @@
 import { GAME_CONFIG, PALETTE } from './config.js';
-
-function seededRand(seed) {
-  let s = seed >>> 0;
-  return () => {
-    s = (s * 1664525 + 1013904223) >>> 0;
-    return s / 4294967296;
-  };
-}
+const MONO = '"SF Mono", ui-monospace, monospace';
+function seededRand(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 
 const SALVAGE_TEMPLATES = [
   { id: 'salvage-pod', title: 'Scout Telemetry Pod', note: 'Drifting black-box beacon from an earlier unmanned Helios-Vesper probe.' },
@@ -15,24 +9,13 @@ const SALVAGE_TEMPLATES = [
 ];
 
 export function createHazardField(system) {
-  const rand = seededRand(847291);
-  const asteroids = [];
-  const count = 34;
-
+  const rand = seededRand(847291), asteroids = [], count = 34;
   for (let i = 0; i < count; i++) {
     const baseAngle = (i / count) * Math.PI * 2 + (rand() - 0.5) * 0.14;
     const orbitRadius = GAME_CONFIG.asteroidBeltRadius + (rand() - 0.5) * GAME_CONFIG.asteroidBeltWidth;
     const radius = 11 + rand() * 16, verts = [], sides = 7 + Math.floor(rand() * 3);
-    for (let v = 0; v < sides; v++) {
-      const a = (v / sides) * Math.PI * 2, r = radius * (0.72 + rand() * 0.38);
-      verts.push({ x: Math.cos(a) * r, y: Math.sin(a) * r });
-    }
-    asteroids.push({
-      id: `rock-${i}`, orbitRadius, orbitAngle: baseAngle,
-      orbitSpeed: (0.012 + rand() * 0.015) * (i % 2 === 0 ? 1 : 0.8),
-      spin: rand() * Math.PI * 2, spinSpeed: (rand() - 0.5) * 1.4,
-      radius, verts, x: Math.cos(baseAngle) * orbitRadius, y: Math.sin(baseAngle) * orbitRadius,
-    });
+    for (let v = 0; v < sides; v++) { const a = (v / sides) * Math.PI * 2, r = radius * (0.72 + rand() * 0.38); verts.push({ x: Math.cos(a) * r, y: Math.sin(a) * r }); }
+    asteroids.push({ id: `rock-${i}`, orbitRadius, orbitAngle: baseAngle, orbitSpeed: (0.012 + rand() * 0.015) * (i % 2 === 0 ? 1 : 0.8), spin: rand() * Math.PI * 2, spinSpeed: (rand() - 0.5) * 1.4, radius, verts, x: Math.cos(baseAngle) * orbitRadius, y: Math.sin(baseAngle) * orbitRadius });
   }
   const salvages = SALVAGE_TEMPLATES.map((tpl, idx) => {
     const angle = 0.85 + idx * 2.05, orbitRadius = GAME_CONFIG.asteroidBeltRadius + (idx - 1) * 38;
@@ -126,10 +109,9 @@ export function renderHazardField(ctx, hazardField, ship, system, clock) {
     ctx.beginPath(); ctx.moveTo(sx, sy);
     ctx.quadraticCurveTo((sx + ship.x) * 0.5 + Math.sin(clock * 9) * 18, (sy + ship.y) * 0.5 + Math.cos(clock * 9) * 18, ship.x, ship.y);
     ctx.stroke();
-    ctx.fillStyle = PALETTE.brassBright; ctx.font = '700 11px "SF Mono", ui-monospace, monospace'; ctx.textAlign = 'center';
+    ctx.fillStyle = PALETTE.brassBright; ctx.font = `700 11px ${MONO}`; ctx.textAlign = 'center';
     ctx.fillText('SOLAR SCOOP ACTIVE +FUEL', ship.x, ship.y - 30);
   }
-
   for (const buoy of hazardField.salvages ?? []) {
     if (buoy.collected) continue;
     const pulse = 1 + 0.22 * Math.sin(clock * 5), glow = ctx.createRadialGradient(buoy.x, buoy.y, 2, buoy.x, buoy.y, 26 * pulse);
@@ -137,34 +119,28 @@ export function renderHazardField(ctx, hazardField, ship, system, clock) {
     ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(buoy.x, buoy.y, 26 * pulse, 0, Math.PI * 2); ctx.fill();
     ctx.save(); ctx.translate(buoy.x, buoy.y); ctx.rotate(clock * 0.9);
     ctx.fillStyle = PALETTE.brassBright; ctx.strokeStyle = '#091122'; ctx.lineWidth = 1.4;
-    ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(9, 0); ctx.lineTo(0, 10); ctx.lineTo(-9, 0); ctx.closePath();
-    ctx.fill(); ctx.stroke(); ctx.restore();
-    ctx.fillStyle = PALETTE.teal; ctx.font = '700 10px "SF Mono", ui-monospace, monospace'; ctx.textAlign = 'center';
+    ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(9, 0); ctx.lineTo(0, 10); ctx.lineTo(-9, 0); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+    ctx.fillStyle = PALETTE.teal; ctx.font = `700 10px ${MONO}`; ctx.textAlign = 'center';
     ctx.fillText(`SALVAGE · ${buoy.title}`, buoy.x, buoy.y - 18);
   }
-
   for (const rock of hazardField.asteroids) {
     ctx.save(); ctx.translate(rock.x, rock.y); ctx.rotate(rock.spin);
     ctx.beginPath(); rock.verts.forEach((v, idx) => (idx === 0 ? ctx.moveTo(v.x, v.y) : ctx.lineTo(v.x, v.y))); ctx.closePath();
     const grad = ctx.createLinearGradient(-rock.radius, -rock.radius, rock.radius, rock.radius);
     grad.addColorStop(0, '#a6b5cc'); grad.addColorStop(0.45, '#596882'); grad.addColorStop(1, '#182132');
     ctx.fillStyle = grad; ctx.fill();
-
     ctx.fillStyle = 'rgba(255, 224, 175, 0.16)';
     ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(rock.verts[0].x, rock.verts[0].y); ctx.lineTo(rock.verts[1].x, rock.verts[1].y); ctx.closePath(); ctx.fill();
     ctx.fillStyle = 'rgba(8, 12, 22, 0.34)';
     ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(rock.verts[Math.floor(rock.verts.length / 2)].x, rock.verts[Math.floor(rock.verts.length / 2)].y);
     ctx.lineTo(rock.verts[rock.verts.length - 1].x, rock.verts[rock.verts.length - 1].y); ctx.closePath(); ctx.fill();
-
     ctx.beginPath(); rock.verts.forEach((v, idx) => (idx === 0 ? ctx.moveTo(v.x, v.y) : ctx.lineTo(v.x, v.y))); ctx.closePath();
     ctx.strokeStyle = 'rgba(240, 185, 91, 0.42)'; ctx.lineWidth = 1.1; ctx.stroke();
     ctx.fillStyle = 'rgba(10, 15, 28, 0.5)'; ctx.beginPath(); ctx.arc(rock.radius * 0.2, -rock.radius * 0.15, rock.radius * 0.23, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
-
   if (hazardField.comet) {
-    const c = hazardField.comet;
-    ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(Math.atan2(c.y, c.x));
+    const c = hazardField.comet; ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(Math.atan2(c.y, c.x));
     const ionTail = ctx.createLinearGradient(0, 0, 155, 0);
     ionTail.addColorStop(0, 'rgba(130, 240, 255, 0.72)'); ionTail.addColorStop(0.5, 'rgba(79, 209, 197, 0.28)'); ionTail.addColorStop(1, 'rgba(79, 209, 197, 0)');
     ctx.fillStyle = ionTail; ctx.beginPath(); ctx.moveTo(0, -7); ctx.lineTo(155, -24); ctx.lineTo(155, 24); ctx.lineTo(0, 7); ctx.closePath(); ctx.fill();
@@ -174,7 +150,7 @@ export function renderHazardField(ctx, hazardField, ship, system, clock) {
     const coma = ctx.createRadialGradient(0, 0, 2, 0, 0, 22);
     coma.addColorStop(0, '#ffffff'); coma.addColorStop(0.45, '#a6fff4'); coma.addColorStop(1, 'rgba(79, 209, 197, 0)');
     ctx.fillStyle = coma; ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-    ctx.fillStyle = c.sampled ? PALETTE.muted : PALETTE.teal; ctx.font = '700 10px "SF Mono", ui-monospace, monospace'; ctx.textAlign = 'center';
+    ctx.fillStyle = c.sampled ? PALETTE.muted : PALETTE.teal; ctx.font = `700 10px ${MONO}`; ctx.textAlign = 'center';
     ctx.fillText(c.sampled ? 'COMET HALCYON (SAMPLED)' : 'COMET HALCYON · SCOOP TAIL', c.x, c.y - 24);
   }
   ctx.restore();

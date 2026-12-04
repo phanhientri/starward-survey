@@ -55,18 +55,9 @@ export function getNearestUncollectedDist(rover, planet) {
 }
 
 export function triggerSurfacePing(expedition, ship) {
-  if (!expedition || ship.fuel < GAME_CONFIG.surfacePingFuelCost) {
-    return { ok: false };
-  }
+  if (!expedition || ship.fuel < GAME_CONFIG.surfacePingFuelCost) return { ok: false };
   ship.fuel = Math.max(0, ship.fuel - GAME_CONFIG.surfacePingFuelCost);
-  expedition.pings.push({
-    x: expedition.rover.x,
-    y: expedition.rover.y,
-    radius: 16,
-    maxRadius: GAME_CONFIG.surfacePingRadius,
-    age: 0,
-    duration: GAME_CONFIG.surfacePingDuration,
-  });
+  expedition.pings.push({ x: expedition.rover.x, y: expedition.rover.y, radius: 16, maxRadius: GAME_CONFIG.surfacePingRadius, age: 0, duration: GAME_CONFIG.surfacePingDuration });
   return { ok: true };
 }
 
@@ -147,38 +138,14 @@ export function updateSurfaceRover(expedition, planet, ship, inputState, dt, onE
     rover.tracks.push({ x: rover.x, y: rover.y, lx: rover.x + sideX, ly: rover.y + sideY, rx: rover.x - sideX, ry: rover.y - sideY });
     if (rover.tracks.length > 240) rover.tracks.shift();
     if (speed > 45 && expedition.bursts.length < 48) {
-      expedition.bursts.push({
-        x: rover.x - Math.cos(rover.angle) * 14 + (Math.random() - 0.5) * 8,
-        y: rover.y - Math.sin(rover.angle) * 14 + (Math.random() - 0.5) * 8,
-        vx: -rover.vx * 0.25 + (Math.random() - 0.5) * 18,
-        vy: -rover.vy * 0.25 + (Math.random() - 0.5) * 18,
-        life: 0.42, maxLife: 0.42, color: planet.colors[3] ?? '#ffd98e',
-      });
+      expedition.bursts.push({ x: rover.x - Math.cos(rover.angle) * 14 + (Math.random() - 0.5) * 8, y: rover.y - Math.sin(rover.angle) * 14 + (Math.random() - 0.5) * 8, vx: -rover.vx * 0.25 + (Math.random() - 0.5) * 18, vy: -rover.vy * 0.25 + (Math.random() - 0.5) * 18, life: 0.42, maxLife: 0.42, color: planet.colors[3] ?? '#ffd98e' });
     }
   }
-
-  for (let i = expedition.pings.length - 1; i >= 0; i--) {
-    const p = expedition.pings[i]; p.age += dt;
-    p.radius = 16 + (p.maxRadius - 16) * (1 - Math.pow(1 - Math.min(1, p.age / p.duration), 2));
-    if (p.age >= p.duration) expedition.pings.splice(i, 1);
-  }
-  for (let i = expedition.bursts.length - 1; i >= 0; i--) {
-    const b = expedition.bursts[i];
-    b.x += b.vx * dt; b.y += b.vy * dt; b.vx *= Math.exp(-3.2 * dt); b.vy *= Math.exp(-3.2 * dt); b.life -= dt;
-    if (b.life <= 0) expedition.bursts.splice(i, 1);
-  }
-  for (let i = expedition.floatingTexts.length - 1; i >= 0; i--) {
-    const ft = expedition.floatingTexts[i]; ft.y -= 24 * dt; ft.life -= dt;
-    if (ft.life <= 0) expedition.floatingTexts.splice(i, 1);
-  }
-  if (expedition.extractionBeam) {
-    expedition.extractionBeam.life -= dt;
-    if (expedition.extractionBeam.life <= 0) expedition.extractionBeam = null;
-  }
-  for (const w of expedition.weather ?? []) {
-    w.x = (w.x + w.vx * dt + expedition.terrain.width) % expedition.terrain.width;
-    w.y = (w.y + w.vy * dt + expedition.terrain.height) % expedition.terrain.height;
-  }
+  for (let i = expedition.pings.length - 1; i >= 0; i--) { const p = expedition.pings[i]; p.age += dt; p.radius = 16 + (p.maxRadius - 16) * (1 - Math.pow(1 - Math.min(1, p.age / p.duration), 2)); if (p.age >= p.duration) expedition.pings.splice(i, 1); }
+  for (let i = expedition.bursts.length - 1; i >= 0; i--) { const b = expedition.bursts[i]; b.x += b.vx * dt; b.y += b.vy * dt; b.vx *= Math.exp(-3.2 * dt); b.vy *= Math.exp(-3.2 * dt); b.life -= dt; if (b.life <= 0) expedition.bursts.splice(i, 1); }
+  for (let i = expedition.floatingTexts.length - 1; i >= 0; i--) { const ft = expedition.floatingTexts[i]; ft.y -= 24 * dt; ft.life -= dt; if (ft.life <= 0) expedition.floatingTexts.splice(i, 1); }
+  if (expedition.extractionBeam && (expedition.extractionBeam.life -= dt) <= 0) expedition.extractionBeam = null;
+  for (const w of expedition.weather ?? []) { w.x = (w.x + w.vx * dt + expedition.terrain.width) % expedition.terrain.width; w.y = (w.y + w.vy * dt + expedition.terrain.height) % expedition.terrain.height; }
 
   const activeSite = getActiveSiteInRange(rover, planet);
   if (activeSite) {
