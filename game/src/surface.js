@@ -1,6 +1,6 @@
 import { GAME_CONFIG, TAU, clamp, wrapAngle, seededRand, hashStr } from './config.js';
 import { bakeBiomeTerrainCanvas, buildBiomeHeightmap, sampleElevation } from './terrain.js';
-const C = GAME_CONFIG, { cos, sin, hypot, min, max, exp, PI } = Math;
+const C = GAME_CONFIG, { cos, sin, hypot, min, max, exp, pow, random, PI } = Math;
 
 export function generatePlanetTerrain(planet) {
   const rand = seededRand(hashStr(planet.id)), w = C.surfaceWidth, h = C.surfaceHeight, craters = [], hazards = [];
@@ -48,8 +48,8 @@ export function triggerSurfacePing(expedition, ship) {
 export function spawnExtractionBurst(expedition, site, planetColor) {
   const sx = site.nx * expedition.terrain.width, sy = site.ny * expedition.terrain.height;
   for (let i = 0; i < 24; i++) {
-    const ang = (i / 24) * TAU + Math.random() * 0.2, spd = 45 + Math.random() * 115;
-    expedition.bursts.push({ x: sx, y: sy, vx: cos(ang) * spd, vy: sin(ang) * spd, life: 0.75 + Math.random() * 0.35, maxLife: 1.1, color: i % 2 === 0 ? '#ffd98e' : planetColor || '#4fd1c5' });
+    const ang = (i / 24) * TAU + random() * 0.2, spd = 45 + random() * 115;
+    expedition.bursts.push({ x: sx, y: sy, vx: cos(ang) * spd, vy: sin(ang) * spd, life: 0.75 + random() * 0.35, maxLife: 1.1, color: i % 2 === 0 ? '#ffd98e' : planetColor || '#4fd1c5' });
   }
   expedition.floatingTexts.push({ x: sx, y: sy - 54, text: `+${site.points} PTS`, life: 1.4, maxLife: 1.4 });
 }
@@ -107,10 +107,10 @@ export function updateSurfaceRover(expedition, planet, ship, inputState, dt, onE
     const sideX = -sin(rover.angle) * 9.5, sideY = cos(rover.angle) * 9.5;
     rover.tracks.push({ x: rover.x, y: rover.y, lx: rover.x + sideX, ly: rover.y + sideY, rx: rover.x - sideX, ry: rover.y - sideY });
     if (rover.tracks.length > 240) rover.tracks.shift();
-    if (speed > 45 && bursts.length < 48) bursts.push({ x: rover.x - cos(rover.angle) * 14 + (Math.random() - 0.5) * 8, y: rover.y - sin(rover.angle) * 14 + (Math.random() - 0.5) * 8, vx: -rover.vx * 0.25 + (Math.random() - 0.5) * 18, vy: -rover.vy * 0.25 + (Math.random() - 0.5) * 18, life: 0.42, maxLife: 0.42, color: planet.colors[3] ?? '#ffd98e' });
+    if (speed > 45 && bursts.length < 48) bursts.push({ x: rover.x - cos(rover.angle) * 14 + (random() - 0.5) * 8, y: rover.y - sin(rover.angle) * 14 + (random() - 0.5) * 8, vx: -rover.vx * 0.25 + (random() - 0.5) * 18, vy: -rover.vy * 0.25 + (random() - 0.5) * 18, life: 0.42, maxLife: 0.42, color: planet.colors[3] ?? '#ffd98e' });
   }
   if (expedition.pingGuideTimer > 0) expedition.pingGuideTimer = max(0, expedition.pingGuideTimer - dt);
-  for (let i = pings.length - 1; i >= 0; i--) { const p = pings[i]; p.age += dt; p.radius = 16 + (p.maxRadius - 16) * (1 - Math.pow(1 - min(1, p.age / p.duration), 2)); if (p.age >= p.duration) pings.splice(i, 1); }
+  for (let i = pings.length - 1; i >= 0; i--) { const p = pings[i]; p.age += dt; p.radius = 16 + (p.maxRadius - 16) * (1 - pow(1 - min(1, p.age / p.duration), 2)); if (p.age >= p.duration) pings.splice(i, 1); }
   for (let i = bursts.length - 1; i >= 0; i--) { const b = bursts[i]; b.x += b.vx * dt; b.y += b.vy * dt; b.vx *= exp(-3.2 * dt); b.vy *= exp(-3.2 * dt); b.life -= dt; if (b.life <= 0) bursts.splice(i, 1); }
   for (let i = floatingTexts.length - 1; i >= 0; i--) { const ft = floatingTexts[i]; ft.y -= 24 * dt; ft.life -= dt; if (ft.life <= 0) floatingTexts.splice(i, 1); }
   if (expedition.extractionBeam && (expedition.extractionBeam.life -= dt) <= 0) expedition.extractionBeam = null;

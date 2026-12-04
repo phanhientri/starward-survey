@@ -320,6 +320,7 @@ export function createGameRenderer(canvas, system) {
       drawPill(ctx, 'SLINGSHOT +VEL', ship.x, ship.y + 52, teal, darkA(0.88), `700 9px ${MONO}`, 10, 14);
     }
     drawAstrolabeShip(ctx, ship.x, ship.y, ship.angle, ship.thrusting, ship.braking, clock, 1.18);
+    if (ship.hitImpulse > 0.15) strokeCircle(ctx, ship.x, ship.y, 24 + (1 - ship.hitImpulse) * 28, `rgba(242,95,92,${(ship.hitImpulse * 0.78).toFixed(2)})`, 2.2);
     if (ship.scooping) strokeCircle(ctx, ship.x, ship.y, 29 + sin(clock * 16) * 2, brassA(0.68), 2);
     if (ship.aligning) {
       ctx.save(); ctx.translate(ship.x, ship.y); ctx.rotate(ship.angle);
@@ -448,7 +449,8 @@ export function createGameRenderer(canvas, system) {
       if (rover.extractingSiteId === site.id) {
         ctx.save(); ctx.strokeStyle = brassA(0.28); ctx.lineWidth = 5; line(ctx, rover.x, rover.y, sx, sy);
         ctx.strokeStyle = tealA(0.88); ctx.lineWidth = 2.4; line(ctx, rover.x, rover.y, sx, sy);
-        fillCircle(ctx, sx, sy, 5 + sin(clock * 24) * 2, teal); ctx.restore();
+        fillCircle(ctx, sx, sy, 5 + sin(clock * 24) * 2, teal);
+        ctx.strokeStyle = gold; ctx.lineWidth = 1.5; crossTicks(ctx, sx, sy, 14, 21, 4, clock * 3); ctx.restore();
       }
     }
 

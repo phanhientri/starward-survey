@@ -148,6 +148,7 @@ export class StarwardSurveyApp {
   handleCanvasHover(x, y) {
     const st = this.state; st.hoveredSiteId = null; st.hoveredPad = false; st.hoveredRadar = false;
     if (st.paused) { this.canvas.style.cursor = 'pointer'; return; }
+    if (st.mode === 'title') { this.canvas.style.cursor = hypot(x - this.width * 0.34, y - this.height * 0.52) <= 135 ? 'pointer' : 'crosshair'; return; }
     if (st.mode === 'starmap') {
       const hit = hitTestStarMap(x, y, this.width, this.height, st.system);
       st.hoveredPlanetId = hit ? hit.id : hitTestStarMapDock(x, y, this.width, this.height, st.system) ? '__dock__' : null;
@@ -167,6 +168,10 @@ export class StarwardSurveyApp {
   handleCanvasClick(x, y) {
     const st = this.state;
     if (st.paused) { this.togglePause(); return; }
+    if (st.mode === 'title' && hypot(x - this.width * 0.34, y - this.height * 0.52) <= 135) {
+      const i = st.system.planets.findIndex((p) => p.id === st.titleWorldId);
+      st.titleWorldId = st.system.planets[(i + 1) % st.system.planets.length].id; this.sound.playUi(); this.hud.sync(st); return;
+    }
     if (st.mode === 'starmap') {
       const hit = hitTestStarMap(x, y, this.width, this.height, st.system);
       if (hit) { if (st.ship.targetPlanetId === hit.id) this.toggleStarMap(); else this.selectTargetPlanet(hit.id); }

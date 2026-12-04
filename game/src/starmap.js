@@ -126,7 +126,10 @@ export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, h
     const sprite = sprites.get(planet.id);
     if (sprite) ctx.drawImage(sprite, px - pr * 1.45, py - pr * 1.45, pr * 2.9, pr * 2.9);
     if (ship.targetPlanetId === planet.id) strokeCircle(ctx, px, py, pr + 7 + sin(clock * 5) * 1.5, gold, 2);
-    else if (hoveredPlanetId === planet.id) strokeCircle(ctx, px, py, pr + 6, tealA(0.85), 1.6);
+    else if (hoveredPlanetId === planet.id) {
+      strokeCircle(ctx, px, py, pr + 6, tealA(0.85), 1.6);
+      ctx.strokeStyle = tealA(0.85); ctx.lineWidth = 1.4; crossTicks(ctx, px, py, pr + 3, pr + 10, 4, clock * 0.6);
+    }
     label(ctx, planet.name, px, py - pr - 11, ivory, `700 13px ${SANS}`);
     drawPill(ctx, `${planet.au.toFixed(1)} AU · ${estFuel}F`, px, py + pr + 16, statusColor, darkA(0.84), `600 11px ${MONO}`, 10, 16, 4);
     const pipStart = px - ((totalSites - 1) * 10) / 2;

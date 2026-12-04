@@ -105,11 +105,11 @@ export function createHudController(callbacks) {
         } else {
           setLand('LAND [E]', true, false);
           if (tgt) {
-            const est = estimateRouteFuel(ship, tgt), tag = ship.scooping ? ' · SOLAR SCOOP' : ship.gravityAssist ? ' · SLINGSHOT' : '';
+            const est = estimateRouteFuel(ship, tgt), tag = ship.scooping ? ' · SOLAR SCOOP' : ship.gravityAssist ? ' · SLINGSHOT' : ship.dockGuideTimer > 0 ? ' · DOCK GUIDE' : '';
             setTgt(`${tgt.name}${tag}`, `${tgt.au.toFixed(1)} AU · DIST ${round(hypot(tgt.x - ship.x, tgt.y - ship.y))}m · Est. Fuel: ${est} · Logged: ${doneCount(tgt)}/${tgt.sites.length} · VEL ${speed} m/s`, est > ship.fuel ? '#f25f5c' : '');
           }
         }
-        setTxt(el.controlsHint, 'WASD Fly · F Align · Space Scan · E Land · Q Target · Z Zoom · M Map');
+        setTxt(el.controlsHint, 'WASD Fly · F Align · Space Scan · E Land · Q Target · H Dock · M Map');
       }
       if (log.banner?.timer > 0) {
         el.discoveryBanner.classList.remove('hidden');

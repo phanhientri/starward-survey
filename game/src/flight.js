@@ -1,5 +1,6 @@
 import { GAME_CONFIG, TAU, wrapAngle } from './config.js';
-const C = GAME_CONFIG, { cos, sin, hypot, min, max, abs, exp, PI } = Math;
+const C = GAME_CONFIG, { cos, sin, hypot, min, max, abs, exp, sqrt, atan2, sign, random, round, PI } = Math;
+const addSpark = (sh, x, y, vx, vy, life, maxLife = life) => sh.sparks.push({ x, y, vx, vy, life, maxLife });
 export function createShipState() {
   return {
     x: 255, y: -120, vx: 0, vy: 0, angle: -0.35, thrusting: false, braking: false,
@@ -11,18 +12,18 @@ export function createShipState() {
 }
 export function spawnShipBurst(ship, x, y, text, color = '#4fd1c5', count = 14) {
   for (let i = 0; i < count && ship.sparks.length < 90; i++) {
-    const a = (i / count) * TAU + Math.random() * 0.25, s = 55 + Math.random() * 95;
-    ship.sparks.push({ x, y, vx: cos(a) * s, vy: sin(a) * s, life: 0.48, maxLife: 0.48 });
+    const a = (i / count) * TAU + random() * 0.25, s = 55 + random() * 95;
+    addSpark(ship, x, y, cos(a) * s, sin(a) * s, 0.48);
   }
   if (text) (ship.floats ??= []).push({ x, y: y - 24, text, color, life: 1.5, maxLife: 1.5 });
 }
 export function computeGravityAcceleration(shipX, shipY, system) {
   let ax = 0, ay = 0;
-  const sdx = system.star.x - shipX, sdy = system.star.y - shipY, sDistSq = sdx * sdx + sdy * sdy, sDist = Math.sqrt(sDistSq) || 1;
+  const sdx = system.star.x - shipX, sdy = system.star.y - shipY, sDistSq = sdx * sdx + sdy * sdy, sDist = sqrt(sDistSq) || 1;
   if (sDist > system.star.radius + 40) { const sPull = (C.gravityStrength * 0.45) / max(sDistSq, 36000); ax += (sdx / sDist) * sPull; ay += (sdy / sDist) * sPull; }
   for (const planet of system.planets) {
     if (!planet.signalVisible) continue;
-    const dx = planet.x - shipX, dy = planet.y - shipY, distSq = dx * dx + dy * dy, dist = Math.sqrt(distSq) || 1;
+    const dx = planet.x - shipX, dy = planet.y - shipY, distSq = dx * dx + dy * dy, dist = sqrt(distSq) || 1;
     if (dist < planet.radius * 4.4 && dist > planet.radius + 14) { const pull = (C.gravityStrength * planet.gravityMass) / max(distSq, C.gravityFalloffMin * C.gravityFalloffMin); ax += (dx / dist) * pull; ay += (dy / dist) * pull; }
   }
   return { ax, ay };
@@ -33,7 +34,7 @@ export function findNearestOrbitPlanet(ship, system) {
   return best;
 }
 export function estimateRouteFuel(ship, planet) {
-  return max(1, Math.round((hypot(planet.x - ship.x, planet.y - ship.y) / 195) * C.fuelBurnPerSecond * ship.fuelEfficiencyMultiplier * 0.58));
+  return max(1, round((hypot(planet.x - ship.x, planet.y - ship.y) / 195) * C.fuelBurnPerSecond * ship.fuelEfficiencyMultiplier * 0.58));
 }
 export function predictFlightArc(ship, system, steps = 18, stepDt = 0.14) {
   const points = []; let px = ship.x, py = ship.y, vx = ship.vx, vy = ship.vy;
@@ -48,7 +49,7 @@ export function updateOrbitalFlight(ship, inputState, system, dt) {
   ship.aligning = false;
   if (turnDir === 0 && inputState.align) {
     const tgt = ship.dockGuideTimer > 0 && system.dock ? system.dock : system.planets.find((p) => p.id === ship.targetPlanetId);
-    if (tgt) { const diff = wrapAngle(Math.atan2(tgt.y - ship.y, tgt.x - ship.x) - ship.angle); if (abs(diff) > 0.03) { ship.angle += Math.sign(diff) * min(abs(diff), C.turnSpeed * dt); ship.aligning = true; } }
+    if (tgt) { const diff = wrapAngle(atan2(tgt.y - ship.y, tgt.x - ship.x) - ship.angle); if (abs(diff) > 0.03) { ship.angle += sign(diff) * min(abs(diff), C.turnSpeed * dt); ship.aligning = true; } }
   } else ship.angle += turnDir * C.turnSpeed * dt;
   ship.thrusting = false; ship.braking = false;
   const canBurn = ship.fuel > 0.01;
@@ -56,8 +57,8 @@ export function updateOrbitalFlight(ship, inputState, system, dt) {
     ship.thrusting = true; ship.vx += cos(ship.angle) * C.thrustAccel * dt; ship.vy += sin(ship.angle) * C.thrustAccel * dt;
     ship.fuel = max(0, ship.fuel - C.fuelBurnPerSecond * ship.fuelEfficiencyMultiplier * dt); ship.cycles += dt * 1.4;
     if (ship.sparks.length < 70) {
-      const ea = ship.angle + PI + (Math.random() - 0.5) * 0.45, es = 95 + Math.random() * 85;
-      ship.sparks.push({ x: ship.x - cos(ship.angle) * 20, y: ship.y - sin(ship.angle) * 20, vx: ship.vx * 0.35 + cos(ea) * es, vy: ship.vy * 0.35 + sin(ea) * es, life: 0.42 + Math.random() * 0.2, maxLife: 0.62 });
+      const ea = ship.angle + PI + (random() - 0.5) * 0.45, es = 95 + random() * 85;
+      addSpark(ship, ship.x - cos(ship.angle) * 20, ship.y - sin(ship.angle) * 20, ship.vx * 0.35 + cos(ea) * es, ship.vy * 0.35 + sin(ea) * es, 0.42 + random() * 0.2, 0.62);
     }
   } else if (inputState.brake && canBurn) {
     const speed = hypot(ship.vx, ship.vy);
@@ -66,8 +67,8 @@ export function updateOrbitalFlight(ship, inputState, system, dt) {
       ship.vx -= (ship.vx / speed) * decel; ship.vy -= (ship.vy / speed) * decel;
       ship.fuel = max(0, ship.fuel - C.retroFuelPerSecond * ship.fuelEfficiencyMultiplier * dt); ship.cycles += dt * 0.9;
       if (ship.sparks.length < 70) {
-        const ba = ship.angle + (Math.random() - 0.5) * 0.55, bs = 70 + Math.random() * 65;
-        ship.sparks.push({ x: ship.x + cos(ship.angle) * 18, y: ship.y + sin(ship.angle) * 18, vx: ship.vx * 0.4 + cos(ba) * bs, vy: ship.vy * 0.4 + sin(ba) * bs, life: 0.28 + Math.random() * 0.14, maxLife: 0.42 });
+        const ba = ship.angle + (random() - 0.5) * 0.55, bs = 70 + random() * 65;
+        addSpark(ship, ship.x + cos(ship.angle) * 18, ship.y + sin(ship.angle) * 18, ship.vx * 0.4 + cos(ba) * bs, ship.vy * 0.4 + sin(ba) * bs, 0.28 + random() * 0.14, 0.42);
       }
     }
   }
@@ -78,8 +79,8 @@ export function updateOrbitalFlight(ship, inputState, system, dt) {
       if (!planet.signalVisible) continue;
       const dx = ship.x - planet.x, dy = ship.y - planet.y, dist = hypot(dx, dy);
       if (dist >= planet.radius + 55 && dist <= planet.radius + 135) {
-        const tx = -dy / (dist || 1), ty = dx / (dist || 1), sign = ship.vx * tx + ship.vy * ty >= 0 ? 1 : -1;
-        ship.vx += tx * sign * 22 * dt; ship.vy += ty * sign * 22 * dt; ship.gravityAssist = true; break;
+        const tx = -dy / (dist || 1), ty = dx / (dist || 1), sg = ship.vx * tx + ship.vy * ty >= 0 ? 1 : -1;
+        ship.vx += tx * sg * 22 * dt; ship.vy += ty * sg * 22 * dt; ship.gravityAssist = true; break;
       }
     }
   }
