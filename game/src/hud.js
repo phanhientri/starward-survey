@@ -1,4 +1,4 @@
-import { GAME_CONFIG } from './config.js';
+import { GAME_CONFIG, doneCount } from './config.js';
 import { estimateRouteFuel } from './flight.js';
 import { computeCommendations, countWorldDiscoveries, getUpgradeLabels } from './log.js';
 import { getRevealedSiteCount } from './scan.js';
@@ -29,9 +29,15 @@ export function createHudController(callbacks) {
     if (card?.dataset.planetId) callbacks.onSelectPlanet?.(card.dataset.planetId);
   });
 
-  let renderedLogCount = -1, renderedUpgradesKey = '', renderedSummary = false, lastFuelW = '', lastHullW = '', lastProgW = '', lastBannerKey = '';
-  const txtCache = new Map();
+  let renderedLogCount = -1, renderedUpgradesKey = '', renderedSummary = false, lastBannerKey = '';
+  const txtCache = new Map(), barCache = new Map();
   const setTxt = (node, val) => { const s = String(val); if (txtCache.get(node) !== s) { txtCache.set(node, s); node.textContent = s; } };
+  const setBar = (node, pct, lowThresh = -1) => {
+    if (!node) return;
+    const w = `${Math.max(0, Math.min(100, pct)).toFixed(1)}%`;
+    if (barCache.get(node) !== w) { barCache.set(node, w); node.style.width = w; }
+    if (lowThresh >= 0) node.classList.toggle('low', pct < lowThresh);
+  };
 
   function renderLogEntries(entries) {
     if (entries.length === 0) {
@@ -53,7 +59,7 @@ export function createHudController(callbacks) {
   }
 
   return {
-    reset() { renderedLogCount = -1; renderedUpgradesKey = ''; renderedSummary = false; lastFuelW = ''; lastHullW = ''; lastProgW = ''; lastBannerKey = ''; txtCache.clear(); },
+    reset() { renderedLogCount = -1; renderedUpgradesKey = ''; renderedSummary = false; lastBannerKey = ''; txtCache.clear(); barCache.clear(); },
     sync(state) {
       const { mode, ship, system, log, muted } = state, showHud = mode !== 'title';
       el.top.classList.toggle('hidden', !showHud); el.bottom.classList.toggle('hidden', !showHud); el.logPanel.classList.toggle('hidden', !showHud); el.titleOverlay.classList.toggle('hidden', mode !== 'title');
@@ -64,22 +70,13 @@ export function createHudController(callbacks) {
       }
       const modeLabels = { flight: 'ORBITAL FLIGHT', surface: 'SURFACE ROVER', starmap: 'ASTROLABE MAP' };
       setTxt(el.modePill, state.paused ? 'PAUSED [P]' : (modeLabels[mode] ?? 'ORBITAL FLIGHT'));
-      const fuelInt = Math.ceil(ship.fuel), pct = Math.max(0, Math.min(100, (ship.fuel / ship.maxFuel) * 100)), fuelW = `${pct.toFixed(1)}%`;
+      const fuelInt = Math.ceil(ship.fuel), hullInt = Math.ceil(ship.hull ?? 100), worldDiscCount = countWorldDiscoveries(system);
       setTxt(el.fuelValue, `${fuelInt} / ${ship.maxFuel}`);
-      if (fuelW !== lastFuelW) { lastFuelW = fuelW; el.fuelFill.style.width = fuelW; }
-      el.fuelFill.classList.toggle('low', pct < 26);
-      const hullInt = Math.ceil(ship.hull ?? 100), hullPct = Math.max(0, Math.min(100, (hullInt / (ship.maxHull ?? 100)) * 100));
-      if (el.hullValue && el.hullFill) {
-        setTxt(el.hullValue, hullInt);
-        const hullW = `${hullPct.toFixed(1)}%`;
-        if (hullW !== lastHullW) { lastHullW = hullW; el.hullFill.style.width = hullW; }
-        el.hullFill.classList.toggle('low', hullPct < 35);
-      }
-      const worldDiscCount = countWorldDiscoveries(system);
+      setBar(el.fuelFill, (ship.fuel / ship.maxFuel) * 100, 26);
+      if (el.hullValue) { setTxt(el.hullValue, hullInt); setBar(el.hullFill, (hullInt / (ship.maxHull ?? 100)) * 100, 35); }
       setTxt(el.samplesValue, log.samples); setTxt(el.catalogValue, `${worldDiscCount} / ${log.totalTarget}`);
       setTxt(el.scoreValue, log.score); setTxt(el.cyclesValue, Math.floor(ship.cycles)); setTxt(el.logCountBadge, `${log.entries.length} LOGS`);
-      const progW = `${Math.min(100, (worldDiscCount / (log.totalTarget || 18)) * 100).toFixed(1)}%`;
-      if (el.logProgressFill && progW !== lastProgW) { lastProgW = progW; el.logProgressFill.style.width = progW; }
+      setBar(el.logProgressFill, (worldDiscCount / (log.totalTarget || 18)) * 100);
       const upLabels = getUpgradeLabels(log), upKey = upLabels.join('|');
       if (upKey !== renderedUpgradesKey) { renderedUpgradesKey = upKey; el.upgradesStrip.innerHTML = upLabels.map((lbl) => `<span class="upgrade-chip">${lbl}</span>`).join(''); }
       if (renderedLogCount !== log.entries.length) { renderedLogCount = log.entries.length; renderLogEntries(log.entries); }
@@ -91,26 +88,28 @@ export function createHudController(callbacks) {
       el.btnMap.classList.toggle('active', mode === 'starmap');
       setTxt(el.btnAudio, muted ? 'MUTED' : 'AUDIO');
       if (mode === 'starmap') {
-        el.btnLand.disabled = true; setTxt(el.btnLand, 'IN MAP VIEW');
+        el.btnLand.disabled = true; el.btnLand.classList.remove('active'); setTxt(el.btnLand, 'IN MAP VIEW');
         const activePl = getPlanetById(system, state.hoveredPlanetId || ship.targetPlanetId) ?? system.planets[0];
         if (activePl) {
           setTxt(el.targetName, `${activePl.name} (Course Lock)`);
-          setTxt(el.targetMeta, `${activePl.au.toFixed(1)} AU · Est. Fuel: ${estimateRouteFuel(ship, activePl)} · Logged: ${activePl.sites.filter((s) => s.collected).length}/${activePl.sites.length} · Hazard: ${activePl.hazardLabel}`);
+          setTxt(el.targetMeta, `${activePl.au.toFixed(1)} AU · Est. Fuel: ${estimateRouteFuel(ship, activePl)} · Logged: ${doneCount(activePl)}/${activePl.sites.length} · Hazard: ${activePl.hazardLabel}`);
         }
         setTxt(el.controlsHint, 'Click World / [1-6] Lock · Click Again or [Esc]/[M] Return');
       } else if (mode === 'surface') {
         el.btnLand.disabled = false; setTxt(el.btnLand, 'LIFT OFF [E]');
-        const sw = getPlanetById(system, state.surfacePlanetId);
+        const sw = getPlanetById(system, state.surfacePlanetId), done = sw ? doneCount(sw) : 0;
+        el.btnLand.classList.toggle('active', Boolean(sw && done === sw.sites.length));
         setTxt(el.targetName, sw ? sw.name : 'Surface');
-        setTxt(el.targetMeta, sw ? `Hazard: ${sw.hazardLabel} · Sites Logged: ${sw.sites.filter((s) => s.collected).length}/${sw.sites.length}` : '');
+        setTxt(el.targetMeta, sw ? `Hazard: ${sw.hazardLabel} · Sites Logged: ${done}/${sw.sites.length}` : '');
         setTxt(el.controlsHint, 'WASD / Click Drive · Space Ground Ping · E Lift Off · M Star Map');
       } else {
+        el.btnLand.classList.remove('active');
         const target = getPlanetById(system, ship.targetPlanetId) ?? system.planets[0], hasFuel = ship.fuel >= GAME_CONFIG.landingFuelCost;
         const canLand = Boolean(orbiting && getRevealedSiteCount(orbiting) > 0 && hasFuel);
         const canDockRefuel = Boolean(!orbiting && ship.dockedAtOrrery && system.dock && !system.dock.resupplyUsed);
         const canDockConclude = Boolean(!orbiting && ship.dockedAtOrrery && system.dock?.resupplyUsed && worldDiscCount >= 6);
         if (orbiting) {
-          const rev = getRevealedSiteCount(orbiting), done = orbiting.sites.filter((s) => s.collected).length;
+          const rev = getRevealedSiteCount(orbiting), done = doneCount(orbiting);
           el.btnLand.disabled = !canLand;
           setTxt(el.btnLand, canLand ? `LAND ${orbiting.name.toUpperCase()} [E]` : rev === 0 ? 'SCAN FIRST [Space]' : `LOW FUEL (<${GAME_CONFIG.landingFuelCost})`);
           setTxt(el.targetName, `${orbiting.name} (In Orbit)`);
@@ -125,10 +124,10 @@ export function createHudController(callbacks) {
           if (target) {
             const tag = ship.scooping ? ' · SOLAR SCOOP' : ship.gravityAssist ? ' · SLINGSHOT' : '';
             setTxt(el.targetName, `${target.name}${tag}`);
-            setTxt(el.targetMeta, `${target.au.toFixed(1)} AU · Est. Fuel: ${estimateRouteFuel(ship, target)} · Logged: ${target.sites.filter((s) => s.collected).length}/${target.sites.length} · VEL ${speed} m/s`);
+            setTxt(el.targetMeta, `${target.au.toFixed(1)} AU · Est. Fuel: ${estimateRouteFuel(ship, target)} · Logged: ${doneCount(target)}/${target.sites.length} · VEL ${speed} m/s`);
           }
         }
-        setTxt(el.controlsHint, 'W/↑ Thrust · A/D Turn · F Align · S Brake · Space Scan · E Land · M Map');
+        setTxt(el.controlsHint, 'W/↑ Thrust · A/D Turn · F Align · S Brake · Space Scan · E Land · Z Zoom · M Map');
       }
       if (log.banner && log.banner.timer > 0) {
         el.discoveryBanner.classList.remove('hidden');

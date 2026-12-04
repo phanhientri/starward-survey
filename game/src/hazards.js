@@ -10,11 +10,11 @@ const SALVAGE_TEMPLATES = [
 export function createHazardField(system) {
   const rand = seededRand(847291), asteroids = [], count = 34;
   for (let i = 0; i < count; i++) {
-    const baseAngle = (i / count) * Math.PI * 2 + (rand() - 0.5) * 0.14;
+    const baseAngle = (i / count) * TAU + (rand() - 0.5) * 0.14;
     const orbitRadius = GAME_CONFIG.asteroidBeltRadius + (rand() - 0.5) * GAME_CONFIG.asteroidBeltWidth;
     const radius = 11 + rand() * 16, verts = [], sides = 7 + Math.floor(rand() * 3);
-    for (let v = 0; v < sides; v++) { const a = (v / sides) * Math.PI * 2, r = radius * (0.72 + rand() * 0.38); verts.push({ x: Math.cos(a) * r, y: Math.sin(a) * r }); }
-    asteroids.push({ id: `rock-${i}`, orbitRadius, orbitAngle: baseAngle, orbitSpeed: (0.012 + rand() * 0.015) * (i % 2 === 0 ? 1 : 0.8), spin: rand() * Math.PI * 2, spinSpeed: (rand() - 0.5) * 1.4, radius, verts, x: Math.cos(baseAngle) * orbitRadius, y: Math.sin(baseAngle) * orbitRadius });
+    for (let v = 0; v < sides; v++) { const a = (v / sides) * TAU, r = radius * (0.72 + rand() * 0.38); verts.push({ x: Math.cos(a) * r, y: Math.sin(a) * r }); }
+    asteroids.push({ id: `rock-${i}`, orbitRadius, orbitAngle: baseAngle, orbitSpeed: (0.012 + rand() * 0.015) * (i % 2 === 0 ? 1 : 0.8), spin: rand() * TAU, spinSpeed: (rand() - 0.5) * 1.4, radius, verts, x: Math.cos(baseAngle) * orbitRadius, y: Math.sin(baseAngle) * orbitRadius });
   }
   const salvages = SALVAGE_TEMPLATES.map((tpl, idx) => {
     const angle = 0.85 + idx * 2.05, orbitRadius = GAME_CONFIG.asteroidBeltRadius + (idx - 1) * 38;
@@ -52,7 +52,7 @@ export function resolveAsteroidCollisions(ship, hazardField) {
       ship.hull = Math.max(0, ship.hull - GAME_CONFIG.asteroidImpactHullLoss);
       ship.hitImpulse = Math.min(1, (ship.hitImpulse ?? 0) + 0.9);
       for (let i = 0; i < 12 && ship.sparks.length < 85; i++) {
-        const a = (i / 12) * Math.PI * 2 + Math.random() * 0.3, s = 80 + Math.random() * 110;
+        const a = (i / 12) * TAU + Math.random() * 0.3, s = 80 + Math.random() * 110;
         ship.sparks.push({ x: ship.x - nx * 10, y: ship.y - ny * 10, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.45, maxLife: 0.45 });
       }
     }
