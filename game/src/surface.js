@@ -1,4 +1,5 @@
 import { GAME_CONFIG } from './config.js';
+import { buildBiomeHeightmap, sampleElevation } from './terrain.js';
 
 function seededRand(seed) {
   let s = seed >>> 0;
@@ -74,6 +75,7 @@ export function generatePlanetTerrain(planet) {
 
 export function createSurfaceExpedition(planet) {
   const terrain = generatePlanetTerrain(planet);
+  terrain.heightmap = buildBiomeHeightmap(planet, terrain.craters);
   const padX = terrain.width * 0.5;
   const padY = terrain.height * 0.52;
   return {
@@ -199,10 +201,17 @@ export function updateSurfaceRover(expedition, planet, ship, inputState, dt, onE
   rover.vy *= dragFactor;
 
   const maxSpeed = GAME_CONFIG.roverMaxSpeed * ship.roverSpeedMultiplier;
+  const elev = sampleElevation(
+    expedition.terrain.heightmap,
+    rover.x / expedition.terrain.width,
+    rover.y / expedition.terrain.height
+  );
+  const terrainScale = 1.05 - Math.max(0, elev - 0.5) * 0.32;
+  const effectiveMaxSpeed = maxSpeed * terrainScale;
   const speed = Math.hypot(rover.vx, rover.vy);
-  if (speed > maxSpeed) {
-    rover.vx = (rover.vx / speed) * maxSpeed;
-    rover.vy = (rover.vy / speed) * maxSpeed;
+  if (speed > effectiveMaxSpeed) {
+    rover.vx = (rover.vx / speed) * effectiveMaxSpeed;
+    rover.vy = (rover.vy / speed) * effectiveMaxSpeed;
   }
 
   rover.x = Math.max(36, Math.min(expedition.terrain.width - 36, rover.x + rover.vx * dt));
@@ -222,6 +231,7 @@ export function updateSurfaceRover(expedition, planet, ship, inputState, dt, onE
       rover.vx += nx * push;
       rover.vy += ny * push;
       ship.fuel = Math.max(0, ship.fuel - 1.15 * planet.hazardPower * dt);
+      ship.hull = Math.max(0, ship.hull - GAME_CONFIG.surfaceHazardHullPerSec * dt);
       ship.hitImpulse = Math.max(ship.hitImpulse ?? 0, 0.35);
     }
   }

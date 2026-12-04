@@ -3,6 +3,7 @@ import { estimateRouteFuel, predictFlightArc } from './flight.js';
 import { renderHazardField } from './hazards.js';
 import { renderStarMapCanvas } from './starmap.js';
 import { getPlanetById } from './system.js';
+import { bakeBiomeTerrainCanvas, fbm2D } from './terrain.js';
 
 function createStarfield(count = 300) {
   const stars = [];
@@ -25,133 +26,49 @@ function createStarfield(count = 300) {
   return stars;
 }
 
-function drawBiomeSphereDetail(g, p, cx, cy, r) {
-  let s = 4123 + p.name.length * 97;
-  const rnd = () => {
-    s = (s * 1664525 + 1013904223) >>> 0;
-    return s / 4294967296;
-  };
+function hexRgb(hex) {
+  const v = parseInt(hex.slice(1), 16);
+  return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
+}
 
-  if (p.biome === 'basalt') {
-    // Glowing branching magma fissures
-    g.strokeStyle = 'rgba(255, 166, 77, 0.85)';
-    g.lineWidth = 2.2;
-    for (let i = 0; i < 6; i++) {
-      let x = cx + (rnd() - 0.5) * r * 1.1;
-      let y = cy + (rnd() - 0.5) * r * 1.1;
-      g.beginPath();
-      g.moveTo(x, y);
-      for (let seg = 0; seg < 4; seg++) {
-        x += (rnd() - 0.5) * r * 0.55;
-        y += (rnd() - 0.5) * r * 0.55;
-        g.lineTo(x, y);
-      }
-      g.stroke();
-    }
-    for (let i = 0; i < 6; i++) {
-      g.fillStyle = 'rgba(255, 198, 120, 0.45)';
-      g.beginPath();
-      g.arc(cx + (rnd() - 0.5) * r, cy + (rnd() - 0.5) * r, 3 + rnd() * 5, 0, Math.PI * 2);
-      g.fill();
-    }
-  } else if (p.biome === 'marsh') {
-    // Emerald archipelago & swirling mist clouds
-    for (let i = 0; i < 8; i++) {
-      g.fillStyle = i % 2 === 0 ? 'rgba(34, 122, 108, 0.75)' : 'rgba(130, 232, 212, 0.32)';
-      g.beginPath();
-      g.ellipse(
-        cx + (rnd() - 0.5) * r * 1.3,
-        cy + (rnd() - 0.5) * r * 1.2,
-        r * (0.16 + rnd() * 0.25),
-        r * (0.08 + rnd() * 0.14),
-        rnd() * Math.PI,
-        0,
-        Math.PI * 2
-      );
-      g.fill();
-    }
-    g.strokeStyle = 'rgba(235, 255, 250, 0.35)';
-    g.lineWidth = 2.4;
-    for (let b = -1; b <= 1; b++) {
-      g.beginPath();
-      g.moveTo(cx - r, cy + b * r * 0.36);
-      g.bezierCurveTo(cx - r * 0.3, cy + b * r * 0.22, cx + r * 0.3, cy + b * r * 0.5, cx + r, cy + b * r * 0.3);
-      g.stroke();
-    }
-  } else if (p.biome === 'canyon') {
-    // Stratified sandstone bands + dramatic ring shadow cast on sphere
-    for (let i = -3; i <= 3; i++) {
-      g.fillStyle = i % 2 === 0 ? 'rgba(138, 68, 32, 0.45)' : 'rgba(250, 206, 138, 0.25)';
-      g.fillRect(cx - r, cy + i * r * 0.24 - 5, r * 2, 10);
-    }
-    // Cast ring shadow across planet body
-    g.save();
-    g.translate(cx, cy);
-    g.rotate(-0.32);
-    g.strokeStyle = 'rgba(10, 12, 24, 0.52)';
-    g.lineWidth = 10;
+function mixRgb(a, b, t) {
+  const k = Math.max(0, Math.min(1, t));
+  return [
+    a[0] + (b[0] - a[0]) * k,
+    a[1] + (b[1] - a[1]) * k,
+    a[2] + (b[2] - a[2]) * k,
+  ];
+}
+
+function drawRingHalf(g, cx, cy, r, ringColors, backHalf) {
+  g.save();
+  g.translate(cx, cy);
+  g.rotate(-0.32);
+  const start = backHalf ? Math.PI : 0;
+  const end = backHalf ? Math.PI * 2 : Math.PI;
+  const specs = [
+    [1.62, 0.42, 7, ringColors[0] ?? 'rgba(240, 185, 91, 0.56)'],
+    [1.82, 0.48, 3.5, 'rgba(255, 224, 160, 0.36)'],
+    [1.98, 0.52, 4.5, ringColors[1] ?? 'rgba(224, 122, 71, 0.34)'],
+  ];
+  for (const [rxM, ryM, lw, col] of specs) {
     g.beginPath();
-    g.ellipse(0, 7, r * 1.5, r * 0.36, 0, Math.PI * 0.05, Math.PI * 0.95);
+    g.ellipse(0, 0, r * rxM, r * ryM, 0, start, end);
+    g.strokeStyle = col;
+    g.lineWidth = lw;
     g.stroke();
-    g.restore();
-  } else if (p.biome === 'glacier') {
-    // Sharp ice fractures + glowing cyan-violet polar aurora arc
-    g.strokeStyle = 'rgba(224, 244, 255, 0.62)';
-    g.lineWidth = 1.6;
-    for (let i = 0; i < 7; i++) {
-      let x = cx + (rnd() - 0.5) * r * 1.2;
-      let y = cy + (rnd() - 0.5) * r * 1.1;
-      g.beginPath();
-      g.moveTo(x, y);
-      for (let s2 = 0; s2 < 3; s2++) {
-        x += (rnd() - 0.5) * r * 0.6;
-        y += (rnd() - 0.5) * r * 0.6;
-        g.lineTo(x, y);
-      }
-      g.stroke();
-    }
-    const aurora = g.createLinearGradient(cx - r, cy - r * 0.85, cx + r, cy - r * 0.35);
-    aurora.addColorStop(0, 'rgba(79, 209, 197, 0)');
-    aurora.addColorStop(0.5, 'rgba(79, 209, 197, 0.65)');
-    aurora.addColorStop(1, 'rgba(167, 139, 250, 0)');
-    g.strokeStyle = aurora;
-    g.lineWidth = 7;
-    g.beginPath();
-    g.arc(cx, cy - r * 0.15, r * 0.72, -Math.PI * 0.82, -Math.PI * 0.18);
-    g.stroke();
-  } else if (p.biome === 'obsidian') {
-    // Faceted glowing amethyst crystal clusters
-    for (let i = 0; i < 9; i++) {
-      const x = cx + (rnd() - 0.5) * r * 1.2;
-      const y = cy + (rnd() - 0.5) * r * 1.2;
-      g.fillStyle = i % 2 === 0 ? 'rgba(192, 165, 255, 0.65)' : 'rgba(125, 84, 214, 0.6)';
-      g.beginPath();
-      g.moveTo(x, y - 9);
-      g.lineTo(x + 6, y + 3);
-      g.lineTo(x - 5, y + 7);
-      g.closePath();
-      g.fill();
-    }
-  } else if (p.biome === 'relic') {
-    // Megastructure brass armor plating over luminous core
-    g.fillStyle = 'rgba(255, 224, 150, 0.45)';
-    g.beginPath();
-    g.arc(cx, cy, r * 0.42, 0, Math.PI * 2);
-    g.fill();
-    g.strokeStyle = 'rgba(240, 185, 91, 0.85)';
-    g.lineWidth = 4;
-    for (let a = 0; a < 4; a++) {
-      g.beginPath();
-      g.arc(cx, cy, r * (0.64 + (a % 2) * 0.16), a * 1.5, a * 1.5 + 1.05);
-      g.stroke();
-    }
   }
+  g.restore();
 }
 
 export function bakePlanetSprites(planets) {
   const sprites = new Map();
+  const lx = -0.58;
+  const ly = -0.52;
+  const lz = 0.63;
 
-  for (const p of planets) {
+  for (let pi = 0; pi < planets.length; pi++) {
+    const p = planets[pi];
     const pad = p.hasRings ? p.radius * 1.48 : p.radius * 0.68;
     const size = Math.ceil((p.radius + pad) * 2);
     const canvas = document.createElement('canvas');
@@ -162,7 +79,7 @@ export function bakePlanetSprites(planets) {
     const cy = size * 0.5;
     const r = p.radius;
 
-    // Outer atmosphere halo
+    // Outer atmospheric halo
     const halo = g.createRadialGradient(cx, cy, r * 0.72, cx, cy, r * 1.6);
     halo.addColorStop(0, p.atmosphere);
     halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
@@ -175,35 +92,102 @@ export function bakePlanetSprites(planets) {
       drawRingHalf(g, cx, cy, r, p.ringColors, true);
     }
 
-    g.save();
-    g.beginPath();
-    g.arc(cx, cy, r, 0, Math.PI * 2);
-    g.clip();
+    // 3D Spherical ImageData shader
+    const d = Math.ceil(r * 2 + 4);
+    const off = document.createElement('canvas');
+    off.width = d;
+    off.height = d;
+    const og = off.getContext('2d');
+    const img = og.createImageData(d, d);
+    const buf = img.data;
+    const c0 = hexRgb(p.colors[0]);
+    const c1 = hexRgb(p.colors[1]);
+    const c2 = hexRgb(p.colors[2]);
+    const c3 = hexRgb(p.colors[3]);
+    const seed = 700 + pi * 137;
+    const half = d * 0.5;
 
-    const bodyGrad = g.createLinearGradient(cx - r, cy - r * 0.6, cx + r, cy + r);
-    bodyGrad.addColorStop(0, p.colors[3]);
-    bodyGrad.addColorStop(0.35, p.colors[2]);
-    bodyGrad.addColorStop(0.75, p.colors[1]);
-    bodyGrad.addColorStop(1, p.colors[0]);
-    g.fillStyle = bodyGrad;
-    g.fillRect(cx - r, cy - r, r * 2, r * 2);
+    for (let py = 0; py < d; py++) {
+      for (let px = 0; px < d; px++) {
+        const nx = (px - half) / r;
+        const ny = (py - half) / r;
+        const r2 = nx * nx + ny * ny;
+        if (r2 > 1) continue;
 
-    drawBiomeSphereDetail(g, p, cx, cy, r);
+        const nz = Math.sqrt(1 - r2);
+        const u = Math.atan2(nx, nz) * 1.1 + 3.2;
+        const v = ny * 2.1 + 2.5;
+        let n = fbm2D(u * 1.9, v * 1.9, seed, 4);
+        let emissive = 0;
+        let rgb;
 
-    // Day/night terminator shadow
-    const shadow = g.createRadialGradient(cx - r * 0.42, cy - r * 0.35, r * 0.25, cx + r * 0.35, cy + r * 0.35, r * 1.32);
-    shadow.addColorStop(0, 'rgba(255, 255, 255, 0.16)');
-    shadow.addColorStop(0.55, 'rgba(0, 0, 0, 0.08)');
-    shadow.addColorStop(1, 'rgba(4, 7, 16, 0.82)');
-    g.fillStyle = shadow;
-    g.fillRect(cx - r, cy - r, r * 2, r * 2);
-    g.restore();
+        if (p.biome === 'basalt') {
+          const crack = Math.abs(fbm2D(u * 3.4, v * 3.4, seed + 41, 3) - 0.5);
+          if (crack < 0.048) {
+            rgb = [255, 178, 78];
+            emissive = 0.85;
+          } else {
+            rgb = mixRgb(c0, c2, n * 0.9);
+          }
+        } else if (p.biome === 'marsh') {
+          const cloud = fbm2D(u * 2.5 + 0.7, v * 4.2, seed + 83, 3);
+          rgb = n > 0.52 ? mixRgb(c2, c3, (n - 0.52) * 2) : mixRgb(c0, c1, n * 1.9);
+          if (cloud > 0.58) rgb = mixRgb(rgb, [228, 252, 246], (cloud - 0.58) * 1.8);
+        } else if (p.biome === 'canyon') {
+          const strata = Math.sin((ny * 6.5 + n * 1.4) * Math.PI) * 0.5 + 0.5;
+          rgb = mixRgb(c1, c3, strata * 0.75 + n * 0.25);
+          // Ring shadow cast across sunlit hemisphere
+          const rotY = ny * Math.cos(0.32) - nx * Math.sin(0.32);
+          if (rotY > 0.02 && rotY < 0.26 && nz > 0.2) {
+            rgb = mixRgb(rgb, [24, 16, 18], 0.52);
+          }
+        } else if (p.biome === 'glacier') {
+          const crack = Math.abs(fbm2D(u * 4.0, v * 4.0, seed + 19, 3) - 0.5);
+          rgb = Math.abs(ny) > 0.72 ? mixRgb(c2, c3, 0.85) : mixRgb(c0, c2, n);
+          if (crack < 0.036) rgb = mixRgb(rgb, [232, 248, 255], 0.85);
+        } else if (p.biome === 'obsidian') {
+          const vein = Math.abs(fbm2D(u * 3.8, v * 3.8, seed + 61, 3) - 0.5);
+          rgb = mixRgb(c0, c2, n * 0.85);
+          if (vein < 0.042) {
+            rgb = [214, 178, 255];
+            emissive = 0.55;
+          }
+        } else {
+          // Relic megastructure brass plating
+          const plate = Math.abs(((u * 3) % 1) - 0.5) < 0.06 || Math.abs(((v * 3) % 1) - 0.5) < 0.06;
+          rgb = plate ? [240, 190, 102] : mixRgb(c0, c1, n);
+          if (r2 < 0.22) {
+            rgb = mixRgb(rgb, [110, 232, 214], 0.65);
+            emissive = 0.45;
+          }
+        }
 
-    g.strokeStyle = 'rgba(255, 232, 186, 0.34)';
-    g.lineWidth = 1.5;
-    g.beginPath();
-    g.arc(cx, cy, r - 0.5, 0, Math.PI * 2);
-    g.stroke();
+        const ndl = Math.max(0, nx * lx + ny * ly + nz * lz);
+        const lit = Math.min(1.18, 0.14 + Math.pow(ndl, 0.85) * 0.98 + emissive * 0.75);
+        const fresnel = Math.pow(1 - nz, 2.7) * 0.45;
+        const idx = (py * d + px) * 4;
+        buf[idx] = Math.min(255, Math.round(rgb[0] * lit + c3[0] * fresnel));
+        buf[idx + 1] = Math.min(255, Math.round(rgb[1] * lit + c3[1] * fresnel));
+        buf[idx + 2] = Math.min(255, Math.round(rgb[2] * lit + c3[2] * fresnel));
+        buf[idx + 3] = 255;
+      }
+    }
+
+    og.putImageData(img, 0, 0);
+    g.drawImage(off, cx - half, cy - half);
+
+    // Polar aurora ribbon for Glacis Nine
+    if (p.biome === 'glacier') {
+      const aur = g.createLinearGradient(cx - r, cy - r, cx + r, cy - r * 0.3);
+      aur.addColorStop(0, 'rgba(79, 209, 197, 0)');
+      aur.addColorStop(0.5, 'rgba(79, 209, 197, 0.75)');
+      aur.addColorStop(1, 'rgba(167, 139, 250, 0)');
+      g.strokeStyle = aur;
+      g.lineWidth = 6;
+      g.beginPath();
+      g.arc(cx, cy - r * 0.18, r * 0.78, -Math.PI * 0.82, -Math.PI * 0.18);
+      g.stroke();
+    }
 
     if (p.hasRings) {
       drawRingHalf(g, cx, cy, r, p.ringColors, false);
@@ -215,52 +199,35 @@ export function bakePlanetSprites(planets) {
   return sprites;
 }
 
-function drawRingHalf(g, cx, cy, r, ringColors, backHalf) {
-  g.save();
-  g.translate(cx, cy);
-  g.rotate(-0.32);
-  const start = backHalf ? Math.PI : 0;
-  const end = backHalf ? Math.PI * 2 : Math.PI;
-  for (let i = 0; i < 2; i++) {
-    g.beginPath();
-    g.ellipse(0, 0, r * (1.68 + i * 0.26), r * (0.44 + i * 0.08), 0, start, end);
-    g.strokeStyle = ringColors[i] ?? 'rgba(240, 185, 91, 0.45)';
-    g.lineWidth = i === 0 ? 7.5 : 4;
-    g.stroke();
-  }
-  g.restore();
-}
-
 export function drawAstrolabeShip(ctx, x, y, angle, thrusting, braking, clock, scale = 1) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(angle);
   ctx.scale(scale, scale);
 
-  // Vivid multi-layered twin ion plumes when thrusting
   if (thrusting) {
     const flicker = 0.88 + Math.sin(clock * 48) * 0.18;
     for (const py of [-7.8, 7.8]) {
-      const outer = ctx.createLinearGradient(-15, py, -15 - 50 * flicker, py);
-      outer.addColorStop(0, 'rgba(79, 209, 197, 0.92)');
-      outer.addColorStop(0.45, 'rgba(240, 185, 91, 0.55)');
+      const outer = ctx.createLinearGradient(-15, py, -15 - 52 * flicker, py);
+      outer.addColorStop(0, 'rgba(79, 209, 197, 0.94)');
+      outer.addColorStop(0.45, 'rgba(240, 185, 91, 0.56)');
       outer.addColorStop(1, 'rgba(79, 209, 197, 0)');
       ctx.fillStyle = outer;
       ctx.beginPath();
       ctx.moveTo(-14, py - 5.2);
-      ctx.lineTo(-14 - 50 * flicker, py);
+      ctx.lineTo(-14 - 52 * flicker, py);
       ctx.lineTo(-14, py + 5.2);
       ctx.closePath();
       ctx.fill();
 
-      const core = ctx.createLinearGradient(-15, py, -15 - 28 * flicker, py);
+      const core = ctx.createLinearGradient(-15, py, -15 - 30 * flicker, py);
       core.addColorStop(0, '#fff9de');
       core.addColorStop(0.55, '#a6fff4');
       core.addColorStop(1, 'rgba(255, 255, 255, 0)');
       ctx.fillStyle = core;
       ctx.beginPath();
       ctx.moveTo(-14, py - 2.4);
-      ctx.lineTo(-14 - 28 * flicker, py);
+      ctx.lineTo(-14 - 30 * flicker, py);
       ctx.lineTo(-14, py + 2.4);
       ctx.closePath();
       ctx.fill();
@@ -281,7 +248,6 @@ export function drawAstrolabeShip(ctx, x, y, angle, thrusting, braking, clock, s
     ctx.fill();
   }
 
-  // Twin catamaran outriggers
   ctx.fillStyle = '#dce7f7';
   ctx.strokeStyle = '#1b2b48';
   ctx.lineWidth = 1.4;
@@ -307,7 +273,6 @@ export function drawAstrolabeShip(ctx, x, y, angle, thrusting, braking, clock, s
   ctx.fillStyle = PALETTE.brass;
   ctx.fillRect(-3, -10.5, 2.6, 21);
 
-  // Port-side gold astrolabe sensor dish
   ctx.strokeStyle = PALETTE.brassBright;
   ctx.lineWidth = 1.7;
   ctx.beginPath();
@@ -318,7 +283,6 @@ export function drawAstrolabeShip(ctx, x, y, angle, thrusting, braking, clock, s
   ctx.arc(4, -13.5, 1.6, 0, Math.PI * 2);
   ctx.fill();
 
-  // Central fuselage + amber-teal canopy
   ctx.fillStyle = PALETTE.ivory;
   ctx.beginPath();
   ctx.moveTo(21, 0);
@@ -345,16 +309,23 @@ export function drawAstrolabeShip(ctx, x, y, angle, thrusting, braking, clock, s
 export function drawCompassRover(ctx, rover, clock) {
   ctx.save();
   ctx.translate(rover.x, rover.y);
+
+  // Soft directional drop shadow
+  ctx.fillStyle = 'rgba(4, 8, 18, 0.45)';
+  ctx.beginPath();
+  ctx.ellipse(4, 6, 15, 11, rover.angle, 0, Math.PI * 2);
+  ctx.fill();
+
   ctx.rotate(rover.angle);
 
-  const cone = ctx.createRadialGradient(14, 0, 4, 60, 0, 74);
+  const cone = ctx.createRadialGradient(14, 0, 4, 62, 0, 76);
   cone.addColorStop(0, 'rgba(255, 238, 184, 0.38)');
   cone.addColorStop(1, 'rgba(255, 238, 184, 0)');
   ctx.fillStyle = cone;
   ctx.beginPath();
   ctx.moveTo(12, -5);
-  ctx.lineTo(116, -38);
-  ctx.lineTo(116, 38);
+  ctx.lineTo(118, -38);
+  ctx.lineTo(118, 38);
   ctx.lineTo(12, 5);
   ctx.closePath();
   ctx.fill();
@@ -411,7 +382,7 @@ function drawSiteLandmark(ctx, site, sx, sy, planet, clock) {
     ctx.translate(sx, sy);
     ctx.beginPath();
     ctx.arc(0, 0, 16, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(79, 209, 197, 0.6)';
+    ctx.strokeStyle = 'rgba(79, 209, 197, 0.65)';
     ctx.lineWidth = 2;
     ctx.stroke();
     ctx.beginPath();
@@ -423,14 +394,19 @@ function drawSiteLandmark(ctx, site, sx, sy, planet, clock) {
     ctx.stroke();
     ctx.restore();
 
-    ctx.fillStyle = PALETTE.teal;
     ctx.font = '700 11px "SF Mono", ui-monospace, monospace';
     ctx.textAlign = 'center';
-    ctx.fillText(`LOGGED · ${site.title}`, sx, sy - 24);
+    const doneTxt = `LOGGED · ${site.title}`;
+    const dw = ctx.measureText(doneTxt).width + 12;
+    ctx.fillStyle = 'rgba(7, 11, 22, 0.78)';
+    ctx.beginPath();
+    ctx.roundRect(sx - dw / 2, sy - 35, dw, 17, 4);
+    ctx.fill();
+    ctx.fillStyle = PALETTE.teal;
+    ctx.fillText(doneTxt, sx, sy - 23);
     return;
   }
 
-  // Holographic ground reticle + glowing biome monument
   const sGlow = ctx.createRadialGradient(sx, sy, 2, sx, sy, 46 * pulse);
   sGlow.addColorStop(0, 'rgba(79, 209, 197, 0.88)');
   sGlow.addColorStop(0.5, 'rgba(240, 185, 91, 0.34)');
@@ -443,7 +419,7 @@ function drawSiteLandmark(ctx, site, sx, sy, planet, clock) {
   ctx.save();
   ctx.translate(sx, sy);
   ctx.rotate(clock * 0.8);
-  ctx.strokeStyle = 'rgba(255, 217, 142, 0.65)';
+  ctx.strokeStyle = 'rgba(255, 217, 142, 0.72)';
   ctx.setLineDash([6, 5]);
   ctx.lineWidth = 1.4;
   ctx.beginPath();
@@ -451,14 +427,18 @@ function drawSiteLandmark(ctx, site, sx, sy, planet, clock) {
   ctx.stroke();
   ctx.restore();
 
-  // Illustrated icon per landmark type
   ctx.save();
   ctx.translate(sx, sy);
+  // Drop shadow
+  ctx.fillStyle = 'rgba(4, 8, 18, 0.45)';
+  ctx.beginPath();
+  ctx.ellipse(4, 6, 11, 8, 0, 0, Math.PI * 2);
+  ctx.fill();
+
   ctx.fillStyle = PALETTE.brassBright;
   ctx.strokeStyle = '#091122';
   ctx.lineWidth = 1.6;
   if (planet.biome === 'glacier' || planet.biome === 'obsidian') {
-    // Faceted crystal spire
     ctx.beginPath();
     ctx.moveTo(0, -13);
     ctx.lineTo(10, 0);
@@ -468,7 +448,6 @@ function drawSiteLandmark(ctx, site, sx, sy, planet, clock) {
     ctx.fill();
     ctx.stroke();
   } else {
-    // Brass survey core dome
     ctx.beginPath();
     ctx.arc(0, 0, 10, 0, Math.PI * 2);
     ctx.fill();
@@ -480,16 +459,28 @@ function drawSiteLandmark(ctx, site, sx, sy, planet, clock) {
   }
   ctx.restore();
 
-  ctx.fillStyle = PALETTE.ivory;
   ctx.font = '700 12px "SF Pro Display", system-ui, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(site.title, sx, sy - 25);
-  ctx.fillStyle = PALETTE.teal;
+  const tw = ctx.measureText(site.title).width + 12;
+  ctx.fillStyle = 'rgba(7, 11, 22, 0.72)';
+  ctx.beginPath();
+  ctx.roundRect(sx - tw / 2, sy - 37, tw, 18, 4);
+  ctx.fill();
+  ctx.fillStyle = PALETTE.ivory;
+  ctx.fillText(site.title, sx, sy - 24);
+
+  const badgeTxt = site.reward ? site.reward.badge : `+${site.points} PTS`;
   ctx.font = '700 10px "SF Mono", ui-monospace, monospace';
-  ctx.fillText(site.reward ? site.reward.badge : `+${site.points} PTS`, sx, sy + 28);
+  const bw = ctx.measureText(badgeTxt).width + 10;
+  ctx.fillStyle = 'rgba(7, 11, 22, 0.76)';
+  ctx.beginPath();
+  ctx.roundRect(sx - bw / 2, sy + 18, bw, 15, 4);
+  ctx.fill();
+  ctx.fillStyle = PALETTE.teal;
+  ctx.fillText(badgeTxt, sx, sy + 29);
 }
 
-function drawSectorMiniRadar(ctx, height, ship, system, scanState) {
+function drawSectorMiniRadar(ctx, height, ship, system, scanState, hazardField) {
   const cx = 86;
   const cy = height - 134;
   const r = 58;
@@ -505,7 +496,6 @@ function drawSectorMiniRadar(ctx, height, ship, system, scanState) {
   ctx.fill();
   ctx.stroke();
 
-  // Concentric radar rings
   ctx.strokeStyle = 'rgba(240, 185, 91, 0.16)';
   ctx.lineWidth = 1;
   for (const frac of [0.35, 0.7]) {
@@ -514,13 +504,17 @@ function drawSectorMiniRadar(ctx, height, ship, system, scanState) {
     ctx.stroke();
   }
 
-  // Sun dot
   ctx.fillStyle = '#f5b041';
   ctx.beginPath();
   ctx.arc(cx, cy, 4, 0, Math.PI * 2);
   ctx.fill();
 
-  // Planets
+  for (const buoy of hazardField?.salvages ?? []) {
+    if (buoy.collected) continue;
+    ctx.fillStyle = PALETTE.teal;
+    ctx.fillRect(cx + buoy.x * scale - 1.5, cy + buoy.y * scale - 1.5, 3, 3);
+  }
+
   for (const p of system.planets) {
     if (!p.signalVisible) continue;
     const px = cx + p.x * scale;
@@ -531,7 +525,6 @@ function drawSectorMiniRadar(ctx, height, ship, system, scanState) {
     ctx.fill();
   }
 
-  // Active sonar wave
   for (const wave of scanState.waves) {
     ctx.beginPath();
     ctx.arc(cx + wave.x * scale, cy + wave.y * scale, wave.radius * scale, 0, Math.PI * 2);
@@ -540,12 +533,9 @@ function drawSectorMiniRadar(ctx, height, ship, system, scanState) {
     ctx.stroke();
   }
 
-  // Ship blip
-  const sx = cx + ship.x * scale;
-  const sy = cy + ship.y * scale;
   ctx.fillStyle = PALETTE.teal;
   ctx.beginPath();
-  ctx.arc(sx, sy, 3.2, 0, Math.PI * 2);
+  ctx.arc(cx + ship.x * scale, cy + ship.y * scale, 3.2, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.fillStyle = PALETTE.muted;
@@ -570,8 +560,8 @@ export function createGameRenderer(canvas, system) {
 
     const n1x = width * 0.25 - camX * 0.04;
     const n1y = height * 0.38 - camY * 0.04;
-    const neb1 = ctx.createRadialGradient(n1x, n1y, 20, n1x, n1y, 410);
-    neb1.addColorStop(0, 'rgba(79, 209, 197, 0.1)');
+    const neb1 = ctx.createRadialGradient(n1x, n1y, 20, n1x, n1y, 420);
+    neb1.addColorStop(0, 'rgba(79, 209, 197, 0.11)');
     neb1.addColorStop(1, 'rgba(79, 209, 197, 0)');
     ctx.fillStyle = neb1;
     ctx.fillRect(0, 0, width, height);
@@ -600,28 +590,33 @@ export function createGameRenderer(canvas, system) {
   function renderTitleScene(width, height, clock) {
     drawBackdrop(width, height, clock * 14, -clock * 8, clock);
 
-    // Subtle astrolabe brass compass arcs across title canvas
     ctx.save();
-    ctx.strokeStyle = 'rgba(240, 185, 91, 0.14)';
+    ctx.strokeStyle = 'rgba(240, 185, 91, 0.15)';
     ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.arc(width * 0.08, height * 0.24, 340, -0.3, 1.25);
+    ctx.arc(width * 0.08, height * 0.22, 340, -0.3, 1.25);
     ctx.stroke();
     ctx.beginPath();
-    ctx.arc(width * 0.08, height * 0.24, 490, -0.2, 1.1);
+    ctx.arc(width * 0.08, height * 0.22, 490, -0.2, 1.1);
     ctx.stroke();
     ctx.restore();
 
-    // Distant Glacis Nine crescent world in upper center background
     const glacis = planetSprites.get('glacis-nine');
     if (glacis) {
       ctx.save();
-      ctx.globalAlpha = 0.62;
-      ctx.drawImage(glacis, width * 0.44 - 46, height * 0.16 - 46, 92, 92);
+      ctx.globalAlpha = 0.68;
+      ctx.drawImage(glacis, width * 0.44 - 48, height * 0.16 - 48, 96, 96);
       ctx.restore();
     }
 
-    // Helios-Vesper glow on upper left
+    const cinder = planetSprites.get('cinderwake');
+    if (cinder) {
+      ctx.save();
+      ctx.globalAlpha = 0.72;
+      ctx.drawImage(cinder, width * 0.24 - 28, height * 0.14 - 28, 56, 56);
+      ctx.restore();
+    }
+
     const sunX = width * 0.08;
     const sunY = height * 0.22;
     const sunGrad = ctx.createRadialGradient(sunX, sunY, 14, sunX, sunY, 260);
@@ -634,7 +629,6 @@ export function createGameRenderer(canvas, system) {
     ctx.arc(sunX, sunY, 260, 0, Math.PI * 2);
     ctx.fill();
 
-    // Hero ringed Ochre Crown with ring shadow & telemetry reticle
     const heroSprite = planetSprites.get('ochre-crown');
     const px = width * 0.34;
     const py = height * 0.52;
@@ -650,41 +644,26 @@ export function createGameRenderer(canvas, system) {
     ctx.lineWidth = 2;
     ctx.stroke();
 
-    // Brass survey reticle + 3 anomaly markers on hero planet
     ctx.save();
     ctx.strokeStyle = 'rgba(240, 185, 91, 0.55)';
     ctx.setLineDash([6, 6]);
     ctx.lineWidth = 1.4;
     ctx.beginPath();
-    ctx.arc(px, py, 118, 0, Math.PI * 2);
+    ctx.arc(px, py, 120, 0, Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([]);
     for (const ang of [-0.9, 0.25, 1.4]) {
       ctx.fillStyle = PALETTE.brassBright;
       ctx.beginPath();
-      ctx.arc(px + Math.cos(ang) * 118, py + Math.sin(ang) * 118, 4, 0, Math.PI * 2);
+      ctx.arc(px + Math.cos(ang) * 120, py + Math.sin(ang) * 120, 4, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.fillStyle = PALETTE.brassBright;
     ctx.font = '700 11px "SF Mono", ui-monospace, monospace';
     ctx.textAlign = 'center';
-    ctx.fillText('OCHRE CROWN · 2.2 AU · 3 ANOMALIES', px, py - 130);
+    ctx.fillText('OCHRE CROWN · 2.2 AU · 3 ANOMALIES', px, py - 132);
     ctx.restore();
 
-    // Subtle foreground asteroid silhouettes
-    for (const [ax, ay, ar] of [
-      [width * 0.12, height * 0.84, 14],
-      [width * 0.46, height * 0.88, 10],
-    ]) {
-      ctx.fillStyle = '#33405c';
-      ctx.strokeStyle = 'rgba(240, 185, 91, 0.25)';
-      ctx.beginPath();
-      ctx.arc(ax, ay, ar, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    }
-
-    // Ship cruising gracefully in foreground
     const sx = width * 0.19 + Math.sin(clock * 0.9) * 12;
     const sy = height * 0.69 + Math.cos(clock * 1.1) * 7;
     ctx.beginPath();
@@ -695,19 +674,21 @@ export function createGameRenderer(canvas, system) {
     ctx.stroke();
 
     drawAstrolabeShip(ctx, sx, sy, -0.34, true, false, clock, 1.95);
+
+    ctx.fillStyle = PALETTE.muted;
+    ctx.font = '700 11px "SF Mono", ui-monospace, monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText('HELIOS-VESPER · 6 WORLDS · 18 ANOMALIES · 3 BELT SALVAGE', 26, height - 24);
   }
 
   function renderOrbitalScene(width, height, state) {
     const { ship, system, hazardField, scanState, clock } = state;
     const shake = (ship.hitImpulse ?? 0) * 6;
-    const sxOff = shake > 0.1 ? Math.sin(clock * 67) * shake : 0;
-    const syOff = shake > 0.1 ? Math.cos(clock * 79) * shake : 0;
-    const camX = ship.x + 115 + sxOff;
-    const camY = ship.y + syOff;
+    const camX = ship.x + 115 + (shake > 0.1 ? Math.sin(clock * 67) * shake : 0);
+    const camY = ship.y + (shake > 0.1 ? Math.cos(clock * 79) * shake : 0);
 
     drawBackdrop(width, height, camX, camY, clock);
 
-    // Velocity dust motes in screen space
     const speed = Math.hypot(ship.vx, ship.vy);
     if (speed > 25) {
       const ang = Math.atan2(ship.vy, ship.vx);
@@ -729,7 +710,6 @@ export function createGameRenderer(canvas, system) {
     ctx.save();
     ctx.translate(width * 0.5 - camX, height * 0.5 - camY);
 
-    // Orbital track arcs
     for (const planet of system.planets) {
       ctx.beginPath();
       ctx.arc(system.star.x, system.star.y, planet.orbitRadius, 0, Math.PI * 2);
@@ -740,7 +720,6 @@ export function createGameRenderer(canvas, system) {
       ctx.stroke();
     }
 
-    // Helios-Vesper star
     const starGlow = ctx.createRadialGradient(
       system.star.x,
       system.star.y,
@@ -758,7 +737,6 @@ export function createGameRenderer(canvas, system) {
     ctx.arc(system.star.x, system.star.y, system.star.radius * 2.5, 0, Math.PI * 2);
     ctx.fill();
 
-    // Orrery Survey Carrier Dock
     if (system.dock) {
       const dock = system.dock;
       ctx.save();
@@ -770,7 +748,6 @@ export function createGameRenderer(canvas, system) {
       ctx.lineWidth = 1.4;
       ctx.stroke();
       ctx.setLineDash([]);
-
       ctx.rotate(clock * 0.25);
       ctx.strokeStyle = PALETTE.brass;
       ctx.lineWidth = 2.4;
@@ -784,18 +761,15 @@ export function createGameRenderer(canvas, system) {
       ctx.fillStyle = PALETTE.brassBright;
       ctx.font = '700 11px "SF Mono", ui-monospace, monospace';
       ctx.textAlign = 'center';
-      ctx.fillText(dock.resupplyUsed ? 'ORRERY DOCK (DEPLETED)' : 'ORRERY DOCK · +35 FUEL', dock.x, dock.y - 42);
+      ctx.fillText(dock.resupplyUsed ? 'ORRERY DOCK (DEPLETED)' : 'ORRERY DOCK · +35F/+35H', dock.x, dock.y - 42);
     }
 
-    // Hazard field: Asteroid belt + Solar Scoop arc
     if (hazardField) {
       renderHazardField(ctx, hazardField, ship, system, clock);
     }
 
-    // Planets & orbit capture zones
     for (const planet of system.planets) {
       if (!planet.signalVisible) continue;
-
       const isOrbiting = ship.orbitingPlanetId === planet.id;
       const isTarget = ship.targetPlanetId === planet.id;
 
@@ -849,7 +823,6 @@ export function createGameRenderer(canvas, system) {
       ctx.fillText(statusText, planet.x, planet.y + planet.radius + 35);
     }
 
-    // Active orbital sonar scan waves
     for (const wave of scanState.waves) {
       const alpha = 1 - wave.age / wave.duration;
       ctx.save();
@@ -964,14 +937,22 @@ export function createGameRenderer(canvas, system) {
     }
 
     ctx.restore();
-
-    drawSectorMiniRadar(ctx, height, ship, system, scanState);
+    drawSectorMiniRadar(ctx, height, ship, system, scanState, hazardField);
   }
 
   function renderSurfaceScene(width, height, state) {
     const { expedition, system, ship, clock } = state;
     const planet = getPlanetById(system, expedition.planetId);
     if (!planet) return;
+
+    if (!expedition.terrainCanvas && expedition.terrain.heightmap) {
+      expedition.terrainCanvas = bakeBiomeTerrainCanvas(
+        planet,
+        expedition.terrain.width,
+        expedition.terrain.height,
+        expedition.terrain.heightmap
+      );
+    }
 
     drawBackdrop(width, height, 0, 0, clock);
 
@@ -992,67 +973,18 @@ export function createGameRenderer(canvas, system) {
     ctx.roundRect(0, 0, expedition.terrain.width, expedition.terrain.height, 14);
     ctx.clip();
 
-    const surfGrad = ctx.createLinearGradient(0, 0, expedition.terrain.width, expedition.terrain.height);
-    surfGrad.addColorStop(0, planet.colors[0]);
-    surfGrad.addColorStop(0.65, planet.colors[1]);
-    surfGrad.addColorStop(1, planet.colors[0]);
-    ctx.fillStyle = surfGrad;
-    ctx.fillRect(0, 0, expedition.terrain.width, expedition.terrain.height);
-
-    // Subtle cartographic grid lines
-    ctx.strokeStyle = 'rgba(244, 236, 220, 0.06)';
-    ctx.lineWidth = 1;
-    for (let gx = 160; gx < expedition.terrain.width; gx += 160) {
-      ctx.beginPath();
-      ctx.moveTo(gx, 0);
-      ctx.lineTo(gx, expedition.terrain.height);
-      ctx.stroke();
-    }
-    for (let gy = 155; gy < expedition.terrain.height; gy += 155) {
-      ctx.beginPath();
-      ctx.moveTo(0, gy);
-      ctx.lineTo(expedition.terrain.width, gy);
-      ctx.stroke();
+    if (expedition.terrainCanvas) {
+      ctx.drawImage(expedition.terrainCanvas, 0, 0);
+    } else {
+      ctx.fillStyle = planet.colors[1];
+      ctx.fillRect(0, 0, expedition.terrain.width, expedition.terrain.height);
     }
 
-    // Multi-ring topographic elevation contours
-    for (const c of expedition.terrain.contours ?? []) {
-      ctx.save();
-      ctx.translate(c.x, c.y);
-      ctx.rotate(c.rot);
-      for (let lv = 0; lv < c.levels; lv++) {
-        const fac = 1 - lv * 0.3;
-        ctx.fillStyle = c.shade > 0.5 ? `${planet.colors[2]}1c` : 'rgba(4, 8, 18, 0.22)';
-        ctx.beginPath();
-        ctx.ellipse(0, 0, c.rx * fac, c.ry * fac, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = `${planet.colors[3]}33`;
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
-
-    // Shadow-cast craters
-    for (const cr of expedition.terrain.craters ?? []) {
-      ctx.fillStyle = 'rgba(4, 8, 18, 0.34)';
-      ctx.beginPath();
-      ctx.arc(cr.x, cr.y, cr.r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = `${planet.colors[3]}28`;
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.arc(cr.x, cr.y, cr.r, -0.4, Math.PI * 0.9);
-      ctx.stroke();
-    }
-
-    // Biome signature features
-    ctx.save();
     if (planet.biome === 'glacier') {
       const aurora = ctx.createLinearGradient(0, 50, expedition.terrain.width, 220);
       aurora.addColorStop(0, 'rgba(79, 209, 197, 0)');
-      aurora.addColorStop(0.45, 'rgba(79, 209, 197, 0.17)');
-      aurora.addColorStop(0.75, 'rgba(167, 139, 250, 0.13)');
+      aurora.addColorStop(0.45, 'rgba(79, 209, 197, 0.18)');
+      aurora.addColorStop(0.75, 'rgba(167, 139, 250, 0.14)');
       aurora.addColorStop(1, 'rgba(79, 209, 197, 0)');
       ctx.fillStyle = aurora;
       ctx.beginPath();
@@ -1062,42 +994,8 @@ export function createGameRenderer(canvas, system) {
       ctx.bezierCurveTo(620, 265, 280, 120, 0, 185);
       ctx.closePath();
       ctx.fill();
-
-      ctx.strokeStyle = 'rgba(220, 242, 255, 0.32)';
-      ctx.lineWidth = 1.8;
-      for (const [x1, y1, x2, y2, x3, y3] of [
-        [90, 480, 230, 420, 370, 455],
-        [590, 140, 710, 210, 845, 175],
-        [660, 495, 780, 430, 910, 465],
-      ]) {
-        ctx.beginPath();
-        ctx.moveTo(x1, y1);
-        ctx.lineTo(x2, y2);
-        ctx.lineTo(x3, y3);
-        ctx.stroke();
-      }
-    } else if (planet.biome === 'basalt') {
-      ctx.strokeStyle = 'rgba(255, 130, 64, 0.42)';
-      ctx.lineWidth = 2.6;
-      ctx.beginPath();
-      ctx.moveTo(60, 520);
-      ctx.lineTo(290, 380);
-      ctx.lineTo(440, 415);
-      ctx.moveTo(620, 120);
-      ctx.lineTo(760, 250);
-      ctx.lineTo(890, 210);
-      ctx.stroke();
-    }
-    ctx.restore();
-
-    ctx.fillStyle = `${planet.colors[3]}44`;
-    for (const pb of expedition.terrain.pebbles) {
-      ctx.beginPath();
-      ctx.arc(pb.x, pb.y, pb.r, 0, Math.PI * 2);
-      ctx.fill();
     }
 
-    // Hazards & animated rising mist/sparks
     for (const hz of expedition.terrain.hazards) {
       const pulse = 0.74 + 0.26 * Math.sin(clock * 3.4 + hz.phase);
       const hGrad = ctx.createRadialGradient(hz.x, hz.y, 4, hz.x, hz.y, hz.radius);
@@ -1118,17 +1016,16 @@ export function createGameRenderer(canvas, system) {
 
       ctx.beginPath();
       ctx.arc(hz.x, hz.y, hz.radius * 0.76, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(242, 95, 92, 0.45)';
+      ctx.strokeStyle = 'rgba(242, 95, 92, 0.5)';
       ctx.setLineDash([4, 4]);
       ctx.lineWidth = 1.2;
       ctx.stroke();
       ctx.setLineDash([]);
     }
 
-    // Continuous dual rover tread tracks
     const tracks = expedition.rover.tracks;
     if (tracks.length > 1) {
-      ctx.strokeStyle = 'rgba(8, 13, 24, 0.52)';
+      ctx.strokeStyle = 'rgba(8, 13, 24, 0.55)';
       ctx.lineWidth = 3.2;
       ctx.lineCap = 'round';
       ctx.beginPath();
@@ -1139,12 +1036,15 @@ export function createGameRenderer(canvas, system) {
       ctx.stroke();
     }
 
-    // Lander Pad
     ctx.save();
     ctx.translate(expedition.padX, expedition.padY);
+    ctx.fillStyle = 'rgba(4, 8, 18, 0.48)';
+    ctx.beginPath();
+    ctx.arc(5, 7, 34, 0, Math.PI * 2);
+    ctx.fill();
     ctx.beginPath();
     ctx.arc(0, 0, 34, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(11, 18, 34, 0.74)';
+    ctx.fillStyle = 'rgba(11, 18, 34, 0.78)';
     ctx.fill();
     ctx.strokeStyle = PALETTE.brass;
     ctx.lineWidth = 2;
@@ -1156,7 +1056,6 @@ export function createGameRenderer(canvas, system) {
     ctx.fillText('LANDER PAD', 0, -40);
     ctx.restore();
 
-    // Surface anomaly landmarks & active extraction beam
     for (const site of planet.sites) {
       if (!site.revealed) continue;
       const sx = site.nx * expedition.terrain.width;
@@ -1175,7 +1074,6 @@ export function createGameRenderer(canvas, system) {
       }
     }
 
-    // Rover ground-penetrating ping waves & nearest site chevron
     for (const ping of expedition.pings ?? []) {
       const alpha = 1 - ping.age / ping.duration;
       ctx.beginPath();
@@ -1185,7 +1083,6 @@ export function createGameRenderer(canvas, system) {
       ctx.stroke();
     }
 
-    // Extraction celebratory bursts & floating score tags
     for (const b of expedition.bursts ?? []) {
       const a = Math.max(0, b.life / b.maxLife);
       ctx.globalAlpha = a;
@@ -1225,7 +1122,6 @@ export function createGameRenderer(canvas, system) {
 
     ctx.restore();
 
-    // Brass surface frame border + coordinate indices A–F / 1–4
     ctx.save();
     ctx.strokeStyle = 'rgba(240, 185, 91, 0.68)';
     ctx.lineWidth = 2;
@@ -1282,7 +1178,8 @@ export function createGameRenderer(canvas, system) {
           state.system,
           planetSprites,
           state.hoveredPlanetId,
-          state.clock
+          state.clock,
+          state.hazardField
         );
       } else if (state.mode === 'surface' && state.expedition) {
         renderSurfaceScene(width, height, state);

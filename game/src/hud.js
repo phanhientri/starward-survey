@@ -13,6 +13,8 @@ export function createHudController(callbacks) {
     modePill: document.getElementById('mode-pill'),
     fuelValue: document.getElementById('fuel-value'),
     fuelFill: document.getElementById('fuel-fill'),
+    hullValue: document.getElementById('hull-value'),
+    hullFill: document.getElementById('hull-fill'),
     samplesValue: document.getElementById('samples-value'),
     catalogValue: document.getElementById('catalog-value'),
     scoreValue: document.getElementById('score-value'),
@@ -122,11 +124,23 @@ export function createHudController(callbacks) {
       el.fuelFill.style.width = `${pct.toFixed(1)}%`;
       el.fuelFill.classList.toggle('low', pct < 26);
 
+      const hullInt = Math.ceil(ship.hull ?? 100);
+      const hullPct = Math.max(0, Math.min(100, (hullInt / (ship.maxHull ?? 100)) * 100));
+      if (el.hullValue && el.hullFill) {
+        el.hullValue.textContent = `${hullInt}`;
+        el.hullFill.style.width = `${hullPct.toFixed(1)}%`;
+        el.hullFill.classList.toggle('low', hullPct < 35);
+      }
+
+      const worldDiscCount = system.planets.reduce(
+        (sum, pl) => sum + pl.sites.filter((st) => st.collected).length,
+        0
+      );
       el.samplesValue.textContent = String(log.samples);
-      el.catalogValue.textContent = `${log.entries.length} / ${log.totalTarget}`;
+      el.catalogValue.textContent = `${worldDiscCount} / ${log.totalTarget}`;
       el.scoreValue.textContent = String(log.score);
       el.cyclesValue.textContent = String(Math.floor(ship.cycles));
-      el.logCountBadge.textContent = `${log.entries.length} / ${log.totalTarget}`;
+      el.logCountBadge.textContent = `${log.entries.length} LOGS`;
 
       const upLabels = getUpgradeLabels(log);
       const upKey = upLabels.join('|');

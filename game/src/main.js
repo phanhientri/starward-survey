@@ -2,6 +2,7 @@ import { GAME_CONFIG } from './config.js';
 import { createShipState, updateOrbitalFlight } from './flight.js';
 import { createSoundEngine } from './audio.js';
 import {
+  collectNearbySalvage,
   createHazardField,
   resolveAsteroidCollisions,
   updateAsteroidBelt,
@@ -9,7 +10,7 @@ import {
 } from './hazards.js';
 import { createHudController } from './hud.js';
 import { createInputController } from './input.js';
-import { createSurveyLog, evaluateExpeditionStatus, recordDiscovery } from './log.js';
+import { createSurveyLog, evaluateExpeditionStatus, recordDiscovery, recordSalvage } from './log.js';
 import { createGameRenderer } from './render.js';
 import { createScanState, getRevealedSiteCount, triggerOrbitalScan, updateOrbitalScans } from './scan.js';
 import { hitTestStarMap } from './starmap.js';
@@ -136,11 +137,12 @@ export class StarwardSurveyApp {
         if (!dock.resupplyUsed) {
           dock.resupplyUsed = true;
           this.state.ship.fuel = Math.min(this.state.ship.maxFuel, this.state.ship.fuel + dock.resupplyAmount);
+          this.state.ship.hull = Math.min(this.state.ship.maxHull, this.state.ship.hull + dock.resupplyAmount);
           this.state.log.banner = {
             planetName: 'ORRERY DOCK',
-            title: 'Emergency Fuel Transfer',
-            desc: 'Survey carrier pumped reserve hydrazine into S.V. Astrolabe tanks.',
-            rewardBadge: `+${dock.resupplyAmount} FUEL`,
+            title: 'Emergency Fuel & Hull Repair',
+            desc: 'Survey carrier pumped reserve hydrazine and patched hull plating.',
+            rewardBadge: `+${dock.resupplyAmount} FUEL · +${dock.resupplyAmount} HULL`,
             points: 0,
             timer: 3.5,
           };
@@ -251,6 +253,10 @@ export class StarwardSurveyApp {
         updateOrbitalFlight(this.state.ship, moveInput, this.state.system, clampedDt);
         const collided = resolveAsteroidCollisions(this.state.ship, this.state.hazardField);
         if (collided) this.sound.playImpact();
+        collectNearbySalvage(this.state.ship, this.state.hazardField, (buoy) => {
+          recordSalvage(this.state.log, this.state.ship, buoy);
+          this.sound.playDiscovery();
+        });
         updateSolarCoronaScoop(this.state.ship, this.state.system, clampedDt);
 
         if (this.state.ship.thrusting) {

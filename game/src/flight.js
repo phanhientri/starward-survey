@@ -11,6 +11,8 @@ export function createShipState() {
     braking: false,
     fuel: GAME_CONFIG.startingFuel,
     maxFuel: GAME_CONFIG.startingMaxFuel,
+    hull: GAME_CONFIG.startingHull,
+    maxHull: GAME_CONFIG.startingMaxHull,
     fuelEfficiencyMultiplier: 1.0,
     scanRangeMultiplier: 1.0,
     roverSpeedMultiplier: 1.0,

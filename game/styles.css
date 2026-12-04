@@ -100,7 +100,7 @@ body {
 .stat-group {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 14px;
 }
 
 .stat-block {
@@ -110,7 +110,15 @@ body {
 }
 
 .fuel-block {
-  width: 175px;
+  width: 146px;
+}
+
+.hull-block {
+  width: 96px;
+}
+
+.meter-fill.hull-fill {
+  background: linear-gradient(90deg, #67b7f5, #4fd1c5);
 }
 
 .stat-header {

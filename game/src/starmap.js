@@ -46,13 +46,13 @@ function getMapLayout(width, height) {
   return { cx, cy, scale };
 }
 
-function drawTargetDossierCard(ctx, width, height, targetRoute, sprites) {
+function drawTargetDossierCard(ctx, width, height, targetRoute, ship, sprites) {
   if (!targetRoute || !targetRoute.planet.signalVisible) return;
   const { planet, estFuel, doneSites, totalSites, statusColor } = targetRoute;
   const cardX = 22;
-  const cardY = height - 188;
-  const cardW = 248;
-  const cardH = 114;
+  const cardY = height - 196;
+  const cardW = 258;
+  const cardH = 122;
 
   ctx.save();
   ctx.fillStyle = 'rgba(10, 17, 33, 0.92)';
@@ -65,25 +65,35 @@ function drawTargetDossierCard(ctx, width, height, targetRoute, sprites) {
 
   const sprite = sprites.get(planet.id);
   if (sprite) {
-    ctx.drawImage(sprite, cardX + 8, cardY + 18, 52, 52);
+    ctx.drawImage(sprite, cardX + 8, cardY + 16, 50, 50);
   }
 
   ctx.textAlign = 'left';
   ctx.fillStyle = PALETTE.teal;
   ctx.font = '700 9px "SF Mono", ui-monospace, monospace';
-  ctx.fillText('TARGET DOSSIER', cardX + 66, cardY + 19);
+  ctx.fillText('TARGET DOSSIER', cardX + 64, cardY + 18);
 
   ctx.fillStyle = PALETTE.ivory;
   ctx.font = '700 15px "SF Pro Display", system-ui, sans-serif';
-  ctx.fillText(planet.name, cardX + 66, cardY + 37);
+  ctx.fillText(planet.name, cardX + 64, cardY + 35);
 
+  const arrivalFuel = Math.max(0, Math.round(ship.fuel - estFuel));
   ctx.fillStyle = statusColor;
-  ctx.font = '700 11px "SF Mono", ui-monospace, monospace';
-  ctx.fillText(`${planet.au.toFixed(1)} AU · EST -${estFuel} FUEL`, cardX + 66, cardY + 54);
+  ctx.font = '700 10px "SF Mono", ui-monospace, monospace';
+  ctx.fillText(`${planet.au.toFixed(1)} AU · ${Math.round(ship.fuel)}F -> ${arrivalFuel}F`, cardX + 64, cardY + 51);
+
+  // Visual Fuel Projection Bar
+  const barX = cardX + 64;
+  const barY = cardY + 59;
+  const barW = 176;
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+  ctx.fillRect(barX, barY, barW, 5);
+  ctx.fillStyle = statusColor;
+  ctx.fillRect(barX, barY, barW * Math.min(1, arrivalFuel / ship.maxFuel), 5);
 
   ctx.fillStyle = PALETTE.amber;
   ctx.font = '600 10px "SF Mono", ui-monospace, monospace';
-  ctx.fillText(`Hazard: ${planet.hazardLabel}`, cardX + 14, cardY + 80);
+  ctx.fillText(`Hazard: ${planet.hazardLabel}`, cardX + 14, cardY + 84);
 
   const nextSite = planet.sites.find((s) => !s.collected);
   const teaser = nextSite?.reward
@@ -91,12 +101,12 @@ function drawTargetDossierCard(ctx, width, height, targetRoute, sprites) {
     : `${doneSites}/${totalSites} anomalies catalogued`;
   ctx.fillStyle = PALETTE.brassBright;
   ctx.font = '600 10px "SF Mono", ui-monospace, monospace';
-  ctx.fillText(teaser, cardX + 14, cardY + 97);
+  ctx.fillText(teaser, cardX + 14, cardY + 102);
 
   ctx.restore();
 }
 
-export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, hoveredPlanetId, clock) {
+export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, hoveredPlanetId, clock, hazardField) {
   const { cx, cy, scale } = getMapLayout(width, height);
 
   ctx.save();
@@ -354,11 +364,27 @@ export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, h
   ctx.stroke();
   ctx.restore();
 
+  // Salvage buoys in Asteroid Belt
+  for (const buoy of hazardField?.salvages ?? []) {
+    if (buoy.collected) continue;
+    const bx = cx + buoy.x * scale;
+    const by = cy + buoy.y * scale;
+    ctx.save();
+    ctx.translate(bx, by);
+    ctx.rotate(Math.PI * 0.25);
+    ctx.fillStyle = PALETTE.teal;
+    ctx.fillRect(-3, -3, 6, 6);
+    ctx.restore();
+  }
+
   // Target World Dossier Card
   const activeRoute = routes.find((r) => r.planet.id === (hoveredPlanetId || ship.targetPlanetId));
-  drawTargetDossierCard(ctx, width, height, activeRoute, sprites);
+  drawTargetDossierCard(ctx, width, height, activeRoute, ship, sprites);
 
-  // Map header caption
+  // Map header caption + Sector Survey Progress badge
+  const doneWorlds = system.planets.filter((p) => p.sites.every((s) => s.collected)).length;
+  const doneSitesTotal = system.planets.reduce((acc, p) => acc + p.sites.filter((s) => s.collected).length, 0);
+  const pct = Math.round((doneSitesTotal / 18) * 100);
   ctx.fillStyle = PALETTE.brassBright;
   ctx.font = '700 14px "SF Mono", ui-monospace, monospace';
   ctx.textAlign = 'left';
@@ -366,6 +392,9 @@ export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, h
   ctx.fillStyle = PALETTE.muted;
   ctx.font = '500 12px "SF Mono", ui-monospace, monospace';
   ctx.fillText('Teal = Safe Fuel · Brass = Tight Reserve · Coral = Out of Range', 24, 128);
+  ctx.fillStyle = PALETTE.teal;
+  ctx.font = '700 11px "SF Mono", ui-monospace, monospace';
+  ctx.fillText(`SECTOR SURVEY ${pct}% · ${doneWorlds}/6 WORLDS COMPLETE · DIAMOND = BELT SALVAGE`, 24, 146);
 
   ctx.restore();
 }

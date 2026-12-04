@@ -21,9 +21,11 @@ export function applyUpgradeEffect(ship, system, log, reward) {
 
   if (reward.type === 'fuel') {
     ship.fuel = Math.min(ship.maxFuel, ship.fuel + reward.amount);
+    ship.hull = Math.min(ship.maxHull, ship.hull + 12);
   } else if (reward.type === 'fuelAndMax') {
     ship.maxFuel += reward.maxBonus;
     ship.fuel = Math.min(ship.maxFuel, ship.fuel + reward.fuel);
+    ship.hull = Math.min(ship.maxHull, ship.hull + 18);
     if (!log.upgrades.includes('maxFuel')) {
       log.upgrades.push('maxFuel');
     }
@@ -96,8 +98,46 @@ export function recordDiscovery(log, ship, system, planet, site) {
   return entry;
 }
 
+export function recordSalvage(log, ship, buoy) {
+  ship.fuel = Math.min(ship.maxFuel, ship.fuel + GAME_CONFIG.salvageFuelReward);
+  ship.hull = Math.min(ship.maxHull, ship.hull + GAME_CONFIG.salvageHullReward);
+  log.samples += 1;
+  log.score += GAME_CONFIG.salvagePoints;
+
+  const entry = {
+    id: buoy.id,
+    planetId: 'deep-space',
+    planetName: 'DEEP SPACE',
+    title: buoy.title,
+    kind: 'Belt Salvage',
+    note: buoy.note,
+    points: GAME_CONFIG.salvagePoints,
+    samples: 1,
+    rewardBadge: `+${GAME_CONFIG.salvageFuelReward}F · +${GAME_CONFIG.salvageHullReward} HULL`,
+    cycle: Math.round(ship.cycles),
+  };
+
+  log.entries.unshift(entry);
+  log.banner = {
+    planetName: 'ASTEROID BELT SALVAGE',
+    title: buoy.title,
+    desc: buoy.note,
+    rewardBadge: entry.rewardBadge,
+    points: GAME_CONFIG.salvagePoints,
+    timer: 3.8,
+  };
+  return entry;
+}
+
 export function evaluateExpeditionStatus(log, ship, mode) {
   if (log.ended) return log;
+
+  if (ship.hull <= 0.01) {
+    log.ended = true;
+    log.victory = false;
+    log.endReason = 'Hull integrity breached. S.V. Astrolabe emergency beacon transmitted log.';
+    return log;
+  }
 
   const strandedInSpace = mode === 'flight' && ship.fuel <= 0.01 && Math.hypot(ship.vx, ship.vy) < 9;
   const strandedOnSurface = mode === 'surface' && ship.fuel <= 0.01;
