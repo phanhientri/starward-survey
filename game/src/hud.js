@@ -4,7 +4,7 @@ import { computeCommendations, countWorldDiscoveries, getUpgradeLabels } from '.
 import { getRevealedSiteCount } from './scan.js';
 import { getPlanetById } from './system.js';
 
-const $ = (id) => document.getElementById(id);
+const C = GAME_CONFIG, $ = (id) => document.getElementById(id);
 
 export function createHudController(callbacks) {
   const el = { launchHint: document.querySelector('.launch-hint') };
@@ -13,7 +13,7 @@ export function createHudController(callbacks) {
   }
 
   for (const [k, cb] of [['btnLaunch', 'onLaunch'], ['btnRestart', 'onRestart'], ['btnScan', 'onScan'], ['btnLand', 'onPrimaryAction'], ['btnMap', 'onToggleMap'], ['btnAudio', 'onToggleAudio']]) {
-    el[k].addEventListener('click', () => callbacks[cb]?.());
+    el[k].addEventListener('click', () => { el[k].blur(); callbacks[cb]?.(); });
   }
   el.logEntries.addEventListener('click', (e) => {
     const card = e.target.closest('.log-card[data-planet-id]');
@@ -78,7 +78,7 @@ export function createHudController(callbacks) {
       const orbiting = ship.orbitingPlanetId ? getPlanetById(system, ship.orbitingPlanetId) : null, speed = Math.round(Math.hypot(ship.vx, ship.vy));
       el.btnScan.disabled = mode === 'starmap';
       setTxt(el.btnScan, mode === 'surface' ? 'PING [Space]' : 'SCAN [Space]');
-      el.btnScan.classList.toggle('active', mode === 'flight' && Boolean(orbiting && getRevealedSiteCount(orbiting) === 0 && ship.fuel >= GAME_CONFIG.scanFuelCost));
+      el.btnScan.classList.toggle('active', mode === 'flight' && Boolean(orbiting && getRevealedSiteCount(orbiting) === 0 && ship.fuel >= C.scanFuelCost));
       el.btnMap.classList.toggle('active', mode === 'starmap');
       el.btnMap.setAttribute('aria-pressed', String(mode === 'starmap'));
       el.btnAudio.setAttribute('aria-pressed', String(muted));
@@ -104,7 +104,7 @@ export function createHudController(callbacks) {
         setTxt(el.targetMeta, sw ? `Hazard: ${sw.hazardLabel} · Sites Logged: ${done}/${sw.sites.length}` : '');
         setTxt(el.controlsHint, 'WASD / Click Drive · Space Ground Ping · E Lift Off · M Star Map');
       } else {
-        const target = getPlanetById(system, ship.targetPlanetId) ?? system.planets[0], hasFuel = ship.fuel >= GAME_CONFIG.landingFuelCost;
+        const target = getPlanetById(system, ship.targetPlanetId) ?? system.planets[0], hasFuel = ship.fuel >= C.landingFuelCost;
         const canLand = Boolean(orbiting && getRevealedSiteCount(orbiting) > 0 && hasFuel);
         const canDockRefuel = Boolean(!orbiting && ship.dockedAtOrrery && system.dock && !system.dock.resupplyUsed);
         const canDockConclude = Boolean(!orbiting && ship.dockedAtOrrery && system.dock?.resupplyUsed && worldDiscCount >= 6);
@@ -112,14 +112,14 @@ export function createHudController(callbacks) {
         if (orbiting) {
           const rev = getRevealedSiteCount(orbiting), done = doneCount(orbiting);
           el.btnLand.disabled = !canLand;
-          setTxt(el.btnLand, canLand ? `LAND ${orbiting.name.toUpperCase()} [E]` : rev === 0 ? 'SCAN FIRST [Space]' : `LOW FUEL (<${GAME_CONFIG.landingFuelCost})`);
+          setTxt(el.btnLand, canLand ? `LAND ${orbiting.name.toUpperCase()} [E]` : rev === 0 ? 'SCAN FIRST [Space]' : `LOW FUEL (<${C.landingFuelCost})`);
           setTxt(el.targetName, `${orbiting.name} (In Orbit)`);
           setTxt(el.targetMeta, `${orbiting.au.toFixed(1)} AU · Scanned: ${rev}/3 · Logged: ${done}/3 · VEL ${speed} m/s`);
         } else if (ship.dockedAtOrrery) {
           el.btnLand.disabled = !(canDockRefuel || canDockConclude);
           setTxt(el.btnLand, canDockRefuel ? 'REFUEL +35 [E]' : canDockConclude ? 'CONCLUDE [E]' : 'ORRERY DOCK');
           setTxt(el.targetName, 'Orrery Survey Dock');
-          setTxt(el.targetMeta, canDockRefuel ? `One-time emergency resupply ready (+${system.dock.resupplyAmount} Fuel) · VEL ${speed} m/s` : `Supply bay spent · Lock a world on Map [M] · VEL ${speed} m/s`);
+          setTxt(el.targetMeta, canDockRefuel ? `One-time emergency resupply ready (+${system.dock.resupplyAmount} Fuel) · VEL ${speed} m/s` : canDockConclude ? `Catalog ready — press [E] to conclude early, or keep surveying · VEL ${speed} m/s` : `Supply bay spent · Lock a world on Map [M] · VEL ${speed} m/s`);
         } else {
           el.btnLand.disabled = true; setTxt(el.btnLand, 'LAND [E]');
           if (target) {
