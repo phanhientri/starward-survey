@@ -56,6 +56,9 @@ export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, h
   }
   ctx.strokeStyle = brassA(0.09); ctx.lineWidth = 1;
   for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; line(ctx, cx + Math.cos(a) * 32, cy + Math.sin(a) * 32, cx + Math.cos(a) * outerRingR, cy + Math.sin(a) * outerRingR); }
+  const sweep = clock * 0.16; ctx.strokeStyle = brassA(0.2); ctx.lineWidth = 1.2;
+  line(ctx, cx + Math.cos(sweep) * 32, cy + Math.sin(sweep) * 32, cx + Math.cos(sweep) * outerRingR, cy + Math.sin(sweep) * outerRingR);
+  fillCircle(ctx, cx + Math.cos(sweep) * outerRingR, cy + Math.sin(sweep) * outerRingR, 2.5, PALETTE.brassBright);
   ctx.save(); ctx.setLineDash([3, 7]); strokeCircle(ctx, cx, cy, GAME_CONFIG.asteroidBeltRadius * scale, 'rgba(148,178,219,0.16)', GAME_CONFIG.asteroidBeltWidth * scale); ctx.restore();
   for (const planet of system.planets) {
     ctx.setLineDash(planet.signalVisible ? [] : [5, 7]); strokeCircle(ctx, cx, cy, planet.orbitRadius * scale, planet.signalVisible ? brassA(0.24) : 'rgba(167,139,250,0.18)', 1.2);

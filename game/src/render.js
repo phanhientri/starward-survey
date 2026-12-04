@@ -168,6 +168,8 @@ function drawSectorMiniRadar(ctx, height, ship, system, scanState, hazardField) 
   ctx.save(); fillCircle(ctx, cx, cy, r, 'rgba(8,14,28,0.86)'); strokeCircle(ctx, cx, cy, r, brassA(0.52), 1.5);
   for (const frac of [0.35, 0.7]) strokeCircle(ctx, cx, cy, r * frac, brassA(0.16), 1);
   fillCircle(ctx, cx, cy, 4, '#f5b041');
+  if (system.dock && !system.dock.resupplyUsed) { ctx.strokeStyle = PALETTE.brass; ctx.lineWidth = 1; ctx.strokeRect(cx + system.dock.x * scale - 2, cy + system.dock.y * scale - 2, 4, 4); }
+  if (hazardField?.comet && !hazardField.comet.sampled) fillCircle(ctx, cx + hazardField.comet.x * scale, cy + hazardField.comet.y * scale, 2.2, '#a6fff4');
   for (const buoy of hazardField?.salvages ?? []) if (!buoy.collected) { ctx.fillStyle = PALETTE.teal; ctx.fillRect(cx + buoy.x * scale - 1.5, cy + buoy.y * scale - 1.5, 3, 3); }
   for (const p of system.planets) if (p.signalVisible) fillCircle(ctx, cx + p.x * scale, cy + p.y * scale, p.id === ship.targetPlanetId ? 3.5 : 2.3, p.id === ship.targetPlanetId ? PALETTE.brassBright : p.colors[2]);
   for (const wave of scanState.waves) strokeCircle(ctx, cx + wave.x * scale, cy + wave.y * scale, wave.radius * scale, tealA(0.75), 1.2);
