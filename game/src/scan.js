@@ -1,0 +1,95 @@
+import { GAME_CONFIG } from './config.js';
+
+export function createScanState() {
+  return {
+    waves: [],
+    pings: [],
+  };
+}
+
+export function triggerOrbitalScan(ship, system, scanState) {
+  if (ship.fuel < GAME_CONFIG.scanFuelCost) {
+    return { ok: false, reason: 'Insufficient fuel for sonar pulse', revealedNow: 0 };
+  }
+
+  ship.fuel = Math.max(0, ship.fuel - GAME_CONFIG.scanFuelCost);
+  ship.cycles += 1;
+
+  const maxRadius = GAME_CONFIG.baseScanRadius * ship.scanRangeMultiplier;
+  scanState.waves.push({
+    x: ship.x,
+    y: ship.y,
+    radius: 18,
+    maxRadius,
+    age: 0,
+    duration: GAME_CONFIG.scanDuration,
+    checkedPlanets: new Set(),
+  });
+
+  return { ok: true, maxRadius, revealedNow: 0 };
+}
+
+export function updateOrbitalScans(scanState, system, dt, onPlanetScanned) {
+  let newlyRevealedTotal = 0;
+
+  for (let i = scanState.waves.length - 1; i >= 0; i--) {
+    const wave = scanState.waves[i];
+    wave.age += dt;
+    const progress = Math.min(1, wave.age / wave.duration);
+    wave.radius = 18 + (wave.maxRadius - 18) * (1 - Math.pow(1 - progress, 2));
+
+    for (const planet of system.planets) {
+      if (wave.checkedPlanets.has(planet.id)) continue;
+      const dist = Math.hypot(planet.x - wave.x, planet.y - wave.y);
+      if (dist - planet.radius <= wave.radius) {
+        wave.checkedPlanets.add(planet.id);
+        planet.signalVisible = true;
+        planet.scanned = true;
+        let newlyRevealedHere = 0;
+
+        planet.sites.forEach((site, idx) => {
+          if (!site.revealed) {
+            site.revealed = true;
+            newlyRevealedHere++;
+            newlyRevealedTotal++;
+          }
+          const orbitAng = -0.8 + idx * 1.15;
+          scanState.pings.push({
+            x: planet.x + Math.cos(orbitAng) * (planet.radius + 14),
+            y: planet.y + Math.sin(orbitAng) * (planet.radius + 14),
+            planetId: planet.id,
+            delay: idx * 0.12,
+            age: 0,
+            duration: 1.35,
+          });
+        });
+
+        if (typeof onPlanetScanned === 'function') {
+          onPlanetScanned(planet, newlyRevealedHere);
+        }
+      }
+    }
+
+    if (wave.age >= wave.duration) {
+      scanState.waves.splice(i, 1);
+    }
+  }
+
+  for (let i = scanState.pings.length - 1; i >= 0; i--) {
+    const p = scanState.pings[i];
+    p.age += dt;
+    if (p.age >= p.duration + p.delay) {
+      scanState.pings.splice(i, 1);
+    }
+  }
+
+  return newlyRevealedTotal;
+}
+
+export function getRevealedSiteCount(planet) {
+  let count = 0;
+  for (const s of planet.sites) {
+    if (s.revealed) count++;
+  }
+  return count;
+}

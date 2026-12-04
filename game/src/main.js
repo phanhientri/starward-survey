@@ -1,0 +1,248 @@
+import { GAME_CONFIG } from './config.js';
+import { createShipState, updateOrbitalFlight } from './flight.js';
+import { createSoundEngine } from './audio.js';
+import { createHudController } from './hud.js';
+import { createInputController } from './input.js';
+import { createSurveyLog, evaluateExpeditionStatus, recordDiscovery } from './log.js';
+import { createGameRenderer } from './render.js';
+import { createScanState, getRevealedSiteCount, triggerOrbitalScan, updateOrbitalScans } from './scan.js';
+import { hitTestStarMap } from './starmap.js';
+import { createSurfaceExpedition, updateSurfaceRover } from './surface.js';
+import { createSystemState, getPlanetById } from './system.js';
+
+export class StarwardSurveyApp {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.width = 1280;
+    this.height = 800;
+    this.dpr = 1;
+    this.sound = createSoundEngine();
+    this.resetWorld('title');
+
+    this.renderer = createGameRenderer(this.canvas, this.state.system);
+    this.hud = createHudController({
+      onLaunch: () => this.launchExpedition(),
+      onRestart: () => this.launchExpedition(),
+      onScan: () => this.performScan(),
+      onPrimaryAction: () => this.performPrimaryAction(),
+      onToggleMap: () => this.toggleStarMap(),
+      onToggleAudio: () => {
+        this.state.muted = this.sound.toggleMute();
+        this.hud.sync(this.state);
+      },
+    });
+
+    this.input = createInputController(this.canvas, {
+      onScan: () => {
+        if (this.state.mode === 'flight') this.performScan();
+      },
+      onPrimaryAction: () => {
+        if (this.state.mode === 'title') this.launchExpedition();
+        else this.performPrimaryAction();
+      },
+      onToggleMap: () => this.toggleStarMap(),
+      onToggleAudio: () => {
+        this.state.muted = this.sound.toggleMute();
+      },
+      onRestart: () => {
+        if (this.state.log.ended) this.launchExpedition();
+      },
+      onCanvasClick: (x, y) => this.handleCanvasClick(x, y),
+      onCanvasHover: (x, y) => this.handleCanvasHover(x, y),
+    });
+
+    this.lastFrameTime = performance.now();
+    this.rafId = 0;
+    this.handleResize();
+    window.addEventListener('resize', () => this.handleResize());
+    this.hud.sync(this.state);
+  }
+
+  resetWorld(mode = 'flight') {
+    const system = createSystemState();
+    this.state = {
+      mode,
+      previousMode: 'flight',
+      system,
+      ship: createShipState(),
+      scanState: createScanState(),
+      log: createSurveyLog(system),
+      expedition: null,
+      surfacePlanetId: null,
+      hoveredPlanetId: null,
+      muted: this.sound.isMuted(),
+      clock: 0,
+    };
+  }
+
+  launchExpedition() {
+    this.sound.unlock();
+    this.resetWorld('flight');
+    this.renderer = createGameRenderer(this.canvas, this.state.system);
+    this.hud.reset();
+    this.hud.sync(this.state);
+  }
+
+  performScan() {
+    if (this.state.mode !== 'flight' || this.state.log.ended) return;
+    this.sound.unlock();
+    const res = triggerOrbitalScan(this.state.ship, this.state.system, this.state.scanState);
+    if (res.ok) {
+      this.sound.playScan();
+    }
+    this.hud.sync(this.state);
+  }
+
+  performPrimaryAction() {
+    if (this.state.log.ended) return;
+    this.sound.unlock();
+
+    if (this.state.mode === 'flight') {
+      const orbitId = this.state.ship.orbitingPlanetId;
+      if (!orbitId) return;
+      const planet = getPlanetById(this.state.system, orbitId);
+      if (!planet || getRevealedSiteCount(planet) === 0) return;
+      if (this.state.ship.fuel < GAME_CONFIG.landingFuelCost) return;
+
+      this.state.ship.fuel = Math.max(0, this.state.ship.fuel - GAME_CONFIG.landingFuelCost);
+      this.state.ship.vx = 0;
+      this.state.ship.vy = 0;
+      this.state.surfacePlanetId = planet.id;
+      this.state.expedition = createSurfaceExpedition(planet);
+      this.state.mode = 'surface';
+      this.sound.playLand();
+      this.hud.sync(this.state);
+    } else if (this.state.mode === 'surface') {
+      if (this.state.ship.fuel >= GAME_CONFIG.liftoffFuelCost) {
+        this.state.ship.fuel = Math.max(0, this.state.ship.fuel - GAME_CONFIG.liftoffFuelCost);
+      } else {
+        this.state.ship.fuel = 0;
+      }
+      this.state.expedition = null;
+      this.state.surfacePlanetId = null;
+      this.state.mode = 'flight';
+      this.sound.playLand();
+      this.hud.sync(this.state);
+    }
+  }
+
+  toggleStarMap() {
+    if (this.state.mode === 'title' || this.state.log.ended) return;
+    if (this.state.mode === 'starmap') {
+      this.state.mode = this.state.previousMode || 'flight';
+    } else {
+      this.state.previousMode = this.state.mode;
+      this.state.mode = 'starmap';
+    }
+    this.hud.sync(this.state);
+  }
+
+  handleCanvasHover(x, y) {
+    if (this.state.mode !== 'starmap') {
+      this.state.hoveredPlanetId = null;
+      return;
+    }
+    const hit = hitTestStarMap(x, y, this.width, this.height, this.state.system);
+    this.state.hoveredPlanetId = hit ? hit.id : null;
+  }
+
+  handleCanvasClick(x, y) {
+    if (this.state.mode === 'starmap') {
+      const hit = hitTestStarMap(x, y, this.width, this.height, this.state.system);
+      if (hit) {
+        this.state.ship.targetPlanetId = hit.id;
+        this.hud.sync(this.state);
+      }
+      return;
+    }
+
+    if (this.state.mode === 'surface' && this.state.expedition) {
+      const vp = this.renderer.getSurfaceViewport(this.width, this.height, this.state.expedition);
+      const sx = (x - vp.ox) / vp.scale;
+      const sy = (y - vp.oy) / vp.scale;
+      if (sx >= 0 && sx <= this.state.expedition.terrain.width && sy >= 0 && sy <= this.state.expedition.terrain.height) {
+        this.state.expedition.rover.waypoint = { x: sx, y: sy };
+      }
+      return;
+    }
+
+    if (this.state.mode === 'flight') {
+      const camX = this.state.ship.x + 115;
+      const camY = this.state.ship.y;
+      const wx = x - this.width * 0.5 + camX;
+      const wy = y - this.height * 0.5 + camY;
+      for (const planet of this.state.system.planets) {
+        if (!planet.signalVisible) continue;
+        if (Math.hypot(wx - planet.x, wy - planet.y) <= planet.radius + 45) {
+          this.state.ship.targetPlanetId = planet.id;
+          this.hud.sync(this.state);
+          break;
+        }
+      }
+    }
+  }
+
+  handleResize() {
+    const rect = this.canvas.parentElement.getBoundingClientRect();
+    this.width = Math.max(640, Math.floor(rect.width));
+    this.height = Math.max(480, Math.floor(rect.height));
+    this.dpr = Math.min(2, window.devicePixelRatio || 1);
+    this.canvas.width = Math.floor(this.width * this.dpr);
+    this.canvas.height = Math.floor(this.height * this.dpr);
+    this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+  }
+
+  step(dt) {
+    const clampedDt = Math.min(0.05, Math.max(0.001, dt));
+    this.state.clock += clampedDt;
+
+    if (this.state.log.banner && this.state.log.banner.timer > 0) {
+      this.state.log.banner.timer = Math.max(0, this.state.log.banner.timer - clampedDt);
+    }
+
+    if (!this.state.log.ended) {
+      const moveInput = this.input.getMovementState();
+
+      if (this.state.mode === 'flight') {
+        updateOrbitalFlight(this.state.ship, moveInput, this.state.system, clampedDt);
+        if (this.state.ship.thrusting) {
+          this.sound.playThrustPulse(performance.now());
+        }
+        updateOrbitalScans(this.state.scanState, this.state.system, clampedDt, (_planet, newly) => {
+          if (newly > 0) {
+            this.sound.playScanEcho(newly);
+          }
+        });
+      } else if (this.state.mode === 'surface' && this.state.expedition) {
+        const planet = getPlanetById(this.state.system, this.state.surfacePlanetId);
+        if (planet) {
+          updateSurfaceRover(this.state.expedition, planet, this.state.ship, moveInput, clampedDt, (site) => {
+            recordDiscovery(this.state.log, this.state.ship, this.state.system, planet, site);
+            this.sound.playDiscovery();
+          });
+        }
+      }
+
+      evaluateExpeditionStatus(this.state.log, this.state.ship, this.state.mode);
+    }
+
+    this.hud.sync(this.state);
+    this.renderer.render(this.width, this.height, this.state);
+  }
+
+  start() {
+    const tick = (now) => {
+      const dt = (now - this.lastFrameTime) / 1000;
+      this.lastFrameTime = now;
+      this.step(dt);
+      this.rafId = requestAnimationFrame(tick);
+    };
+    this.rafId = requestAnimationFrame(tick);
+  }
+}
+
+const canvas = document.getElementById('viewport');
+const app = new StarwardSurveyApp(canvas);
+app.start();
+window.__STARWARD__ = app;
