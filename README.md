@@ -8,11 +8,9 @@
 
 ## Gameplay & Controls
 
-- **Orbital Flight:** `W` / `Up` main thruster · `A` / `D` or `Left` / `Right` rotate · `S` / `Down` retro-brake · Click any planet to lock navigation telemetry.
-- **Orbital Scan:** `Space` fires an expanding verdigris sonar sweep that pings and reveals surface landing sites around nearby worlds.
-- **Planetary Landing & Rover:** `E` / `Enter` descends to a scanned world's surface. Drive the *Compass-4* rover with `WASD`, Arrow keys, or mouse click-steering across magma vents, spore mists, canyon dust, aurora ice cracks, and ion storms to extract glowing anomalies into the Ship's Survey Log.
-- **Astrolabe Star Map:** `M` or `Tab` toggles the full orbital route planner showing visited paths, AU distances, and color-coded fuel projections from your ship's live position.
-- **Audio & Debrief:** `V` toggles Web Audio synthesis; `R` restarts after expedition debrief.
+- **Orbital Flight:** `W` / `Up` main thruster · `A` / `D` or `Left` / `Right` rotate · `S` / `Down` retro-brake · `F` Nose-Align Assist toward locked world · Click any planet, press `1–6`, or click a Ship's Survey Log card to lock course. Skim a planet's rim at speed for a **Gravity Slingshot** boost, enter orbit for automatic **Capture Stabilization**, scoop plasma inside the **Solar Corona**, harvest **Comet Halcyon**, or recover **3 Belt Salvage Buoys** and resupply (`+35 Fuel / +35 Hull`) at **Orrery Dock**.
+- **Orbital Scan & Surface Rover:** `Space` fires an orbital sonar sweep (or triggers a ground-penetrating ping on surface). `E` / `Enter` lands on a scanned world and lifts off back to orbit (or click **Lander Pad** when parked beside it). Drive the *Compass-4* rover with `WASD`, Arrow keys, or click-to-steer across magma vents, spore mists, dust squalls, aurora crevasses, ion storms, and relic shear eddies.
+- **Astrolabe Star Map & Controls:** `M` / `Tab` toggles the Astrolabe route chart (press `Esc` or click the locked world again to close). `P` pauses, `V` toggles Web Audio synthesis, and `R` restarts after expedition debrief.
 
 ## Run it
 

@@ -18,6 +18,13 @@ import { hitTestStarMap } from './starmap.js';
 import { createSurfaceExpedition, triggerSurfacePing, updateSurfaceRover } from './surface.js';
 import { createSystemState, getPlanetById } from './system.js';
 
+function readBestScore() {
+  try { return Math.max(0, Number(localStorage.getItem('starward_best_score')) || 0); } catch { return 0; }
+}
+function saveBestScore(score) {
+  try { localStorage.setItem('starward_best_score', String(score)); } catch {}
+}
+
 export class StarwardSurveyApp {
   constructor(canvas) {
     this.canvas = canvas;
@@ -91,6 +98,8 @@ export class StarwardSurveyApp {
       hoveredPlanetId: null,
       muted: this.sound.isMuted(),
       paused: false,
+      bestScore: readBestScore(),
+      isNewRecord: false,
       clock: 0,
       camX: 370,
       camY: -120,
@@ -371,6 +380,11 @@ export class StarwardSurveyApp {
         this.sound.playWarning(performance.now());
       }
       evaluateExpeditionStatus(this.state.log, this.state.ship, this.state.mode);
+      if (this.state.log.ended && this.state.log.score > this.state.bestScore) {
+        this.state.bestScore = this.state.log.score;
+        this.state.isNewRecord = true;
+        saveBestScore(this.state.bestScore);
+      }
     }
 
     this.hud.sync(this.state);

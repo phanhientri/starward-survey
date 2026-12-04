@@ -19,23 +19,34 @@ const MIME_MAP: Record<string, string> = {
 };
 
 const server = createServer(async (req, res) => {
-  const urlPath = (req.url ?? '/').split('?')[0];
-  const relPath = normalize(urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, ''));
-  if (relPath.startsWith('..')) {
+  let decodedPath = '/';
+  try {
+    decodedPath = decodeURIComponent((req.url ?? '/').split('?')[0]);
+  } catch {
+    res.writeHead(400).end('Bad request');
+    return;
+  }
+  const relPath = normalize(decodedPath === '/' ? 'index.html' : decodedPath.replace(/^\/+/, ''));
+  let target = join(GAME_DIR, relPath);
+  if (target !== GAME_DIR && !target.startsWith(`${GAME_DIR}/`) && !target.startsWith(`${GAME_DIR}\\`)) {
     res.writeHead(403).end('Forbidden');
     return;
   }
-  let target = join(GAME_DIR, relPath);
   try {
     const info = await stat(target);
     if (info.isDirectory()) target = join(target, 'index.html');
     const body = await readFile(target);
     const mime = MIME_MAP[extname(target).toLowerCase()] ?? 'application/octet-stream';
-    res.writeHead(200, { 'Content-Type': mime });
+    res.writeHead(200, { 'Content-Type': mime, 'Cache-Control': 'no-cache' });
     res.end(body);
   } catch {
     res.writeHead(404).end('Not found');
   }
+});
+
+server.on('error', (err: NodeJS.ErrnoException) => {
+  console.error(`Server failed on port ${PORT}: ${err.message}`);
+  process.exitCode = 1;
 });
 
 server.listen(PORT, '127.0.0.1', () => {

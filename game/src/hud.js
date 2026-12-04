@@ -216,7 +216,7 @@ export function createHudController(callbacks) {
         el.summaryOverlay.classList.remove('hidden');
         if (!renderedSummary) {
           renderedSummary = true;
-          el.summaryKicker.textContent = log.victory ? 'FULL SYSTEM CATALOGUED' : 'EXPEDITION CONCLUDED';
+          el.summaryKicker.textContent = `${log.victory ? 'FULL SYSTEM CATALOGUED' : 'EXPEDITION CONCLUDED'}${state.isNewRecord ? ' · NEW BEST!' : ''}`;
           el.summaryHeading.textContent = rankTitle(worldDiscCount, log.victory);
           el.summarySub.textContent = log.endReason;
           el.summaryScore.textContent = String(log.score);

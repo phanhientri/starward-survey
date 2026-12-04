@@ -10,22 +10,11 @@ const MONO = '"SF Mono", ui-monospace, monospace';
 const SANS = '"SF Pro Display", system-ui, sans-serif';
 
 function createStarfield(count = 300) {
-  const stars = [];
+  const stars = [], tints = ['#f4ecdc', '#cfe6ff', '#ffd99e', '#b9f3ea', '#dcd0ff'];
   let s = 918273;
-  const rnd = () => {
-    s = (s * 1664525 + 1013904223) >>> 0;
-    return s / 4294967296;
-  };
-  const tints = ['#f4ecdc', '#cfe6ff', '#ffd99e', '#b9f3ea', '#dcd0ff'];
+  const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
   for (let i = 0; i < count; i++) {
-    stars.push({
-      x: rnd() * 2800 - 1400,
-      y: rnd() * 2800 - 1400,
-      depth: 0.1 + rnd() * 0.48,
-      size: 0.7 + rnd() * 2.0,
-      phase: rnd() * Math.PI * 2,
-      color: tints[i % tints.length],
-    });
+    stars.push({ x: rnd() * 2800 - 1400, y: rnd() * 2800 - 1400, depth: 0.1 + rnd() * 0.48, size: 0.7 + rnd() * 2.0, phase: rnd() * Math.PI * 2, color: tints[i % tints.length] });
   }
   return stars;
 }
@@ -34,65 +23,27 @@ const fillCircle = (g, x, y, r, style) => { g.fillStyle = style; g.beginPath(); 
 const strokeCircle = (g, x, y, r, style, lw = 1.2) => { g.strokeStyle = style; g.lineWidth = lw; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.stroke(); };
 
 function drawRingHalf(g, cx, cy, r, ringColors, backHalf) {
-  g.save();
-  g.translate(cx, cy);
-  g.rotate(-0.32);
-  const start = backHalf ? Math.PI : 0;
-  const end = backHalf ? Math.PI * 2 : Math.PI;
-  for (const [rxM, ryM, lw, col] of [
-    [1.62, 0.42, 7, ringColors[0] ?? 'rgba(240, 185, 91, 0.56)'],
-    [1.82, 0.48, 3.5, 'rgba(255, 224, 160, 0.36)'],
-    [1.98, 0.52, 4.5, ringColors[1] ?? 'rgba(224, 122, 71, 0.34)'],
-  ]) {
-    g.beginPath(); g.ellipse(0, 0, r * rxM, r * ryM, 0, start, end);
-    g.strokeStyle = col; g.lineWidth = lw; g.stroke();
+  g.save(); g.translate(cx, cy); g.rotate(-0.32);
+  const start = backHalf ? Math.PI : 0, end = backHalf ? Math.PI * 2 : Math.PI;
+  for (const [rxM, ryM, lw, col] of [[1.62, 0.42, 7, ringColors[0] ?? 'rgba(240, 185, 91, 0.56)'], [1.82, 0.48, 3.5, 'rgba(255, 224, 160, 0.36)'], [1.98, 0.52, 4.5, ringColors[1] ?? 'rgba(224, 122, 71, 0.34)']]) {
+    g.beginPath(); g.ellipse(0, 0, r * rxM, r * ryM, 0, start, end); g.strokeStyle = col; g.lineWidth = lw; g.stroke();
   }
   g.restore();
 }
 
 export function bakePlanetSprites(planets) {
-  const sprites = new Map();
-  const lx = -0.58;
-  const ly = -0.52;
-  const lz = 0.63;
-
+  const sprites = new Map(), lx = -0.58, ly = -0.52, lz = 0.63;
   for (let pi = 0; pi < planets.length; pi++) {
-    const p = planets[pi];
-    const pad = p.hasRings ? p.radius * 1.48 : p.radius * 0.68;
-    const size = Math.ceil((p.radius + pad) * 2);
-    const canvas = document.createElement('canvas');
-    canvas.width = size;
-    canvas.height = size;
-    const g = canvas.getContext('2d');
-    const cx = size * 0.5;
-    const cy = size * 0.5;
-    const r = p.radius;
-
-    // Outer atmospheric halo
+    const p = planets[pi], r = p.radius, pad = p.hasRings ? r * 1.48 : r * 0.68, size = Math.ceil((r + pad) * 2);
+    const canvas = document.createElement('canvas'); canvas.width = size; canvas.height = size;
+    const g = canvas.getContext('2d'), cx = size * 0.5, cy = size * 0.5;
     const halo = g.createRadialGradient(cx, cy, r * 0.72, cx, cy, r * 1.6);
-    halo.addColorStop(0, p.atmosphere);
-    halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    g.fillStyle = halo;
-    g.beginPath();
-    g.arc(cx, cy, r * 1.6, 0, Math.PI * 2);
-    g.fill();
-
-    if (p.hasRings) {
-      drawRingHalf(g, cx, cy, r, p.ringColors, true);
-    }
-
-    // 3D Spherical ImageData shader
-    const d = Math.ceil(r * 2 + 4);
-    const off = document.createElement('canvas');
-    off.width = d;
-    off.height = d;
-    const og = off.getContext('2d');
-    const img = og.createImageData(d, d);
-    const buf = img.data;
-    const c0 = hexRgb(p.colors[0]);
-    const c1 = hexRgb(p.colors[1]);
-    const c2 = hexRgb(p.colors[2]);
-    const c3 = hexRgb(p.colors[3]);
+    halo.addColorStop(0, p.atmosphere); halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    fillCircle(g, cx, cy, r * 1.6, halo);
+    if (p.hasRings) drawRingHalf(g, cx, cy, r, p.ringColors, true);
+    const d = Math.ceil(r * 2 + 4), off = document.createElement('canvas'); off.width = d; off.height = d;
+    const og = off.getContext('2d'), img = og.createImageData(d, d), buf = img.data;
+    const c0 = hexRgb(p.colors[0]), c1 = hexRgb(p.colors[1]), c2 = hexRgb(p.colors[2]), c3 = hexRgb(p.colors[3]);
     const seed = 700 + pi * 137, half = d * 0.5;
     let r0 = 0, g0 = 0, b0 = 0;
     const setMix = (a, b, k) => { const t = k < 0 ? 0 : k > 1 ? 1 : k; r0 = a[0] + (b[0] - a[0]) * t; g0 = a[1] + (b[1] - a[1]) * t; b0 = a[2] + (b[2] - a[2]) * t; };
@@ -444,6 +395,15 @@ export function createGameRenderer(canvas, system) {
       const stW = ctx.measureText(statusText).width + 14;
       ctx.fillStyle = 'rgba(7, 11, 22, 0.8)'; ctx.beginPath(); ctx.roundRect(planet.x - stW / 2, planet.y + planet.radius + 23, stW, 18, 5); ctx.fill();
       ctx.fillStyle = planet.scanned ? PALETTE.teal : PALETTE.muted; ctx.fillText(statusText, planet.x, planet.y + planet.radius + 35);
+      if (isOrbiting) {
+        const prompt = !planet.scanned ? 'PRESS [SPACE] TO SCAN' : done < planet.sites.length && ship.fuel >= GAME_CONFIG.landingFuelCost ? 'PRESS [E] TO LAND' : done === planet.sites.length ? 'WORLD COMPLETE' : null;
+        if (prompt) {
+          ctx.font = `700 10px ${MONO}`;
+          const pmW = ctx.measureText(prompt).width + 14;
+          ctx.fillStyle = 'rgba(10, 18, 34, 0.92)'; ctx.beginPath(); ctx.roundRect(planet.x - pmW / 2, planet.y + planet.radius + 45, pmW, 17, 4); ctx.fill();
+          ctx.fillStyle = !planet.scanned ? PALETTE.teal : PALETTE.brassBright; ctx.fillText(prompt, planet.x, planet.y + planet.radius + 56);
+        }
+      }
     }
 
     for (const wave of scanState.waves) {
@@ -615,7 +575,9 @@ export function createGameRenderer(canvas, system) {
     }
     ctx.restore();
 
-    ctx.save(); ctx.strokeStyle = 'rgba(240, 185, 91, 0.68)'; ctx.lineWidth = 2;
+    ctx.save(); ctx.strokeStyle = planet.atmosphere; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.roundRect(ox + 2, oy + 2, mapW - 4, mapH - 4, 12); ctx.stroke();
+    ctx.strokeStyle = 'rgba(240, 185, 91, 0.68)'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.roundRect(ox, oy, mapW, mapH, 14); ctx.stroke();
     ctx.fillStyle = 'rgba(240, 185, 91, 0.55)'; ctx.font = `700 9px ${MONO}`; ctx.textAlign = 'center';
     ['A', 'B', 'C', 'D', 'E', 'F'].forEach((col, i) => ctx.fillText(col, ox + ((i + 0.5) / 6) * mapW, oy + mapH - 7));
