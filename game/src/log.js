@@ -2,11 +2,7 @@ import { GAME_CONFIG, UPGRADE_DEFS } from './config.js';
 import { getTotalDiscoveryCount } from './system.js';
 
 export function countWorldDiscoveries(system) {
-  let count = 0;
-  for (const p of system.planets) {
-    for (const s of p.sites) if (s.collected) count++;
-  }
-  return count;
+  let count = 0; for (const p of system.planets) for (const s of p.sites) if (s.collected) count++; return count;
 }
 
 export function createSurveyLog(system) {
@@ -39,7 +35,8 @@ export function recordDiscovery(log, ship, system, planet, site) {
   log.samples += site.samples; log.score += site.points;
   applyUpgradeEffect(ship, system, log, site.reward);
 
-  if (planet.sites.every((s) => s.collected) && !log.completedWorldIds.has(planet.id)) {
+  const worldJustCompleted = planet.sites.every((s) => s.collected) && !log.completedWorldIds.has(planet.id);
+  if (worldJustCompleted) {
     log.completedWorldIds.add(planet.id); log.score += GAME_CONFIG.worldCompletionBonus;
   }
   if (countWorldDiscoveries(system) >= log.totalTarget) {
@@ -48,12 +45,13 @@ export function recordDiscovery(log, ship, system, planet, site) {
     log.endReason = 'Every anomaly across the six Helios-Vesper worlds has been logged!';
   }
 
+  const baseReward = site.reward ? site.reward.badge : `+${site.samples} SAMPLES`;
   const entry = {
     id: site.id, planetId: planet.id, planetName: planet.name, title: site.title, kind: site.kind,
-    note: site.note, points: site.points, samples: site.samples, rewardBadge: site.reward ? site.reward.badge : null, cycle: Math.round(ship.cycles),
+    note: site.note, points: site.points, samples: site.samples, rewardBadge: site.reward ? site.reward.badge : null, cycle: Math.round(ship.cycles), worldJustCompleted,
   };
   log.entries.unshift(entry);
-  log.banner = { planetName: planet.name, title: site.title, desc: site.note, rewardBadge: site.reward ? site.reward.badge : `+${site.samples} SAMPLES`, points: site.points, timer: 4.5 };
+  log.banner = { planetName: planet.name, title: site.title, desc: site.note, rewardBadge: worldJustCompleted ? `${baseReward} · WORLD +${GAME_CONFIG.worldCompletionBonus}` : baseReward, points: site.points, timer: 4.5 };
   return entry;
 }
 
@@ -80,23 +78,10 @@ export function recordCometSample(log, ship, comet) {
 
 export function evaluateExpeditionStatus(log, ship, mode) {
   if (log.ended) return log;
-
-  if (ship.hull <= 0.01) {
-    log.ended = true;
-    log.victory = false;
-    log.endReason = 'Hull integrity breached. S.V. Astrolabe emergency beacon transmitted log.';
-    return log;
+  if (ship.hull <= 0.01) { log.ended = true; log.victory = false; log.endReason = 'Hull integrity breached. S.V. Astrolabe emergency beacon transmitted log.'; return log; }
+  if ((mode === 'flight' && ship.fuel <= 0.01 && Math.hypot(ship.vx, ship.vy) < 9) || (mode === 'surface' && ship.fuel <= 0.01)) {
+    log.ended = true; log.victory = false; log.endReason = 'Reserve fuel exhausted. Emergency telemetry beamed back to Orrery Dock.';
   }
-
-  const strandedInSpace = mode === 'flight' && ship.fuel <= 0.01 && Math.hypot(ship.vx, ship.vy) < 9;
-  const strandedOnSurface = mode === 'surface' && ship.fuel <= 0.01;
-
-  if (strandedInSpace || strandedOnSurface) {
-    log.ended = true;
-    log.victory = false;
-    log.endReason = 'Reserve fuel exhausted. Emergency telemetry beamed back to Orrery Dock.';
-  }
-
   return log;
 }
 

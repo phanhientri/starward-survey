@@ -1,8 +1,8 @@
 import { GAME_CONFIG, PALETTE } from './config.js';
 import { estimateRouteFuel } from './flight.js';
 
-const MONO = '"SF Mono", ui-monospace, monospace';
-const SANS = '"SF Pro Display", system-ui, sans-serif';
+const MONO = '"SF Mono", ui-monospace, monospace', SANS = '"SF Pro Display", system-ui, sans-serif';
+const tealA = (a) => `rgba(79,209,197,${a})`, brassA = (a) => `rgba(240,185,91,${a})`;
 
 export function computeStarMapRoutes(ship, system) {
   return system.planets.map((planet) => {
@@ -28,7 +28,7 @@ function drawTargetDossierCard(ctx, width, height, targetRoute, ship, sprites) {
   const { planet, estFuel, doneSites, totalSites, statusColor } = targetRoute;
   const cardX = 22, cardY = height - 196, arrivalFuel = Math.max(0, Math.round(ship.fuel - estFuel));
   ctx.save();
-  ctx.fillStyle = 'rgba(10, 17, 33, 0.92)'; ctx.strokeStyle = 'rgba(240, 185, 91, 0.55)'; ctx.lineWidth = 1.3;
+  ctx.fillStyle = 'rgba(10,17,33,0.92)'; ctx.strokeStyle = brassA(0.55); ctx.lineWidth = 1.3;
   ctx.beginPath(); ctx.roundRect(cardX, cardY, 258, 122, 10); ctx.fill(); ctx.stroke();
   const sprite = sprites.get(planet.id);
   if (sprite) ctx.drawImage(sprite, cardX + 8, cardY + 16, 50, 50);
@@ -56,44 +56,32 @@ export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, h
   if (nebulaCanvas) { ctx.globalAlpha = 0.28; ctx.drawImage(nebulaCanvas, 0, 0, width, height); ctx.globalAlpha = 1; }
 
   const outerRingR = 2190 * scale;
-  ctx.beginPath(); ctx.arc(cx, cy, outerRingR, 0, Math.PI * 2);
-  ctx.strokeStyle = 'rgba(240, 185, 91, 0.28)'; ctx.lineWidth = 1.4; ctx.stroke();
-
+  ctx.beginPath(); ctx.arc(cx, cy, outerRingR, 0, Math.PI * 2); ctx.strokeStyle = brassA(0.28); ctx.lineWidth = 1.4; ctx.stroke();
   for (let deg = 0; deg < 360; deg += 15) {
-    const a = (deg * Math.PI) / 180, major = deg % 90 === 0;
-    const r0 = outerRingR - (major ? 10 : 5), r1 = outerRingR + (major ? 5 : 2);
+    const a = (deg * Math.PI) / 180, major = deg % 90 === 0, r0 = outerRingR - (major ? 10 : 5), r1 = outerRingR + (major ? 5 : 2);
     ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
-    ctx.strokeStyle = major ? 'rgba(240, 185, 91, 0.55)' : 'rgba(240, 185, 91, 0.22)'; ctx.lineWidth = major ? 1.5 : 1; ctx.stroke();
+    ctx.strokeStyle = brassA(major ? 0.55 : 0.22); ctx.lineWidth = major ? 1.5 : 1; ctx.stroke();
     if (major) {
-      ctx.fillStyle = 'rgba(240, 185, 91, 0.65)'; ctx.font = `700 10px ${MONO}`;
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = brassA(0.65); ctx.font = `700 10px ${MONO}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(`${deg}°`, cx + Math.cos(a) * (outerRingR + 18), cy + Math.sin(a) * (outerRingR + 18));
     }
   }
-
-  ctx.strokeStyle = 'rgba(240, 185, 91, 0.09)'; ctx.lineWidth = 1;
+  ctx.strokeStyle = brassA(0.09); ctx.lineWidth = 1;
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * Math.PI * 2;
-    ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * 32, cy + Math.sin(a) * 32);
-    ctx.lineTo(cx + Math.cos(a) * outerRingR, cy + Math.sin(a) * outerRingR); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * 32, cy + Math.sin(a) * 32); ctx.lineTo(cx + Math.cos(a) * outerRingR, cy + Math.sin(a) * outerRingR); ctx.stroke();
   }
-
-  ctx.save();
-  ctx.beginPath(); ctx.arc(cx, cy, GAME_CONFIG.asteroidBeltRadius * scale, 0, Math.PI * 2);
-  ctx.strokeStyle = 'rgba(148, 178, 219, 0.16)'; ctx.lineWidth = GAME_CONFIG.asteroidBeltWidth * scale;
-  ctx.setLineDash([3, 7]); ctx.stroke(); ctx.restore();
-
+  ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, GAME_CONFIG.asteroidBeltRadius * scale, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(148,178,219,0.16)'; ctx.lineWidth = GAME_CONFIG.asteroidBeltWidth * scale; ctx.setLineDash([3, 7]); ctx.stroke(); ctx.restore();
   for (const planet of system.planets) {
     ctx.beginPath(); ctx.arc(cx, cy, planet.orbitRadius * scale, 0, Math.PI * 2);
-    ctx.strokeStyle = planet.signalVisible ? 'rgba(240, 185, 91, 0.24)' : 'rgba(167, 139, 250, 0.18)';
-    ctx.setLineDash(planet.signalVisible ? [] : [5, 7]); ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.strokeStyle = planet.signalVisible ? brassA(0.24) : 'rgba(167,139,250,0.18)'; ctx.setLineDash(planet.signalVisible ? [] : [5, 7]); ctx.lineWidth = 1.2; ctx.stroke();
   }
   ctx.setLineDash([]);
-
   if (system.visitedRoute.length > 0 && system.dock) {
     ctx.beginPath(); ctx.moveTo(cx + system.dock.x * scale, cy + system.dock.y * scale);
     system.visitedRoute.forEach((pid) => { const pl = system.planets.find((p) => p.id === pid); if (pl) ctx.lineTo(cx + pl.x * scale, cy + pl.y * scale); });
-    ctx.strokeStyle = 'rgba(79, 209, 197, 0.68)'; ctx.lineWidth = 2.4; ctx.stroke();
+    ctx.strokeStyle = tealA(0.68); ctx.lineWidth = 2.4; ctx.stroke();
   }
 
   const shipX = cx + ship.x * scale, shipY = cy + ship.y * scale;
@@ -163,17 +151,16 @@ export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, h
   }
   ctx.save(); ctx.translate(shipX, shipY);
   const bRad = 12 + ((clock * 14) % 14);
-  ctx.strokeStyle = `rgba(79, 209, 197, ${((1 - (bRad - 12) / 14) * 0.65).toFixed(2)})`; ctx.lineWidth = 1.4;
+  ctx.strokeStyle = tealA(((1 - (bRad - 12) / 14) * 0.65).toFixed(2)); ctx.lineWidth = 1.4;
   ctx.beginPath(); ctx.arc(0, 0, bRad, 0, Math.PI * 2); ctx.stroke();
   ctx.rotate(ship.angle); ctx.fillStyle = PALETTE.teal; ctx.strokeStyle = PALETTE.ivory; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.moveTo(11, 0); ctx.lineTo(-7, 6); ctx.lineTo(-4, 0); ctx.lineTo(-7, -6); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
   const safeRangePx = Math.min(outerRingR * 1.6, (ship.fuel / (GAME_CONFIG.fuelBurnPerSecond * ship.fuelEfficiencyMultiplier * 0.58)) * 195 * scale);
   if (safeRangePx > 32) {
-    ctx.save(); ctx.strokeStyle = 'rgba(79, 209, 197, 0.24)'; ctx.lineWidth = 1.2; ctx.setLineDash([5, 7]);
+    ctx.save(); ctx.strokeStyle = tealA(0.24); ctx.lineWidth = 1.2; ctx.setLineDash([5, 7]);
     ctx.beginPath(); ctx.arc(shipX, shipY, safeRangePx, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
     if (safeRangePx < outerRingR * 1.15 && shipY - safeRangePx > 160) {
-      ctx.fillStyle = 'rgba(79, 209, 197, 0.65)'; ctx.font = `700 8px ${MONO}`; ctx.textAlign = 'center';
-      ctx.fillText('FUEL REACH', shipX, shipY - safeRangePx - 5);
+      ctx.fillStyle = tealA(0.65); ctx.font = `700 8px ${MONO}`; ctx.textAlign = 'center'; ctx.fillText('FUEL REACH', shipX, shipY - safeRangePx - 5);
     }
     ctx.restore();
   }

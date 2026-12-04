@@ -84,35 +84,11 @@ export const PLANET_SPECS = Object.freeze([
 
 export function createSystemState() {
   const planets = PLANET_SPECS.map((spec) => ({
-    ...spec,
-    x: Math.cos(spec.angle) * spec.orbitRadius,
-    y: Math.sin(spec.angle) * spec.orbitRadius,
-    signalVisible: !spec.initiallyHidden,
-    scanned: false,
-    visited: false,
-    sites: spec.sites.map((site) => ({
-      ...site,
-      revealed: false,
-      collected: false,
-    })),
+    ...spec, x: Math.cos(spec.angle) * spec.orbitRadius, y: Math.sin(spec.angle) * spec.orbitRadius, signalVisible: !spec.initiallyHidden, scanned: false, visited: false,
+    sites: spec.sites.map((site) => ({ ...site, revealed: false, collected: false })),
   }));
-
-  return {
-    star: { ...STAR_DEF },
-    dock: { ...ORRERY_DOCK_DEF, resupplyUsed: false },
-    planets,
-    visitedRoute: [],
-  };
+  return { star: { ...STAR_DEF }, dock: { ...ORRERY_DOCK_DEF, resupplyUsed: false }, planets, visitedRoute: [] };
 }
 
-export function getPlanetById(system, id) {
-  return system.planets.find((planet) => planet.id === id) ?? null;
-}
-
-export function getTotalDiscoveryCount(system) {
-  let total = 0;
-  for (const planet of system.planets) {
-    total += planet.sites.length;
-  }
-  return total;
-}
+export function getPlanetById(system, id) { return system.planets.find((p) => p.id === id) ?? null; }
+export function getTotalDiscoveryCount(system) { return system.planets.reduce((s, p) => s + p.sites.length, 0); }

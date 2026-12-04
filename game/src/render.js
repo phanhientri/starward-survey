@@ -21,6 +21,11 @@ function createStarfield(count = 300) {
 
 const fillCircle = (g, x, y, r, style) => { g.fillStyle = style; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); };
 const strokeCircle = (g, x, y, r, style, lw = 1.2) => { g.strokeStyle = style; g.lineWidth = lw; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.stroke(); };
+const tealA = (a) => `rgba(79,209,197,${a})`, brassA = (a) => `rgba(240,185,91,${a})`;
+const drawPill = (g, txt, x, y, fg, bg = 'rgba(7,11,22,0.82)', font = `700 10px ${MONO}`, pad = 12, h = 17, r = 4) => {
+  g.font = font; g.textAlign = 'center'; const w = g.measureText(txt).width + pad;
+  g.fillStyle = bg; g.beginPath(); g.roundRect(x - w / 2, y - h + 5, w, h, r); g.fill(); g.fillStyle = fg; g.fillText(txt, x, y);
+};
 
 function drawRingHalf(g, cx, cy, r, ringColors, backHalf) {
   g.save(); g.translate(cx, cy); g.rotate(-0.32);
@@ -99,7 +104,6 @@ export function bakePlanetSprites(planets) {
 
 export function drawAstrolabeShip(ctx, x, y, angle, thrusting, braking, clock, scale = 1) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(angle); ctx.scale(scale, scale);
-
   if (thrusting) {
     const fl = 0.88 + Math.sin(clock * 48) * 0.18;
     for (const py of [-7.8, 7.8]) {
@@ -114,31 +118,18 @@ export function drawAstrolabeShip(ctx, x, y, angle, thrusting, braking, clock, s
     ctx.fillStyle = 'rgba(240, 185, 91, 0.78)';
     for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(15, 4 * s); ctx.lineTo(26, 8 * s); ctx.lineTo(21, 2 * s); ctx.closePath(); ctx.fill(); }
   }
-
   ctx.fillStyle = '#dce7f7'; ctx.strokeStyle = '#1b2b48'; ctx.lineWidth = 1.4;
   for (const py of [-8, 8]) {
-    ctx.beginPath(); ctx.moveTo(14, py - 2.3); ctx.lineTo(18, py); ctx.lineTo(14, py + 2.3);
-    ctx.lineTo(-14, py + 3.2); ctx.lineTo(-16, py); ctx.lineTo(-14, py - 3.2); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(14, py - 2.3); ctx.lineTo(18, py); ctx.lineTo(14, py + 2.3); ctx.lineTo(-14, py + 3.2); ctx.lineTo(-16, py); ctx.lineTo(-14, py - 3.2); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.fillStyle = PALETTE.brass; ctx.fillRect(-17, py - 2.6, 3.6, 5.2); ctx.fillStyle = '#dce7f7';
   }
-
-  ctx.fillStyle = '#8aa1c4'; ctx.fillRect(-6, -9.5, 8, 19);
-  ctx.fillStyle = PALETTE.brass; ctx.fillRect(-3, -10.5, 2.6, 21);
-  ctx.strokeStyle = PALETTE.brassBright; ctx.lineWidth = 1.7;
-  ctx.beginPath(); ctx.arc(4, -12.5, 4.5, Math.PI * 0.15, Math.PI * 0.95); ctx.stroke();
-  fillCircle(ctx, 4, -13.5, 1.6, PALETTE.teal);
-
-  ctx.fillStyle = PALETTE.ivory;
-  ctx.beginPath(); ctx.moveTo(21, 0); ctx.lineTo(4, 5.6); ctx.lineTo(-11, 4.5); ctx.lineTo(-11, -4.5); ctx.lineTo(4, -5.6); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#8aa1c4'; ctx.fillRect(-6, -9.5, 8, 19); ctx.fillStyle = PALETTE.brass; ctx.fillRect(-3, -10.5, 2.6, 21);
+  ctx.strokeStyle = PALETTE.brassBright; ctx.lineWidth = 1.7; ctx.beginPath(); ctx.arc(4, -12.5, 4.5, Math.PI * 0.15, Math.PI * 0.95); ctx.stroke(); fillCircle(ctx, 4, -13.5, 1.6, PALETTE.teal);
+  ctx.fillStyle = PALETTE.ivory; ctx.beginPath(); ctx.moveTo(21, 0); ctx.lineTo(4, 5.6); ctx.lineTo(-11, 4.5); ctx.lineTo(-11, -4.5); ctx.lineTo(4, -5.6); ctx.closePath(); ctx.fill();
   ctx.strokeStyle = '#19263e'; ctx.stroke();
-
-  const canopy = ctx.createLinearGradient(0, -3, 12, 3);
-  canopy.addColorStop(0, PALETTE.teal); canopy.addColorStop(1, PALETTE.brassBright);
+  const canopy = ctx.createLinearGradient(0, -3, 12, 3); canopy.addColorStop(0, PALETTE.teal); canopy.addColorStop(1, PALETTE.brassBright);
   ctx.fillStyle = canopy; ctx.beginPath(); ctx.ellipse(6, 0, 5.6, 2.9, 0, 0, Math.PI * 2); ctx.fill();
-
-  ctx.globalAlpha = 0.55 + 0.45 * Math.sin(clock * 6);
-  fillCircle(ctx, -2, -10.2, 1.4, PALETTE.coral);
-  fillCircle(ctx, -2, 10.2, 1.4, PALETTE.teal);
+  ctx.globalAlpha = 0.55 + 0.45 * Math.sin(clock * 6); fillCircle(ctx, -2, -10.2, 1.4, PALETTE.coral); fillCircle(ctx, -2, 10.2, 1.4, PALETTE.teal);
   ctx.globalAlpha = 1; ctx.restore();
 }
 
@@ -167,86 +158,52 @@ export function drawCompassRover(ctx, rover, clock) {
 function drawSiteLandmark(ctx, site, sx, sy, planet, clock) {
   const pulse = 1 + 0.18 * Math.sin(clock * 4.5);
   if (site.collected) {
-    ctx.save(); ctx.translate(sx, sy);
-    strokeCircle(ctx, 0, 0, 16, 'rgba(79, 209, 197, 0.65)', 2);
-    ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(-1, 5); ctx.lineTo(7, -5);
-    ctx.strokeStyle = PALETTE.teal; ctx.lineWidth = 2.4; ctx.stroke(); ctx.restore();
-    ctx.font = `700 11px ${MONO}`; ctx.textAlign = 'center';
-    const doneTxt = `LOGGED · ${site.title}`, dw = ctx.measureText(doneTxt).width + 12;
-    ctx.fillStyle = 'rgba(7, 11, 22, 0.78)'; ctx.beginPath(); ctx.roundRect(sx - dw / 2, sy - 35, dw, 17, 4); ctx.fill();
-    ctx.fillStyle = PALETTE.teal; ctx.fillText(doneTxt, sx, sy - 23);
+    ctx.save(); ctx.translate(sx, sy); strokeCircle(ctx, 0, 0, 16, tealA(0.65), 2);
+    ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(-1, 5); ctx.lineTo(7, -5); ctx.strokeStyle = PALETTE.teal; ctx.lineWidth = 2.4; ctx.stroke(); ctx.restore();
+    drawPill(ctx, `LOGGED · ${site.title}`, sx, sy - 23, PALETTE.teal, 'rgba(7,11,22,0.78)', `700 11px ${MONO}`);
     return;
   }
   const sGlow = ctx.createRadialGradient(sx, sy, 2, sx, sy, 46 * pulse);
-  sGlow.addColorStop(0, 'rgba(79, 209, 197, 0.88)'); sGlow.addColorStop(0.5, 'rgba(240, 185, 91, 0.34)'); sGlow.addColorStop(1, 'rgba(79, 209, 197, 0)');
+  sGlow.addColorStop(0, tealA(0.88)); sGlow.addColorStop(0.5, brassA(0.34)); sGlow.addColorStop(1, tealA(0));
   fillCircle(ctx, sx, sy, 46 * pulse, sGlow);
-  ctx.save(); ctx.translate(sx, sy); ctx.rotate(clock * 0.8);
-  ctx.setLineDash([6, 5]); strokeCircle(ctx, 0, 0, 20, 'rgba(255, 217, 142, 0.72)', 1.4); ctx.restore();
+  ctx.save(); ctx.translate(sx, sy); ctx.rotate(clock * 0.8); ctx.setLineDash([6, 5]); strokeCircle(ctx, 0, 0, 20, 'rgba(255,217,142,0.72)', 1.4); ctx.restore();
   ctx.save(); ctx.translate(sx, sy);
-  ctx.fillStyle = 'rgba(4, 8, 18, 0.45)'; ctx.beginPath(); ctx.ellipse(4, 6, 11, 8, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(4,8,18,0.45)'; ctx.beginPath(); ctx.ellipse(4, 6, 11, 8, 0, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = PALETTE.brassBright; ctx.strokeStyle = '#091122'; ctx.lineWidth = 1.6;
   if (site.reward?.type === 'fuel' || site.reward?.type === 'fuelAndMax') {
-    ctx.beginPath(); ctx.arc(0, 0, 10.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    fillCircle(ctx, 0, 0, 5, PALETTE.amber);
+    ctx.beginPath(); ctx.arc(0, 0, 10.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); fillCircle(ctx, 0, 0, 5, PALETTE.amber);
   } else if (site.reward?.type === 'upgrade') {
-    ctx.beginPath();
-    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; i === 0 ? ctx.moveTo(Math.cos(a) * 11, Math.sin(a) * 11) : ctx.lineTo(Math.cos(a) * 11, Math.sin(a) * 11); }
-    ctx.closePath(); ctx.fill(); ctx.stroke();
-    fillCircle(ctx, 0, 0, 4, PALETTE.teal);
-  } else {
-    ctx.beginPath(); ctx.moveTo(0, -13); ctx.lineTo(10, 0); ctx.lineTo(0, 13); ctx.lineTo(-10, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
-  }
+    ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; i === 0 ? ctx.moveTo(Math.cos(a) * 11, Math.sin(a) * 11) : ctx.lineTo(Math.cos(a) * 11, Math.sin(a) * 11); }
+    ctx.closePath(); ctx.fill(); ctx.stroke(); fillCircle(ctx, 0, 0, 4, PALETTE.teal);
+  } else { ctx.beginPath(); ctx.moveTo(0, -13); ctx.lineTo(10, 0); ctx.lineTo(0, 13); ctx.lineTo(-10, 0); ctx.closePath(); ctx.fill(); ctx.stroke(); }
   ctx.restore();
-  ctx.font = `700 12px ${SANS}`; ctx.textAlign = 'center';
-  const tw = ctx.measureText(site.title).width + 12;
-  ctx.fillStyle = 'rgba(7, 11, 22, 0.72)'; ctx.beginPath(); ctx.roundRect(sx - tw / 2, sy - 37, tw, 18, 4); ctx.fill();
-  ctx.fillStyle = PALETTE.ivory; ctx.fillText(site.title, sx, sy - 24);
-  const badgeTxt = site.reward ? site.reward.badge : `+${site.points} PTS`;
-  ctx.font = `700 10px ${MONO}`;
-  const bw = ctx.measureText(badgeTxt).width + 10;
-  ctx.fillStyle = 'rgba(7, 11, 22, 0.76)'; ctx.beginPath(); ctx.roundRect(sx - bw / 2, sy + 18, bw, 15, 4); ctx.fill();
-  ctx.fillStyle = PALETTE.teal; ctx.fillText(badgeTxt, sx, sy + 29);
+  drawPill(ctx, site.title, sx, sy - 24, PALETTE.ivory, 'rgba(7,11,22,0.72)', `700 12px ${SANS}`, 12, 18);
+  drawPill(ctx, site.reward ? site.reward.badge : `+${site.points} PTS`, sx, sy + 29, PALETTE.teal, 'rgba(7,11,22,0.76)', `700 10px ${MONO}`, 10, 15);
 }
 
 function drawSectorMiniRadar(ctx, height, ship, system, scanState, hazardField) {
   const cx = 86, cy = height - 134, r = 58, scale = r / 2250;
-  ctx.save();
-  fillCircle(ctx, cx, cy, r, 'rgba(8, 14, 28, 0.86)');
-  strokeCircle(ctx, cx, cy, r, 'rgba(240, 185, 91, 0.52)', 1.5);
-  for (const frac of [0.35, 0.7]) strokeCircle(ctx, cx, cy, r * frac, 'rgba(240, 185, 91, 0.16)', 1);
+  ctx.save(); fillCircle(ctx, cx, cy, r, 'rgba(8,14,28,0.86)'); strokeCircle(ctx, cx, cy, r, brassA(0.52), 1.5);
+  for (const frac of [0.35, 0.7]) strokeCircle(ctx, cx, cy, r * frac, brassA(0.16), 1);
   fillCircle(ctx, cx, cy, 4, '#f5b041');
-  for (const buoy of hazardField?.salvages ?? []) {
-    if (!buoy.collected) { ctx.fillStyle = PALETTE.teal; ctx.fillRect(cx + buoy.x * scale - 1.5, cy + buoy.y * scale - 1.5, 3, 3); }
-  }
-  for (const p of system.planets) {
-    if (p.signalVisible) fillCircle(ctx, cx + p.x * scale, cy + p.y * scale, p.id === ship.targetPlanetId ? 3.5 : 2.3, p.id === ship.targetPlanetId ? PALETTE.brassBright : p.colors[2]);
-  }
-  for (const wave of scanState.waves) strokeCircle(ctx, cx + wave.x * scale, cy + wave.y * scale, wave.radius * scale, 'rgba(79, 209, 197, 0.75)', 1.2);
+  for (const buoy of hazardField?.salvages ?? []) if (!buoy.collected) { ctx.fillStyle = PALETTE.teal; ctx.fillRect(cx + buoy.x * scale - 1.5, cy + buoy.y * scale - 1.5, 3, 3); }
+  for (const p of system.planets) if (p.signalVisible) fillCircle(ctx, cx + p.x * scale, cy + p.y * scale, p.id === ship.targetPlanetId ? 3.5 : 2.3, p.id === ship.targetPlanetId ? PALETTE.brassBright : p.colors[2]);
+  for (const wave of scanState.waves) strokeCircle(ctx, cx + wave.x * scale, cy + wave.y * scale, wave.radius * scale, tealA(0.75), 1.2);
   fillCircle(ctx, cx + ship.x * scale, cy + ship.y * scale, 3.2, PALETTE.teal);
-  ctx.fillStyle = PALETTE.muted; ctx.font = `700 9px ${MONO}`; ctx.textAlign = 'center';
-  ctx.fillText('SECTOR RADAR', cx, cy + r + 13);
-  ctx.restore();
+  ctx.fillStyle = PALETTE.muted; ctx.font = `700 9px ${MONO}`; ctx.textAlign = 'center'; ctx.fillText('SECTOR RADAR', cx, cy + r + 13); ctx.restore();
 }
 
 export function createGameRenderer(canvas, system) {
-  const ctx = canvas.getContext('2d');
-  const stars = createStarfield(300);
-  const planetSprites = bakePlanetSprites(system.planets);
-  const nebulaCanvas = bakeNebulaCanvas(240, 150);
-  const neb1Grad = ctx.createRadialGradient(0, 0, 20, 0, 0, 420);
-  neb1Grad.addColorStop(0, 'rgba(79, 209, 197, 0.11)'); neb1Grad.addColorStop(1, 'rgba(79, 209, 197, 0)');
-  const neb2Grad = ctx.createRadialGradient(0, 0, 20, 0, 0, 440);
-  neb2Grad.addColorStop(0, 'rgba(224, 122, 71, 0.1)'); neb2Grad.addColorStop(1, 'rgba(224, 122, 71, 0)');
+  const ctx = canvas.getContext('2d'), stars = createStarfield(300), planetSprites = bakePlanetSprites(system.planets), nebulaCanvas = bakeNebulaCanvas(240, 150);
+  const neb1Grad = ctx.createRadialGradient(0, 0, 20, 0, 0, 420); neb1Grad.addColorStop(0, 'rgba(79, 209, 197, 0.11)'); neb1Grad.addColorStop(1, 'rgba(79, 209, 197, 0)');
+  const neb2Grad = ctx.createRadialGradient(0, 0, 20, 0, 0, 440); neb2Grad.addColorStop(0, 'rgba(224, 122, 71, 0.1)'); neb2Grad.addColorStop(1, 'rgba(224, 122, 71, 0)');
   let cachedBg = null, cachedBgW = 0, cachedBgH = 0;
-
   function drawBackdrop(width, height, camX, camY, clock) {
     if (!cachedBg || cachedBgW !== width || cachedBgH !== height) {
-      cachedBgW = width; cachedBgH = height;
-      cachedBg = ctx.createRadialGradient(width * 0.32, height * 0.45, 40, width * 0.5, height * 0.5, width * 0.9);
+      cachedBgW = width; cachedBgH = height; cachedBg = ctx.createRadialGradient(width * 0.32, height * 0.45, 40, width * 0.5, height * 0.5, width * 0.9);
       cachedBg.addColorStop(0, '#132140'); cachedBg.addColorStop(0.55, '#0a1224'); cachedBg.addColorStop(1, '#040711');
     }
     ctx.fillStyle = cachedBg; ctx.fillRect(0, 0, width, height);
-
     ctx.save(); ctx.globalAlpha = 0.42; ctx.drawImage(nebulaCanvas, -camX * 0.015, -camY * 0.015, width + 60, height + 60); ctx.restore();
     ctx.save(); ctx.translate(width * 0.25 - camX * 0.04, height * 0.38 - camY * 0.04); fillCircle(ctx, 0, 0, 420, neb1Grad); ctx.restore();
     ctx.save(); ctx.translate(width * 0.72 - camX * 0.03, height * 0.65 - camY * 0.03); fillCircle(ctx, 0, 0, 440, neb2Grad); ctx.restore();
@@ -263,43 +220,39 @@ export function createGameRenderer(canvas, system) {
 
   function renderTitleScene(width, height, clock) {
     drawBackdrop(width, height, clock * 14, -clock * 8, clock);
-    ctx.save(); ctx.strokeStyle = 'rgba(240, 185, 91, 0.15)'; ctx.lineWidth = 1.2;
+    ctx.save(); ctx.strokeStyle = brassA(0.15); ctx.lineWidth = 1.2;
     ctx.beginPath(); ctx.arc(width * 0.08, height * 0.22, 340, -0.3, 1.25); ctx.stroke();
     ctx.beginPath(); ctx.arc(width * 0.08, height * 0.22, 490, -0.2, 1.1); ctx.stroke(); ctx.restore();
     const glacis = planetSprites.get('glacis-nine'), cinder = planetSprites.get('cinderwake');
     if (glacis) { ctx.save(); ctx.globalAlpha = 0.68; ctx.drawImage(glacis, width * 0.44 - 48, height * 0.16 - 48, 96, 96); ctx.restore(); }
     if (cinder) { ctx.save(); ctx.globalAlpha = 0.72; ctx.drawImage(cinder, width * 0.24 - 28, height * 0.14 - 28, 56, 56); ctx.restore(); }
     const sunX = width * 0.08, sunY = height * 0.22;
-    ctx.save(); ctx.strokeStyle = 'rgba(240, 185, 91, 0.34)'; ctx.lineWidth = 1.2;
-    for (let ta = -0.22; ta <= 1.18; ta += 0.28) {
-      ctx.beginPath(); ctx.moveTo(sunX + Math.cos(ta) * 334, sunY + Math.sin(ta) * 334); ctx.lineTo(sunX + Math.cos(ta) * 346, sunY + Math.sin(ta) * 346); ctx.stroke();
-    }
+    ctx.save(); ctx.strokeStyle = brassA(0.34); ctx.lineWidth = 1.2;
+    for (let ta = -0.22; ta <= 1.18; ta += 0.28) { ctx.beginPath(); ctx.moveTo(sunX + Math.cos(ta) * 334, sunY + Math.sin(ta) * 334); ctx.lineTo(sunX + Math.cos(ta) * 346, sunY + Math.sin(ta) * 346); ctx.stroke(); }
     ctx.restore();
     const sunGrad = ctx.createRadialGradient(sunX, sunY, 14, sunX, sunY, 260);
-    sunGrad.addColorStop(0, '#fff7d6'); sunGrad.addColorStop(0.22, '#f5b041'); sunGrad.addColorStop(0.55, 'rgba(224, 122, 71, 0.3)'); sunGrad.addColorStop(1, 'rgba(224, 122, 71, 0)');
+    sunGrad.addColorStop(0, '#fff7d6'); sunGrad.addColorStop(0.22, '#f5b041'); sunGrad.addColorStop(0.55, 'rgba(224,122,71,0.3)'); sunGrad.addColorStop(1, 'rgba(224,122,71,0)');
     fillCircle(ctx, sunX, sunY, 260, sunGrad);
     const heroSprite = planetSprites.get('ochre-crown'), px = width * 0.34, py = height * 0.52;
     if (heroSprite) ctx.drawImage(heroSprite, px - 185, py - 185, 370, 370);
     const moonAng = clock * 0.25 - 0.55, moonX = px + Math.cos(moonAng) * 144, moonY = py + Math.sin(moonAng) * 44;
-    fillCircle(ctx, moonX, moonY, 5.2, '#f4dcb1'); fillCircle(ctx, moonX + 1.8, moonY + 1.2, 4.2, 'rgba(10, 14, 24, 0.68)');
+    fillCircle(ctx, moonX, moonY, 5.2, '#f4dcb1'); fillCircle(ctx, moonX + 1.8, moonY + 1.2, 4.2, 'rgba(10,14,24,0.68)');
     const comX = width * 0.48, comY = height * 0.84, cTail = ctx.createLinearGradient(comX, comY, comX - 95, comY - 24);
-    cTail.addColorStop(0, 'rgba(166, 255, 244, 0.72)'); cTail.addColorStop(1, 'rgba(79, 209, 197, 0)');
+    cTail.addColorStop(0, 'rgba(166,255,244,0.72)'); cTail.addColorStop(1, tealA(0));
     ctx.strokeStyle = cTail; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(comX, comY); ctx.lineTo(comX - 95, comY - 24); ctx.stroke();
     fillCircle(ctx, comX, comY, 3, '#ffffff');
     const ringPulse = (clock * 0.38) % 1;
-    strokeCircle(ctx, px, py, 108 + ringPulse * 110, `rgba(79, 209, 197, ${(1 - ringPulse) * 0.45})`, 2);
-    ctx.save(); ctx.setLineDash([6, 6]); strokeCircle(ctx, px, py, 120, 'rgba(240, 185, 91, 0.55)', 1.4); ctx.setLineDash([]);
+    strokeCircle(ctx, px, py, 108 + ringPulse * 110, tealA((1 - ringPulse) * 0.45), 2);
+    ctx.save(); ctx.setLineDash([6, 6]); strokeCircle(ctx, px, py, 120, brassA(0.55), 1.4); ctx.setLineDash([]);
     for (const ang of [-0.9, 0.25, 1.4]) fillCircle(ctx, px + Math.cos(ang) * 120, py + Math.sin(ang) * 120, 4, PALETTE.brassBright);
-    ctx.fillStyle = PALETTE.brassBright; ctx.font = `700 11px ${MONO}`; ctx.textAlign = 'center';
-    ctx.fillText('OCHRE CROWN · 2.2 AU · 3 ANOMALIES', px, py - 132); ctx.restore();
+    ctx.fillStyle = PALETTE.brassBright; ctx.font = `700 11px ${MONO}`; ctx.textAlign = 'center'; ctx.fillText('OCHRE CROWN · 2.2 AU · 3 ANOMALIES', px, py - 132); ctx.restore();
     const sx = width * 0.19 + Math.sin(clock * 0.9) * 12, sy = height * 0.69 + Math.cos(clock * 1.1) * 7;
     ctx.beginPath(); ctx.moveTo(sx - 165, sy + 58); ctx.quadraticCurveTo(sx - 72, sy + 26, sx - 18, sy + 6);
-    ctx.strokeStyle = 'rgba(79, 209, 197, 0.62)'; ctx.lineWidth = 3.2; ctx.stroke();
+    ctx.strokeStyle = tealA(0.62); ctx.lineWidth = 3.2; ctx.stroke();
     drawAstrolabeShip(ctx, sx, sy, -0.34, true, false, clock, 1.95);
     const fTxt = 'HELIOS-VESPER · 6 WORLDS · 18 ANOMALIES · 3 BELT SALVAGE';
-    ctx.font = `700 11px ${MONO}`; ctx.textAlign = 'left';
-    const fw = ctx.measureText(fTxt).width + 20;
-    ctx.fillStyle = 'rgba(7, 11, 22, 0.72)'; ctx.beginPath(); ctx.roundRect(16, height - 39, fw, 24, 6); ctx.fill();
+    ctx.font = `700 11px ${MONO}`; ctx.textAlign = 'left'; const fw = ctx.measureText(fTxt).width + 20;
+    ctx.fillStyle = 'rgba(7,11,22,0.72)'; ctx.beginPath(); ctx.roundRect(16, height - 39, fw, 24, 6); ctx.fill();
     ctx.fillStyle = PALETTE.muted; ctx.fillText(fTxt, 26, height - 24);
   }
 
@@ -356,48 +309,37 @@ export function createGameRenderer(canvas, system) {
       });
       ctx.textAlign = 'center'; ctx.fillStyle = PALETTE.ivory; ctx.font = `700 14px ${SANS}`;
       ctx.fillText(planet.name, planet.x, planet.y - planet.radius - 26);
-      const done = planet.sites.filter((s) => s.collected).length, statusText = planet.scanned ? `${done}/${planet.sites.length} LOGGED` : `${planet.au.toFixed(1)} AU · UNSCANNED`;
-      ctx.font = `600 11px ${MONO}`; const stW = ctx.measureText(statusText).width + 14;
-      ctx.fillStyle = 'rgba(7, 11, 22, 0.8)'; ctx.beginPath(); ctx.roundRect(planet.x - stW / 2, planet.y + planet.radius + 23, stW, 18, 5); ctx.fill();
-      ctx.fillStyle = planet.scanned ? PALETTE.teal : PALETTE.muted; ctx.fillText(statusText, planet.x, planet.y + planet.radius + 35);
+      const done = planet.sites.filter((s) => s.collected).length;
+      drawPill(ctx, planet.scanned ? `${done}/${planet.sites.length} LOGGED` : `${planet.au.toFixed(1)} AU · UNSCANNED`, planet.x, planet.y + planet.radius + 35, planet.scanned ? PALETTE.teal : PALETTE.muted, 'rgba(7,11,22,0.8)', `600 11px ${MONO}`, 14, 18, 5);
       if (isOrbiting) {
         const prompt = !planet.scanned ? 'PRESS [SPACE] TO SCAN' : done < planet.sites.length && ship.fuel >= GAME_CONFIG.landingFuelCost ? 'PRESS [E] TO LAND' : done === planet.sites.length ? 'WORLD COMPLETE' : null;
-        if (prompt) {
-          ctx.font = `700 10px ${MONO}`; const pmW = ctx.measureText(prompt).width + 14;
-          ctx.fillStyle = 'rgba(10, 18, 34, 0.92)'; ctx.beginPath(); ctx.roundRect(planet.x - pmW / 2, planet.y + planet.radius + 45, pmW, 17, 4); ctx.fill();
-          ctx.fillStyle = !planet.scanned ? PALETTE.teal : PALETTE.brassBright; ctx.fillText(prompt, planet.x, planet.y + planet.radius + 56);
-        }
+        if (prompt) drawPill(ctx, prompt, planet.x, planet.y + planet.radius + 56, !planet.scanned ? PALETTE.teal : PALETTE.brassBright, 'rgba(10,18,34,0.92)', `700 10px ${MONO}`, 14, 17);
       }
     }
     for (const wave of scanState.waves) {
       const alpha = 1 - wave.age / wave.duration, pulseFill = ctx.createRadialGradient(wave.x, wave.y, wave.radius * 0.68, wave.x, wave.y, wave.radius);
-      ctx.save(); pulseFill.addColorStop(0, 'rgba(79, 209, 197, 0)'); pulseFill.addColorStop(1, `rgba(79, 209, 197, ${alpha * 0.24})`);
+      ctx.save(); pulseFill.addColorStop(0, tealA(0)); pulseFill.addColorStop(1, tealA(alpha * 0.24));
       fillCircle(ctx, wave.x, wave.y, wave.radius, pulseFill);
-      strokeCircle(ctx, wave.x, wave.y, wave.radius, `rgba(79, 209, 197, ${alpha * 0.96})`, 3);
-      strokeCircle(ctx, wave.x, wave.y, wave.radius * 0.85, `rgba(240, 185, 91, ${alpha * 0.55})`, 1.4);
+      strokeCircle(ctx, wave.x, wave.y, wave.radius, tealA(alpha * 0.96), 3);
+      strokeCircle(ctx, wave.x, wave.y, wave.radius * 0.85, brassA(alpha * 0.55), 1.4);
       const sweepAng = wave.age * 4.2; ctx.beginPath(); ctx.moveTo(wave.x, wave.y); ctx.arc(wave.x, wave.y, wave.radius, sweepAng - 0.34, sweepAng); ctx.closePath();
-      ctx.fillStyle = `rgba(79, 209, 197, ${alpha * 0.24})`; ctx.fill(); ctx.restore();
+      ctx.fillStyle = tealA(alpha * 0.24); ctx.fill(); ctx.restore();
     }
     for (const ping of scanState.pings) {
       const localAge = ping.age - ping.delay;
-      if (localAge > 0) { const t = Math.min(1, localAge / ping.duration); strokeCircle(ctx, ping.x, ping.y, 6 + t * 28, `rgba(255, 217, 142, ${(1 - t) * 0.92})`, 2); }
+      if (localAge > 0) { const t = Math.min(1, localAge / ping.duration); strokeCircle(ctx, ping.x, ping.y, 6 + t * 28, `${ping.color ?? 'rgba(255,217,142,'}${(1 - t) * 0.92})`, 2); }
     }
     if (speed > 18) {
       const arc = predictFlightArc(ship, system); ctx.beginPath(); ctx.moveTo(ship.x, ship.y); for (const pt of arc) ctx.lineTo(pt.x, pt.y);
-      ctx.strokeStyle = ship.gravityAssist ? 'rgba(79, 209, 197, 0.62)' : 'rgba(240, 185, 91, 0.28)';
-      ctx.setLineDash([4, 6]); ctx.lineWidth = ship.gravityAssist ? 2 : 1.4; ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = ship.gravityAssist ? tealA(0.62) : brassA(0.28); ctx.setLineDash([4, 6]); ctx.lineWidth = ship.gravityAssist ? 2 : 1.4; ctx.stroke(); ctx.setLineDash([]);
     }
     if (speed > 15) {
       const velAng = Math.atan2(ship.vy, ship.vx);
-      ctx.save(); strokeCircle(ctx, ship.x, ship.y, 35, 'rgba(79, 209, 197, 0.24)', 1);
-      ctx.strokeStyle = 'rgba(240, 185, 91, 0.36)'; ctx.lineWidth = 1;
-      for (let t = 0; t < 4; t++) {
-        const ca = (t * Math.PI) / 2;
-        ctx.beginPath(); ctx.moveTo(ship.x + Math.cos(ca) * 32, ship.y + Math.sin(ca) * 32); ctx.lineTo(ship.x + Math.cos(ca) * 38, ship.y + Math.sin(ca) * 38); ctx.stroke();
-      }
+      ctx.save(); strokeCircle(ctx, ship.x, ship.y, 35, tealA(0.24), 1); ctx.strokeStyle = brassA(0.36); ctx.lineWidth = 1;
+      for (let t = 0; t < 4; t++) { const ca = (t * Math.PI) / 2; ctx.beginPath(); ctx.moveTo(ship.x + Math.cos(ca) * 32, ship.y + Math.sin(ca) * 32); ctx.lineTo(ship.x + Math.cos(ca) * 38, ship.y + Math.sin(ca) * 38); ctx.stroke(); }
       if (speed > 28) {
         const rx = ship.x - Math.cos(velAng) * 35, ry = ship.y - Math.sin(velAng) * 35;
-        ctx.strokeStyle = 'rgba(224, 122, 71, 0.8)'; ctx.lineWidth = 1.4;
+        ctx.strokeStyle = 'rgba(224,122,71,0.8)'; ctx.lineWidth = 1.4;
         ctx.beginPath(); ctx.moveTo(rx - 3, ry - 3); ctx.lineTo(rx + 3, ry + 3); ctx.moveTo(rx + 3, ry - 3); ctx.lineTo(rx - 3, ry + 3); ctx.stroke();
       }
       ctx.translate(ship.x + Math.cos(velAng) * 35, ship.y + Math.sin(velAng) * 35); ctx.rotate(velAng);
@@ -406,19 +348,15 @@ export function createGameRenderer(canvas, system) {
     for (let i = 1; i < ship.trail.length; i++) {
       const a = ship.trail[i - 1], b = ship.trail[i], ratio = i / ship.trail.length;
       ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
-      ctx.strokeStyle = b.thrusting ? `rgba(79, 209, 197, ${ratio * 0.78})` : `rgba(240, 185, 91, ${ratio * 0.45})`;
-      ctx.lineWidth = 1.5 + ratio * 2.4; ctx.stroke();
+      ctx.strokeStyle = b.thrusting ? tealA(ratio * 0.78) : brassA(ratio * 0.45); ctx.lineWidth = 1.5 + ratio * 2.4; ctx.stroke();
     }
-    for (const s of ship.sparks) fillCircle(ctx, s.x, s.y, 2.3 * Math.max(0, s.life / s.maxLife) + 0.6, `rgba(255, 217, 142, ${Math.max(0, s.life / s.maxLife)})`);
+    for (const s of ship.sparks) fillCircle(ctx, s.x, s.y, 2.3 * Math.max(0, s.life / s.maxLife) + 0.6, `rgba(255,217,142,${Math.max(0, s.life / s.maxLife)})`);
     if (ship.gravityAssist) {
       ctx.save(); ctx.translate(ship.x, ship.y); ctx.rotate(ship.angle);
-      ctx.strokeStyle = 'rgba(79, 209, 197, 0.72)'; ctx.lineWidth = 2;
+      ctx.strokeStyle = tealA(0.72); ctx.lineWidth = 2;
       for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(-4, 0, 27, s * 0.22, s * 0.92, s < 0); ctx.stroke(); }
       ctx.restore();
-      ctx.save(); ctx.font = `700 9px ${MONO}`; ctx.textAlign = 'center';
-      const sTxt = 'SLINGSHOT +VEL', sw = ctx.measureText(sTxt).width + 10;
-      ctx.fillStyle = 'rgba(8, 16, 32, 0.88)'; ctx.beginPath(); ctx.roundRect(ship.x - sw / 2, ship.y + 42, sw, 14, 4); ctx.fill();
-      ctx.fillStyle = PALETTE.teal; ctx.fillText(sTxt, ship.x, ship.y + 52); ctx.restore();
+      drawPill(ctx, 'SLINGSHOT +VEL', ship.x, ship.y + 52, PALETTE.teal, 'rgba(8,16,32,0.88)', `700 9px ${MONO}`, 10, 14);
     }
     drawAstrolabeShip(ctx, ship.x, ship.y, ship.angle, ship.thrusting, ship.braking, clock, 1.18);
     const target = getPlanetById(system, ship.targetPlanetId);
@@ -428,10 +366,8 @@ export function createGameRenderer(canvas, system) {
         const ang = Math.atan2(dy, dx);
         ctx.save(); ctx.translate(ship.x + Math.cos(ang) * 56, ship.y + Math.sin(ang) * 56); ctx.rotate(ang);
         ctx.fillStyle = PALETTE.brassBright; ctx.beginPath(); ctx.moveTo(9, 0); ctx.lineTo(-4, 5); ctx.lineTo(-2, 0); ctx.lineTo(-4, -5); ctx.closePath(); ctx.fill(); ctx.restore();
-        const est = estimateRouteFuel(ship, target), ptrText = `${target.name} · ${est}F`; ctx.font = `700 10px ${MONO}`;
-        const pw = ctx.measureText(ptrText).width + 10, pxT = ship.x + Math.cos(ang) * 82, pyT = ship.y + Math.sin(ang) * 82;
-        ctx.fillStyle = 'rgba(7, 11, 22, 0.82)'; ctx.beginPath(); ctx.roundRect(pxT - pw / 2, pyT - 9, pw, 17, 4); ctx.fill();
-        ctx.fillStyle = est > ship.fuel ? PALETTE.coral : PALETTE.brassBright; ctx.textAlign = 'center'; ctx.fillText(ptrText, pxT, pyT + 3);
+        const est = estimateRouteFuel(ship, target);
+        drawPill(ctx, `${target.name} · ${est}F`, ship.x + Math.cos(ang) * 82, ship.y + Math.sin(ang) * 82 + 3, est > ship.fuel ? PALETTE.coral : PALETTE.brassBright, 'rgba(7,11,22,0.82)', `700 10px ${MONO}`, 10, 17);
       }
     }
     ctx.restore();
@@ -456,36 +392,33 @@ export function createGameRenderer(canvas, system) {
     else { ctx.fillStyle = planet.colors[1]; ctx.fillRect(0, 0, expedition.terrain.width, expedition.terrain.height); }
     if (planet.biome === 'glacier') {
       const aurora = ctx.createLinearGradient(0, 50, expedition.terrain.width, 220);
-      aurora.addColorStop(0, 'rgba(79, 209, 197, 0)'); aurora.addColorStop(0.45, 'rgba(79, 209, 197, 0.18)');
-      aurora.addColorStop(0.75, 'rgba(167, 139, 250, 0.14)'); aurora.addColorStop(1, 'rgba(79, 209, 197, 0)');
-      ctx.fillStyle = aurora; ctx.beginPath(); ctx.moveTo(0, 95);
-      ctx.bezierCurveTo(280, 30 + Math.sin(clock) * 16, 620, 175, expedition.terrain.width, 75);
+      aurora.addColorStop(0, tealA(0)); aurora.addColorStop(0.45, tealA(0.18)); aurora.addColorStop(0.75, 'rgba(167,139,250,0.14)'); aurora.addColorStop(1, tealA(0));
+      ctx.fillStyle = aurora; ctx.beginPath(); ctx.moveTo(0, 95); ctx.bezierCurveTo(280, 30 + Math.sin(clock) * 16, 620, 175, expedition.terrain.width, 75);
       ctx.lineTo(expedition.terrain.width, 165); ctx.bezierCurveTo(620, 265, 280, 120, 0, 185); ctx.closePath(); ctx.fill();
     }
     for (const hz of expedition.terrain.hazards) {
       const pulse = 0.74 + 0.26 * Math.sin(clock * 3.4 + hz.phase), hGrad = ctx.createRadialGradient(hz.x, hz.y, 4, hz.x, hz.y, hz.radius);
-      const hazardCore = planet.biome === 'basalt' ? 'rgba(255, 114, 56, 0.72)' : planet.biome === 'glacier' ? 'rgba(125, 211, 252, 0.65)' : planet.biome === 'obsidian' ? 'rgba(167, 139, 250, 0.72)' : 'rgba(240, 185, 91, 0.56)';
-      hGrad.addColorStop(0, hazardCore); hGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      const hazardCore = planet.biome === 'basalt' ? 'rgba(255,114,56,0.72)' : planet.biome === 'glacier' ? 'rgba(125,211,252,0.65)' : planet.biome === 'obsidian' ? 'rgba(167,139,250,0.72)' : brassA(0.56);
+      hGrad.addColorStop(0, hazardCore); hGrad.addColorStop(1, 'rgba(0,0,0,0)');
       fillCircle(ctx, hz.x, hz.y, hz.radius * pulse, hGrad);
-      ctx.setLineDash([4, 4]); strokeCircle(ctx, hz.x, hz.y, hz.radius * 0.76, 'rgba(242, 95, 92, 0.5)', 1.2); ctx.setLineDash([]);
+      ctx.setLineDash([4, 4]); strokeCircle(ctx, hz.x, hz.y, hz.radius * 0.76, 'rgba(242,95,92,0.5)', 1.2); ctx.setLineDash([]);
     }
     const tracks = expedition.rover.tracks;
     if (tracks.length > 1) {
-      ctx.strokeStyle = 'rgba(8, 13, 24, 0.55)'; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+      ctx.strokeStyle = 'rgba(8,13,24,0.55)'; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
       ctx.beginPath(); tracks.forEach((tr, idx) => (idx === 0 ? ctx.moveTo(tr.lx, tr.ly) : ctx.lineTo(tr.lx, tr.ly))); ctx.stroke();
       ctx.beginPath(); tracks.forEach((tr, idx) => (idx === 0 ? ctx.moveTo(tr.rx, tr.ry) : ctx.lineTo(tr.rx, tr.ry))); ctx.stroke();
     }
     ctx.save(); ctx.translate(expedition.padX, expedition.padY);
-    fillCircle(ctx, 5, 7, 36, 'rgba(4, 8, 18, 0.48)'); ctx.strokeStyle = PALETTE.brass; ctx.lineWidth = 2.6;
+    fillCircle(ctx, 5, 7, 36, 'rgba(4,8,18,0.48)'); ctx.strokeStyle = PALETTE.brass; ctx.lineWidth = 2.6;
     for (let leg = 0; leg < 4; leg++) {
       const la = (leg / 4) * Math.PI * 2 + Math.PI * 0.25;
       ctx.beginPath(); ctx.moveTo(Math.cos(la) * 26, Math.sin(la) * 26); ctx.lineTo(Math.cos(la) * 40, Math.sin(la) * 40); ctx.stroke();
       fillCircle(ctx, Math.cos(la) * 40, Math.sin(la) * 40, 2.5, Math.sin(clock * 5 + leg) > 0 ? PALETTE.brassBright : PALETTE.amber);
     }
-    fillCircle(ctx, 0, 0, 34, 'rgba(11, 18, 34, 0.78)'); strokeCircle(ctx, 0, 0, 34, PALETTE.brass, 2);
+    fillCircle(ctx, 0, 0, 34, 'rgba(11,18,34,0.78)'); strokeCircle(ctx, 0, 0, 34, PALETTE.brass, 2);
     drawAstrolabeShip(ctx, 0, 0, -Math.PI * 0.5, false, false, clock, 0.85);
-    ctx.fillStyle = PALETTE.brassBright; ctx.font = `700 11px ${MONO}`; ctx.textAlign = 'center';
-    ctx.fillText('LANDER PAD', 0, -44); ctx.restore();
+    ctx.fillStyle = PALETTE.brassBright; ctx.font = `700 11px ${MONO}`; ctx.textAlign = 'center'; ctx.fillText('LANDER PAD', 0, -44); ctx.restore();
 
     if (expedition.pingGuideTimer > 0) {
       const a = Math.min(1, expedition.pingGuideTimer * 0.5);

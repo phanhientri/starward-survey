@@ -73,8 +73,8 @@ export function collectNearbySalvage(ship, hazardField, onCollect) {
 export function sampleCometTail(ship, hazardField, onSample) {
   const c = hazardField.comet;
   if (!c || c.sampled) return null;
-  const tailAng = Math.atan2(c.y, c.x), tx = c.x + Math.cos(tailAng) * 48, ty = c.y + Math.sin(tailAng) * 48;
-  if (Math.hypot(ship.x - c.x, ship.y - c.y) <= 95 || Math.hypot(ship.x - tx, ship.y - ty) <= 75) {
+  const tailAng = Math.atan2(c.y, c.x), cos = Math.cos(tailAng), sin = Math.sin(tailAng);
+  if (Math.hypot(ship.x - c.x, ship.y - c.y) <= 95 || Math.hypot(ship.x - (c.x + cos * 65), ship.y - (c.y + sin * 65)) <= 78 || Math.hypot(ship.x - (c.x + cos * 115), ship.y - (c.y + sin * 115)) <= 70) {
     c.sampled = true; if (typeof onSample === 'function') onSample(c); return c;
   }
   return null;

@@ -259,13 +259,13 @@ export class StarwardSurveyApp {
         sampleCometTail(st.ship, st.hazardField, (c) => { recordCometSample(st.log, st.ship, c); this.sound.playDiscovery(); });
         updateSolarCoronaScoop(st.ship, st.system, clampedDt);
         if (st.ship.thrusting) this.sound.playThrustPulse(performance.now());
-        updateOrbitalScans(st.scanState, st.system, clampedDt, (_pl, newly) => { if (newly > 0) this.sound.playScanEcho(newly); });
+        updateOrbitalScans(st.scanState, st.system, clampedDt, (_pl, newly) => { if (newly > 0) this.sound.playScanEcho(newly); }, st.hazardField);
         const tx = st.ship.x + 115 + Math.max(-46, Math.min(46, st.ship.vx * 0.22)), ty = st.ship.y + Math.max(-34, Math.min(34, st.ship.vy * 0.22));
         if (Math.hypot(tx - st.camX, ty - st.camY) > 380) { st.camX = tx; st.camY = ty; }
         else { const lerp = 1 - Math.exp(-7 * clampedDt); st.camX += (tx - st.camX) * lerp; st.camY += (ty - st.camY) * lerp; }
       } else if (st.mode === 'surface' && st.expedition) {
         const planet = getPlanetById(st.system, st.surfacePlanetId);
-        if (planet) updateSurfaceRover(st.expedition, planet, st.ship, moveInput, clampedDt, (site) => { st.ship.hitImpulse = 0.35; recordDiscovery(st.log, st.ship, st.system, planet, site); this.sound.playDiscovery(); });
+        if (planet) updateSurfaceRover(st.expedition, planet, st.ship, moveInput, clampedDt, (site) => { st.ship.hitImpulse = 0.35; const res = recordDiscovery(st.log, st.ship, st.system, planet, site); if (res?.worldJustCompleted) this.sound.playWorldComplete(); else this.sound.playDiscovery(); });
         if (st.ship.hitImpulse > 0) st.ship.hitImpulse = Math.max(0, st.ship.hitImpulse - clampedDt * 2.5);
         if (st.expedition.rover.extractingSiteId) this.sound.playExtractTick(st.expedition.rover.extractProgress, performance.now());
       }

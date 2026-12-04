@@ -11,7 +11,7 @@ export function createHudController(callbacks) {
     top: $('hud-top'), bottom: $('hud-bottom'), logPanel: $('survey-log-panel'), titleOverlay: $('title-overlay'),
     summaryOverlay: $('summary-overlay'), modePill: $('mode-pill'), fuelValue: $('fuel-value'), fuelFill: $('fuel-fill'),
     hullValue: $('hull-value'), hullFill: $('hull-fill'), samplesValue: $('samples-value'), catalogValue: $('catalog-value'),
-    scoreValue: $('score-value'), cyclesValue: $('cycles-value'), upgradesStrip: $('upgrades-strip'), logCountBadge: $('log-count-badge'),
+    scoreValue: $('score-value'), cyclesValue: $('cycles-value'), upgradesStrip: $('upgrades-strip'), logCountBadge: $('log-count-badge'), logProgressFill: $('log-progress-fill'),
     logEntries: $('log-entries'), targetName: $('target-name'), targetMeta: $('target-meta'), controlsHint: $('controls-hint'),
     discoveryBanner: $('discovery-banner'), bannerPlanet: $('banner-planet'), bannerTitle: $('banner-title'), bannerDesc: $('banner-desc'),
     bannerReward: $('banner-reward'), bannerPoints: $('banner-points'), btnScan: $('btn-scan'), btnLand: $('btn-land'),
@@ -21,18 +21,15 @@ export function createHudController(callbacks) {
     summaryCommendations: $('summary-commendations'), summaryLogList: $('summary-log-list'), launchHint: document.querySelector('.launch-hint'),
   };
 
-  el.btnLaunch.addEventListener('click', () => callbacks.onLaunch?.());
-  el.btnRestart.addEventListener('click', () => callbacks.onRestart?.());
-  el.btnScan.addEventListener('click', () => callbacks.onScan?.());
-  el.btnLand.addEventListener('click', () => callbacks.onPrimaryAction?.());
-  el.btnMap.addEventListener('click', () => callbacks.onToggleMap?.());
-  el.btnAudio.addEventListener('click', () => callbacks.onToggleAudio?.());
+  for (const [k, cb] of [['btnLaunch', 'onLaunch'], ['btnRestart', 'onRestart'], ['btnScan', 'onScan'], ['btnLand', 'onPrimaryAction'], ['btnMap', 'onToggleMap'], ['btnAudio', 'onToggleAudio']]) {
+    el[k].addEventListener('click', () => callbacks[cb]?.());
+  }
   el.logEntries.addEventListener('click', (e) => {
     const card = e.target.closest('.log-card[data-planet-id]');
     if (card?.dataset.planetId) callbacks.onSelectPlanet?.(card.dataset.planetId);
   });
 
-  let renderedLogCount = -1, renderedUpgradesKey = '', renderedSummary = false, lastFuelW = '', lastHullW = '', lastBannerKey = '';
+  let renderedLogCount = -1, renderedUpgradesKey = '', renderedSummary = false, lastFuelW = '', lastHullW = '', lastProgW = '', lastBannerKey = '';
   const txtCache = new Map();
   const setTxt = (node, val) => { const s = String(val); if (txtCache.get(node) !== s) { txtCache.set(node, s); node.textContent = s; } };
 
@@ -55,7 +52,7 @@ export function createHudController(callbacks) {
   }
 
   return {
-    reset() { renderedLogCount = -1; renderedUpgradesKey = ''; renderedSummary = false; lastFuelW = ''; lastHullW = ''; lastBannerKey = ''; txtCache.clear(); },
+    reset() { renderedLogCount = -1; renderedUpgradesKey = ''; renderedSummary = false; lastFuelW = ''; lastHullW = ''; lastProgW = ''; lastBannerKey = ''; txtCache.clear(); },
     sync(state) {
       const { mode, ship, system, log, muted } = state, showHud = mode !== 'title';
       el.top.classList.toggle('hidden', !showHud); el.bottom.classList.toggle('hidden', !showHud); el.logPanel.classList.toggle('hidden', !showHud); el.titleOverlay.classList.toggle('hidden', mode !== 'title');
@@ -80,6 +77,8 @@ export function createHudController(callbacks) {
       const worldDiscCount = countWorldDiscoveries(system);
       setTxt(el.samplesValue, log.samples); setTxt(el.catalogValue, `${worldDiscCount} / ${log.totalTarget}`);
       setTxt(el.scoreValue, log.score); setTxt(el.cyclesValue, Math.floor(ship.cycles)); setTxt(el.logCountBadge, `${log.entries.length} LOGS`);
+      const progW = `${Math.min(100, (worldDiscCount / (log.totalTarget || 18)) * 100).toFixed(1)}%`;
+      if (el.logProgressFill && progW !== lastProgW) { lastProgW = progW; el.logProgressFill.style.width = progW; }
       const upLabels = getUpgradeLabels(log), upKey = upLabels.join('|');
       if (upKey !== renderedUpgradesKey) { renderedUpgradesKey = upKey; el.upgradesStrip.innerHTML = upLabels.map((lbl) => `<span class="upgrade-chip">${lbl}</span>`).join(''); }
       if (renderedLogCount !== log.entries.length) { renderedLogCount = log.entries.length; renderLogEntries(log.entries); }

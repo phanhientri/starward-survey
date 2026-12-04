@@ -32,6 +32,7 @@
 
     <aside id="survey-log-panel" class="hud-panel hidden" aria-label="Ship Survey Log">
       <div class="panel-heading"><span class="heading-title">SHIP'S SURVEY LOG</span><span id="log-count-badge" class="count-pill">0 / 18</span></div>
+      <div class="log-progress"><div id="log-progress-fill" class="log-progress-fill" style="width:0%"></div></div>
       <div id="log-entries" class="log-entries"><div class="log-empty">Sweep a planet with orbital sonar [Space] and land [E] to log surface anomalies.</div></div>
     </aside>
 
@@ -41,10 +42,10 @@
     </footer>
 
     <div id="discovery-banner" class="discovery-banner hidden" role="status" aria-live="polite">
-      <div class="discovery-kicker">DISCOVERY LOGGED · <span id="banner-planet">GLACIS NINE</span></div>
-      <div id="banner-title" class="discovery-title">Cryo-Thruster Tuning</div>
-      <div id="banner-desc" class="discovery-desc">Supercooled vent nozzles cut orbital fuel burn across all drives.</div>
-      <div class="discovery-rewards"><span id="banner-reward" class="reward-chip">-22% FUEL BURN</span><span id="banner-points" class="points-chip">+260 PTS</span></div>
+      <div class="discovery-kicker">DISCOVERY LOGGED · <span id="banner-planet"></span></div>
+      <div id="banner-title" class="discovery-title"></div>
+      <div id="banner-desc" class="discovery-desc"></div>
+      <div class="discovery-rewards"><span id="banner-reward" class="reward-chip"></span><span id="banner-points" class="points-chip"></span></div>
     </div>
 
     <section id="title-overlay" class="overlay-layer" aria-label="Title Screen">

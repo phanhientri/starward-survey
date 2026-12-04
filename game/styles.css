@@ -44,6 +44,8 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
 .panel-heading { display:flex; align-items:center; justify-content:space-between; padding:10px 12px; border-bottom:1px solid var(--border-soft); background:rgba(16,26,48,0.85); }
 .heading-title { font-size:11px; font-weight:700; letter-spacing:0.11em; color:var(--brass-bright); }
 .count-pill { font-size:11px; font-weight:700; color:var(--teal); padding:2px 7px; border-radius:999px; background:rgba(79,209,197,0.14); }
+.log-progress { height:3px; background:rgba(255,255,255,0.08); }
+.log-progress-fill { height:100%; background:linear-gradient(90deg,var(--teal),var(--brass)); transition:width 0.25s ease-out; }
 .log-entries { padding:10px; display:flex; flex-direction:column; gap:8px; overflow-y:auto; }
 .log-empty { font-size:12px; line-height:1.45; color:var(--muted); padding:6px 2px; }
 .log-card { padding:8px 10px; border-radius:8px; background:rgba(18,29,52,0.86); border:1px solid var(--border-soft); border-left:3px solid var(--brass); transition:border-color 0.14s ease,background 0.14s ease; }
