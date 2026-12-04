@@ -3,7 +3,7 @@ import { estimateRouteFuel, predictFlightArc } from './flight.js';
 import { renderHazardField } from './hazards.js';
 import { renderStarMapCanvas } from './starmap.js';
 import { getPlanetById } from './system.js';
-import { bakeBiomeTerrainCanvas, fbm2D } from './terrain.js';
+import { bakeBiomeTerrainCanvas, fbm2D, sampleElevation } from './terrain.js';
 
 function createStarfield(count = 300) {
   const stars = [];
@@ -136,10 +136,13 @@ export function bakePlanetSprites(planets) {
         } else if (p.biome === 'canyon') {
           const strata = Math.sin((ny * 6.5 + n * 1.4) * Math.PI) * 0.5 + 0.5;
           rgb = mixRgb(c1, c3, strata * 0.75 + n * 0.25);
-          // Ring shadow cast across sunlit hemisphere
-          const rotY = ny * Math.cos(0.32) - nx * Math.sin(0.32);
-          if (rotY > 0.02 && rotY < 0.26 && nz > 0.2) {
-            rgb = mixRgb(rgb, [24, 16, 18], 0.52);
+          // Feathered curved 3D ring shadow cast across sunlit hemisphere
+          const rotY = ny * Math.cos(0.32) - nx * Math.sin(0.32) - nz * 0.08;
+          const distBand = Math.abs(rotY - 0.14);
+          if (distBand < 0.13 && nz > 0.1) {
+            const k = 1 - distBand / 0.13;
+            const soft = k * k * (3 - 2 * k) * 0.56;
+            rgb = mixRgb(rgb, [20, 14, 18], soft);
           }
         } else if (p.biome === 'glacier') {
           const crack = Math.abs(fbm2D(u * 4.0, v * 4.0, seed + 19, 3) - 0.5);
@@ -574,7 +577,8 @@ export function createGameRenderer(canvas, system) {
     ctx.fillStyle = neb2;
     ctx.fillRect(0, 0, width, height);
 
-    for (const s of stars) {
+    for (let idx = 0; idx < stars.length; idx++) {
+      const s = stars[idx];
       const sx = ((s.x - camX * s.depth) % (width + 120) + (width + 120)) % (width + 120) - 60;
       const sy = ((s.y - camY * s.depth) % (height + 120) + (height + 120)) % (height + 120) - 60;
       const twinkle = 0.55 + 0.45 * Math.sin(clock * 2.1 + s.phase);
@@ -583,6 +587,16 @@ export function createGameRenderer(canvas, system) {
       ctx.beginPath();
       ctx.arc(sx, sy, s.size, 0, Math.PI * 2);
       ctx.fill();
+      if (idx % 24 === 0 && s.size > 1.7) {
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.moveTo(sx - 6, sy);
+        ctx.lineTo(sx + 6, sy);
+        ctx.moveTo(sx, sy - 6);
+        ctx.lineTo(sx, sy + 6);
+        ctx.stroke();
+      }
     }
     ctx.globalAlpha = 1;
   }
@@ -803,6 +817,20 @@ export function createGameRenderer(canvas, system) {
         ctx.strokeStyle = '#091122';
         ctx.lineWidth = 1.2;
         ctx.stroke();
+
+        // Telemetry callout tags on active scanned target planet
+        if (planet.scanned && planet.id === ship.targetPlanetId && !site.collected) {
+          const lx = planet.x + Math.cos(ang) * (planet.radius + 42);
+          const ly = planet.y + Math.sin(ang) * (planet.radius + 42);
+          const shortName = site.title.split(' ').slice(0, 2).join(' ').toUpperCase();
+          ctx.font = '700 9px "SF Mono", ui-monospace, monospace';
+          const tw = ctx.measureText(shortName).width + 8;
+          ctx.fillStyle = 'rgba(8, 14, 28, 0.84)';
+          ctx.fillRect(lx - tw / 2, ly - 7, tw, 13);
+          ctx.fillStyle = PALETTE.brassBright;
+          ctx.textAlign = 'center';
+          ctx.fillText(shortName, lx, ly + 3);
+        }
       });
 
       ctx.textAlign = 'center';
@@ -911,7 +939,7 @@ export function createGameRenderer(canvas, system) {
       const dx = target.x - ship.x;
       const dy = target.y - ship.y;
       const dist = Math.hypot(dx, dy);
-      if (dist > target.radius + 95) {
+      if (dist > target.radius + 165) {
         const ang = Math.atan2(dy, dx);
         const rx = ship.x + Math.cos(ang) * 56;
         const ry = ship.y + Math.sin(ang) * 56;
@@ -929,10 +957,18 @@ export function createGameRenderer(canvas, system) {
         ctx.restore();
 
         const est = estimateRouteFuel(ship, target);
+        const ptrText = `${target.name} · ${est}F`;
+        ctx.font = '700 10px "SF Mono", ui-monospace, monospace';
+        const pw = ctx.measureText(ptrText).width + 10;
+        const pxT = ship.x + Math.cos(ang) * 82;
+        const pyT = ship.y + Math.sin(ang) * 82;
+        ctx.fillStyle = 'rgba(7, 11, 22, 0.82)';
+        ctx.beginPath();
+        ctx.roundRect(pxT - pw / 2, pyT - 9, pw, 17, 4);
+        ctx.fill();
         ctx.fillStyle = est > ship.fuel ? PALETTE.coral : PALETTE.brassBright;
-        ctx.font = '700 11px "SF Mono", ui-monospace, monospace';
         ctx.textAlign = 'center';
-        ctx.fillText(`${target.name} · ${est}F`, ship.x + Math.cos(ang) * 88, ship.y + Math.sin(ang) * 88);
+        ctx.fillText(ptrText, pxT, pyT + 3);
       }
     }
 
@@ -1074,6 +1110,48 @@ export function createGameRenderer(canvas, system) {
       }
     }
 
+    if (expedition.extractionBeam) {
+      const b = expedition.extractionBeam;
+      const a = Math.max(0, b.life / b.maxLife);
+      ctx.save();
+      ctx.strokeStyle = `rgba(79, 209, 197, ${a * 0.88})`;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(expedition.rover.x, expedition.rover.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+      ctx.strokeStyle = `rgba(255, 217, 142, ${a * 0.72})`;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, 18 + (1 - a) * 34, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Directional brass compass chevrons toward remaining uncollected sites
+    for (const site of planet.sites) {
+      if (!site.revealed || site.collected) continue;
+      const sx = site.nx * expedition.terrain.width;
+      const sy = site.ny * expedition.terrain.height;
+      const ang = Math.atan2(sy - expedition.rover.y, sx - expedition.rover.x);
+      const dist = Math.hypot(sx - expedition.rover.x, sy - expedition.rover.y);
+      if (dist > 70) {
+        const cxR = expedition.rover.x + Math.cos(ang) * 34;
+        const cyR = expedition.rover.y + Math.sin(ang) * 34;
+        ctx.save();
+        ctx.translate(cxR, cyR);
+        ctx.rotate(ang);
+        ctx.fillStyle = 'rgba(255, 217, 142, 0.75)';
+        ctx.beginPath();
+        ctx.moveTo(6, 0);
+        ctx.lineTo(-3, 3.5);
+        ctx.lineTo(-3, -3.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
     for (const ping of expedition.pings ?? []) {
       const alpha = 1 - ping.age / ping.duration;
       ctx.beginPath();
@@ -1150,6 +1228,27 @@ export function createGameRenderer(canvas, system) {
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.fillText(`${planet.name.toUpperCase()} SURFACE · COMPASS-4 ROVER`, ox + 22, oy + 28);
+
+    // Live rover terrain elevation telemetry pill in top-right of surface frame
+    const elev = sampleElevation(
+      expedition.terrain.heightmap,
+      expedition.rover.x / expedition.terrain.width,
+      expedition.rover.y / expedition.terrain.height
+    );
+    const altM = Math.round(elev * 1200 - 220);
+    const tempC = planet.biome === 'basalt' ? '+412°C' : planet.biome === 'glacier' ? '-148°C' : '-34°C';
+    const teleTxt = `ELEV ${altM >= 0 ? '+' : ''}${altM}m · ${tempC}`;
+    ctx.font = '700 11px "SF Mono", ui-monospace, monospace';
+    const teleW = ctx.measureText(teleTxt).width + 20;
+    ctx.fillStyle = 'rgba(9, 16, 32, 0.88)';
+    ctx.beginPath();
+    ctx.roundRect(ox + mapW - teleW - 12, oy + 12, teleW, 30, 7);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(240, 185, 91, 0.45)';
+    ctx.stroke();
+    ctx.fillStyle = PALETTE.teal;
+    ctx.textAlign = 'center';
+    ctx.fillText(teleTxt, ox + mapW - teleW / 2 - 12, oy + 27);
     ctx.restore();
   }
 

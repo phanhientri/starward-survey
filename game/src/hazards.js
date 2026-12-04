@@ -70,11 +70,23 @@ export function createHazardField(system) {
     };
   });
 
+  const comet = {
+    name: 'Comet Halcyon',
+    orbitA: 1580,
+    orbitB: 960,
+    angle: -0.65,
+    speed: 0.085,
+    x: Math.cos(-0.65) * 1580,
+    y: Math.sin(-0.65) * 960,
+    sampled: false,
+  };
+
   return {
     beltRadius: GAME_CONFIG.asteroidBeltRadius,
     beltWidth: GAME_CONFIG.asteroidBeltWidth,
     asteroids,
     salvages,
+    comet,
     starScoopInner: system.star.radius + 36,
     starScoopOuter: system.star.radius + GAME_CONFIG.solarScoopBand,
   };
@@ -92,6 +104,12 @@ export function updateAsteroidBelt(hazardField, dt) {
     buoy.orbitAngle += buoy.orbitSpeed * dt;
     buoy.x = Math.cos(buoy.orbitAngle) * buoy.orbitRadius;
     buoy.y = Math.sin(buoy.orbitAngle) * buoy.orbitRadius;
+  }
+  if (hazardField.comet) {
+    const c = hazardField.comet;
+    c.angle += c.speed * dt;
+    c.x = Math.cos(c.angle) * c.orbitA;
+    c.y = Math.sin(c.angle) * c.orbitB;
   }
 }
 
@@ -132,6 +150,20 @@ export function collectNearbySalvage(ship, hazardField, onCollect) {
       if (typeof onCollect === 'function') onCollect(buoy);
       return buoy;
     }
+  }
+  return null;
+}
+
+export function sampleCometTail(ship, hazardField, onSample) {
+  const c = hazardField.comet;
+  if (!c || c.sampled) return null;
+  const tailAng = Math.atan2(c.y, c.x);
+  const tx = c.x + Math.cos(tailAng) * 48;
+  const ty = c.y + Math.sin(tailAng) * 48;
+  if (Math.hypot(ship.x - c.x, ship.y - c.y) <= 95 || Math.hypot(ship.x - tx, ship.y - ty) <= 75) {
+    c.sampled = true;
+    if (typeof onSample === 'function') onSample(c);
+    return c;
   }
   return null;
 }
@@ -250,6 +282,55 @@ export function renderHazardField(ctx, hazardField, ship, system, clock) {
     ctx.arc(rock.radius * 0.2, -rock.radius * 0.15, rock.radius * 0.24, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
+  }
+
+  // Comet Halcyon with glowing ice coma & dual anti-solar tail
+  if (hazardField.comet) {
+    const c = hazardField.comet;
+    const tailAng = Math.atan2(c.y, c.x);
+    ctx.save();
+    ctx.translate(c.x, c.y);
+    ctx.rotate(tailAng);
+
+    const ionTail = ctx.createLinearGradient(0, 0, 155, 0);
+    ionTail.addColorStop(0, 'rgba(130, 240, 255, 0.72)');
+    ionTail.addColorStop(0.5, 'rgba(79, 209, 197, 0.28)');
+    ionTail.addColorStop(1, 'rgba(79, 209, 197, 0)');
+    ctx.fillStyle = ionTail;
+    ctx.beginPath();
+    ctx.moveTo(0, -7);
+    ctx.lineTo(155, -24);
+    ctx.lineTo(155, 24);
+    ctx.lineTo(0, 7);
+    ctx.closePath();
+    ctx.fill();
+
+    const dustTail = ctx.createLinearGradient(0, 0, 110, 16);
+    dustTail.addColorStop(0, 'rgba(255, 217, 142, 0.55)');
+    dustTail.addColorStop(1, 'rgba(255, 217, 142, 0)');
+    ctx.fillStyle = dustTail;
+    ctx.beginPath();
+    ctx.moveTo(0, -4);
+    ctx.lineTo(110, 2);
+    ctx.lineTo(110, 26);
+    ctx.lineTo(0, 5);
+    ctx.closePath();
+    ctx.fill();
+
+    const coma = ctx.createRadialGradient(0, 0, 2, 0, 0, 22);
+    coma.addColorStop(0, '#ffffff');
+    coma.addColorStop(0.45, '#a6fff4');
+    coma.addColorStop(1, 'rgba(79, 209, 197, 0)');
+    ctx.fillStyle = coma;
+    ctx.beginPath();
+    ctx.arc(0, 0, 22, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.fillStyle = c.sampled ? PALETTE.muted : PALETTE.teal;
+    ctx.font = '700 10px "SF Mono", ui-monospace, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(c.sampled ? 'COMET HALCYON (SAMPLED)' : 'COMET HALCYON · SCOOP TAIL', c.x, c.y - 24);
   }
 
   ctx.restore();

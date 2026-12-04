@@ -129,6 +129,37 @@ export function recordSalvage(log, ship, buoy) {
   return entry;
 }
 
+export function recordCometSample(log, ship, comet) {
+  ship.fuel = Math.min(ship.maxFuel, ship.fuel + 12);
+  ship.hull = Math.min(ship.maxHull, ship.hull + 10);
+  log.samples += 2;
+  log.score += 150;
+
+  const entry = {
+    id: 'comet-halcyon',
+    planetId: 'comet-halcyon',
+    planetName: 'SOLAR COMET',
+    title: `${comet.name} Tail`,
+    kind: 'Volatile Plume',
+    note: 'Scooped sublimated water-ice and ionized deuterium directly from Halcyon coma.',
+    points: 150,
+    samples: 2,
+    rewardBadge: '+12F · +10 HULL',
+    cycle: Math.round(ship.cycles),
+  };
+
+  log.entries.unshift(entry);
+  log.banner = {
+    planetName: 'COMET TAIL SCOOP',
+    title: entry.title,
+    desc: entry.note,
+    rewardBadge: entry.rewardBadge,
+    points: 150,
+    timer: 3.8,
+  };
+  return entry;
+}
+
 export function evaluateExpeditionStatus(log, ship, mode) {
   if (log.ended) return log;
 

@@ -289,8 +289,14 @@ export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, h
     ctx.fillText(planet.name, px, py - pr - 11);
 
     ctx.font = '600 11px "SF Mono", ui-monospace, monospace';
+    const metaTxt = `${planet.au.toFixed(1)} AU · ${estFuel}F`;
+    const mw = ctx.measureText(metaTxt).width + 10;
+    ctx.fillStyle = 'rgba(6, 11, 22, 0.84)';
+    ctx.beginPath();
+    ctx.roundRect(px - mw / 2, py + pr + 5, mw, 16, 4);
+    ctx.fill();
     ctx.fillStyle = statusColor;
-    ctx.fillText(`${planet.au.toFixed(1)} AU · ${estFuel}F`, px, py + pr + 15);
+    ctx.fillText(metaTxt, px, py + pr + 16);
 
     const pipStart = px - ((totalSites - 1) * 10) / 2;
     for (let i = 0; i < totalSites; i++) {
@@ -364,7 +370,7 @@ export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, h
   ctx.stroke();
   ctx.restore();
 
-  // Salvage buoys in Asteroid Belt
+  // Salvage buoys & Comet Halcyon orbit in Asteroid Belt
   for (const buoy of hazardField?.salvages ?? []) {
     if (buoy.collected) continue;
     const bx = cx + buoy.x * scale;
@@ -374,6 +380,30 @@ export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, h
     ctx.rotate(Math.PI * 0.25);
     ctx.fillStyle = PALETTE.teal;
     ctx.fillRect(-3, -3, 6, 6);
+    ctx.restore();
+  }
+
+  if (hazardField?.comet) {
+    const c = hazardField.comet;
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, c.orbitA * scale, c.orbitB * scale, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(130, 240, 255, 0.16)';
+    ctx.setLineDash([4, 8]);
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    const comX = cx + c.x * scale;
+    const comY = cy + c.y * scale;
+    ctx.fillStyle = '#a6fff4';
+    ctx.beginPath();
+    ctx.arc(comX, comY, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(166, 255, 244, 0.85)';
+    ctx.font = '700 9px "SF Mono", ui-monospace, monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText('HALCYON', comX + 6, comY + 3);
     ctx.restore();
   }
 

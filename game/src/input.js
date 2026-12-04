@@ -7,6 +7,7 @@ export function createInputController(canvas, handlers) {
       brake: keys.has('KeyS') || keys.has('ArrowDown'),
       left: keys.has('KeyA') || keys.has('ArrowLeft'),
       right: keys.has('KeyD') || keys.has('ArrowRight'),
+      align: keys.has('KeyF'),
     };
   }
 

@@ -5,12 +5,13 @@ import {
   collectNearbySalvage,
   createHazardField,
   resolveAsteroidCollisions,
+  sampleCometTail,
   updateAsteroidBelt,
   updateSolarCoronaScoop,
 } from './hazards.js';
 import { createHudController } from './hud.js';
 import { createInputController } from './input.js';
-import { createSurveyLog, evaluateExpeditionStatus, recordDiscovery, recordSalvage } from './log.js';
+import { createSurveyLog, evaluateExpeditionStatus, recordCometSample, recordDiscovery, recordSalvage } from './log.js';
 import { createGameRenderer } from './render.js';
 import { createScanState, getRevealedSiteCount, triggerOrbitalScan, updateOrbitalScans } from './scan.js';
 import { hitTestStarMap } from './starmap.js';
@@ -255,6 +256,10 @@ export class StarwardSurveyApp {
         if (collided) this.sound.playImpact();
         collectNearbySalvage(this.state.ship, this.state.hazardField, (buoy) => {
           recordSalvage(this.state.log, this.state.ship, buoy);
+          this.sound.playDiscovery();
+        });
+        sampleCometTail(this.state.ship, this.state.hazardField, (comet) => {
+          recordCometSample(this.state.log, this.state.ship, comet);
           this.sound.playDiscovery();
         });
         updateSolarCoronaScoop(this.state.ship, this.state.system, clampedDt);

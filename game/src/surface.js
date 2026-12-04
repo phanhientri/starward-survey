@@ -98,6 +98,7 @@ export function createSurfaceExpedition(planet) {
     pings: [],
     bursts: [],
     floatingTexts: [],
+    extractionBeam: null,
     clock: 0,
   };
 }
@@ -280,6 +281,10 @@ export function updateSurfaceRover(expedition, planet, ship, inputState, dt, onE
     ft.life -= dt;
     if (ft.life <= 0) expedition.floatingTexts.splice(i, 1);
   }
+  if (expedition.extractionBeam) {
+    expedition.extractionBeam.life -= dt;
+    if (expedition.extractionBeam.life <= 0) expedition.extractionBeam = null;
+  }
 
   // Site extraction
   const activeSite = getActiveSiteInRange(rover, planet);
@@ -292,6 +297,12 @@ export function updateSurfaceRover(expedition, planet, ship, inputState, dt, onE
     if (rover.extractProgress >= 1) {
       rover.extractingSiteId = null;
       rover.extractProgress = 0;
+      expedition.extractionBeam = {
+        x: activeSite.nx * expedition.terrain.width,
+        y: activeSite.ny * expedition.terrain.height,
+        life: 1.8,
+        maxLife: 1.8,
+      };
       spawnExtractionBurst(expedition, activeSite, planet.colors[3]);
       if (typeof onExtractSite === 'function') {
         onExtractSite(activeSite);

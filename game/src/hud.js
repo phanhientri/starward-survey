@@ -213,7 +213,7 @@ export function createHudController(callbacks) {
             el.targetMeta.textContent = `${target.au.toFixed(1)} AU · Est. Fuel: ${est} · Logged: ${done}/${target.sites.length} · VEL ${speed} m/s`;
           }
         }
-        el.controlsHint.textContent = 'W/↑ Thrust · A/D Turn · S Brake · Space Scan · E Land · M Star Map';
+        el.controlsHint.textContent = 'W/↑ Thrust · A/D Turn · F Align · S Brake · Space Scan · E Land · M Map';
       }
 
       // Celebratory discovery banner
