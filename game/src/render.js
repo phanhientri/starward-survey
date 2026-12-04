@@ -446,6 +446,9 @@ export function createGameRenderer(canvas, system) {
       if (!site.revealed) continue;
       const sx = site.nx * tw, sy = site.ny * th;
       drawSiteLandmark(ctx, site, sx, sy, planet, clock);
+      if (!site.collected && rover.extractingSiteId !== site.id && hypot(sx - rover.x, sy - rover.y) < 140) {
+        ctx.save(); ctx.setLineDash([4, 4]); strokeCircle(ctx, sx, sy, C.extractionRadius, tealA(0.35), 1.2); ctx.restore();
+      }
       if (state.hoveredSiteId === site.id && !site.collected) {
         strokeCircle(ctx, sx, sy, 25 + sin(clock * 8) * 1.5, gold, 1.8);
         ctx.strokeStyle = gold; ctx.lineWidth = 1.6;

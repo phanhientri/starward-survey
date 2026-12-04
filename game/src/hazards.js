@@ -115,6 +115,8 @@ export function renderHazardField(ctx, hazardField, ship, system, clock) {
     ctx.strokeStyle = linGrad(ctx, sx, sy, ship.x, ship.y, [[0, `rgba(255,217,142,${0.85 * pulse})`], [1, tealA(0.75)]]); ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(sx, sy);
     ctx.quadraticCurveTo((sx + ship.x) * 0.5 + sin(clock * 9) * 18, (sy + ship.y) * 0.5 + cos(clock * 9) * 18, ship.x, ship.y); ctx.stroke();
     label(ctx, 'SOLAR SCOOP ACTIVE +FUEL', ship.x, ship.y - 30, gold, `700 11px ${MONO}`);
+  } else if (ship.fuel < ship.maxFuel - 5 && hypot(ship.x - star.x, ship.y - star.y) < hazardField.starScoopOuter + 120) {
+    label(ctx, 'CORONA SCOOP ZONE', star.x, star.y - hazardField.starScoopOuter - 10, gold, `700 10px ${MONO}`);
   }
   for (const buoy of hazardField.salvages ?? []) {
     if (buoy.collected) continue;
