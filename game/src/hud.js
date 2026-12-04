@@ -55,6 +55,10 @@ export function createHudController(callbacks) {
   el.btnLand.addEventListener('click', () => callbacks.onPrimaryAction?.());
   el.btnMap.addEventListener('click', () => callbacks.onToggleMap?.());
   el.btnAudio.addEventListener('click', () => callbacks.onToggleAudio?.());
+  el.logEntries.addEventListener('click', (e) => {
+    const card = e.target.closest('.log-card[data-planet-id]');
+    if (card?.dataset.planetId) callbacks.onSelectPlanet?.(card.dataset.planetId);
+  });
 
   let renderedLogCount = -1;
   let renderedUpgradesKey = '';
@@ -73,26 +77,12 @@ export function createHudController(callbacks) {
 
   function renderLogEntries(entries) {
     if (entries.length === 0) {
-      el.logEntries.innerHTML =
-        '<div class="log-empty">Sweep a planet with orbital sonar [Space] and land [E] to log surface anomalies.</div>';
+      el.logEntries.innerHTML = '<div class="log-empty">Sweep a planet with orbital sonar [Space] and land [E] to log surface anomalies.</div>';
       return;
     }
-
-    el.logEntries.innerHTML = entries
-      .slice(0, 8)
-      .map(
-        (entry, idx) => `
-      <div class="log-card ${idx === 0 ? 'latest' : ''}">
-        <div class="log-card-top">
-          <span class="log-planet">${entry.planetName}</span>
-          <span class="log-pts">+${entry.points} PTS</span>
-        </div>
-        <div class="log-title">${entry.title}</div>
-        <div class="log-note">${entry.note}</div>
-        ${entry.rewardBadge ? `<span class="log-reward">${entry.rewardBadge}</span>` : ''}
-      </div>`
-      )
-      .join('');
+    el.logEntries.innerHTML = entries.slice(0, 8).map((entry, idx) =>
+      `<div class="log-card ${idx === 0 ? 'latest' : ''}"${entry.planetId && entry.planetId !== 'deep-space' && entry.planetId !== 'comet-halcyon' ? ` data-planet-id="${entry.planetId}" title="Click to lock ${entry.planetName}"` : ''}><div class="log-card-top"><span class="log-planet">${entry.planetName}</span><span class="log-pts">+${entry.points} PTS</span></div><div class="log-title">${entry.title}</div><div class="log-note">${entry.note}</div>${entry.rewardBadge ? `<span class="log-reward">${entry.rewardBadge}</span>` : ''}</div>`
+    ).join('');
   }
 
   function rankTitle(count, victory) {
@@ -133,7 +123,7 @@ export function createHudController(callbacks) {
         surface: 'SURFACE ROVER',
         starmap: 'ASTROLABE MAP',
       };
-      setTxt(el.modePill, modeLabels[mode] ?? 'ORBITAL FLIGHT');
+      setTxt(el.modePill, state.paused ? 'PAUSED [P]' : (modeLabels[mode] ?? 'ORBITAL FLIGHT'));
 
       const fuelInt = Math.ceil(ship.fuel);
       const pct = Math.max(0, Math.min(100, (ship.fuel / ship.maxFuel) * 100));
@@ -211,7 +201,7 @@ export function createHudController(callbacks) {
         if (orbiting) {
           const rev = getRevealedSiteCount(orbiting);
           el.btnLand.disabled = !canLand;
-          setTxt(el.btnLand, canLand ? `LAND ${orbiting.name.toUpperCase()} [E]` : rev === 0 ? 'SCAN FIRST [Space]' : 'LOW FUEL (<4)');
+          setTxt(el.btnLand, canLand ? `LAND ${orbiting.name.toUpperCase()} [E]` : rev === 0 ? 'SCAN FIRST [Space]' : `LOW FUEL (<${GAME_CONFIG.landingFuelCost})`);
           const done = orbiting.sites.filter((s) => s.collected).length;
           setTxt(el.targetName, `${orbiting.name} (In Orbit)`);
           setTxt(el.targetMeta, `${orbiting.au.toFixed(1)} AU · Scanned: ${rev}/3 · Logged: ${done}/3 · VEL ${speed} m/s`);
@@ -265,23 +255,11 @@ export function createHudController(callbacks) {
           el.summarySamples.textContent = String(log.samples);
           el.summaryWorlds.textContent = `${log.completedWorldIds.size} / ${system.planets.length}`;
           if (el.summaryCommendations) {
-            const medals = computeCommendations(log, system, state.hazardField);
-            el.summaryCommendations.innerHTML = medals
-              .map((m) => `<span class="commend-badge">${m}</span>`)
-              .join('');
+            el.summaryCommendations.innerHTML = computeCommendations(log, system, state.hazardField).map((m) => `<span class="commend-badge">${m}</span>`).join('');
           }
-          el.summaryLogList.innerHTML = log.entries
-            .map(
-              (entry) => `
-            <div class="log-card">
-              <div class="log-card-top">
-                <span class="log-planet">${entry.planetName}</span>
-                <span class="log-pts">+${entry.points}</span>
-              </div>
-              <div class="log-title">${entry.title}</div>
-            </div>`
-            )
-            .join('');
+          el.summaryLogList.innerHTML = log.entries.map((entry) =>
+            `<div class="log-card"><div class="log-card-top"><span class="log-planet">${entry.planetName}</span><span class="log-pts">+${entry.points}</span></div><div class="log-title">${entry.title}</div></div>`
+          ).join('');
         }
       } else {
         el.summaryOverlay.classList.add('hidden');

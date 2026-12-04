@@ -189,115 +189,48 @@ export function bakePlanetSprites(planets) {
 }
 
 export function drawAstrolabeShip(ctx, x, y, angle, thrusting, braking, clock, scale = 1) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(angle);
-  ctx.scale(scale, scale);
+  ctx.save(); ctx.translate(x, y); ctx.rotate(angle); ctx.scale(scale, scale);
 
   if (thrusting) {
-    const flicker = 0.88 + Math.sin(clock * 48) * 0.18;
+    const fl = 0.88 + Math.sin(clock * 48) * 0.18;
     for (const py of [-7.8, 7.8]) {
-      const outer = ctx.createLinearGradient(-15, py, -15 - 52 * flicker, py);
-      outer.addColorStop(0, 'rgba(79, 209, 197, 0.94)');
-      outer.addColorStop(0.45, 'rgba(240, 185, 91, 0.56)');
-      outer.addColorStop(1, 'rgba(79, 209, 197, 0)');
-      ctx.fillStyle = outer;
-      ctx.beginPath();
-      ctx.moveTo(-14, py - 5.2);
-      ctx.lineTo(-14 - 52 * flicker, py);
-      ctx.lineTo(-14, py + 5.2);
-      ctx.closePath();
-      ctx.fill();
-
-      const core = ctx.createLinearGradient(-15, py, -15 - 30 * flicker, py);
-      core.addColorStop(0, '#fff9de');
-      core.addColorStop(0.55, '#a6fff4');
-      core.addColorStop(1, 'rgba(255, 255, 255, 0)');
-      ctx.fillStyle = core;
-      ctx.beginPath();
-      ctx.moveTo(-14, py - 2.4);
-      ctx.lineTo(-14 - 30 * flicker, py);
-      ctx.lineTo(-14, py + 2.4);
-      ctx.closePath();
-      ctx.fill();
+      const outer = ctx.createLinearGradient(-15, py, -15 - 52 * fl, py);
+      outer.addColorStop(0, 'rgba(79, 209, 197, 0.94)'); outer.addColorStop(0.45, 'rgba(240, 185, 91, 0.56)'); outer.addColorStop(1, 'rgba(79, 209, 197, 0)');
+      ctx.fillStyle = outer; ctx.beginPath(); ctx.moveTo(-14, py - 5.2); ctx.lineTo(-14 - 52 * fl, py); ctx.lineTo(-14, py + 5.2); ctx.closePath(); ctx.fill();
+      const core = ctx.createLinearGradient(-15, py, -15 - 30 * fl, py);
+      core.addColorStop(0, '#fff9de'); core.addColorStop(0.55, '#a6fff4'); core.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = core; ctx.beginPath(); ctx.moveTo(-14, py - 2.4); ctx.lineTo(-14 - 30 * fl, py); ctx.lineTo(-14, py + 2.4); ctx.closePath(); ctx.fill();
     }
   } else if (braking) {
     ctx.fillStyle = 'rgba(240, 185, 91, 0.78)';
-    ctx.beginPath();
-    ctx.moveTo(15, -4);
-    ctx.lineTo(26, -8);
-    ctx.lineTo(21, -2);
-    ctx.closePath();
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(15, 4);
-    ctx.lineTo(26, 8);
-    ctx.lineTo(21, 2);
-    ctx.closePath();
-    ctx.fill();
+    for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(15, 4 * s); ctx.lineTo(26, 8 * s); ctx.lineTo(21, 2 * s); ctx.closePath(); ctx.fill(); }
   }
 
-  ctx.fillStyle = '#dce7f7';
-  ctx.strokeStyle = '#1b2b48';
-  ctx.lineWidth = 1.4;
+  ctx.fillStyle = '#dce7f7'; ctx.strokeStyle = '#1b2b48'; ctx.lineWidth = 1.4;
   for (const py of [-8, 8]) {
-    ctx.beginPath();
-    ctx.moveTo(14, py - 2.3);
-    ctx.lineTo(18, py);
-    ctx.lineTo(14, py + 2.3);
-    ctx.lineTo(-14, py + 3.2);
-    ctx.lineTo(-16, py);
-    ctx.lineTo(-14, py - 3.2);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = PALETTE.brass;
-    ctx.fillRect(-17, py - 2.6, 3.6, 5.2);
-    ctx.fillStyle = '#dce7f7';
+    ctx.beginPath(); ctx.moveTo(14, py - 2.3); ctx.lineTo(18, py); ctx.lineTo(14, py + 2.3);
+    ctx.lineTo(-14, py + 3.2); ctx.lineTo(-16, py); ctx.lineTo(-14, py - 3.2); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = PALETTE.brass; ctx.fillRect(-17, py - 2.6, 3.6, 5.2); ctx.fillStyle = '#dce7f7';
   }
 
-  ctx.fillStyle = '#8aa1c4';
-  ctx.fillRect(-6, -9.5, 8, 19);
-  ctx.fillStyle = PALETTE.brass;
-  ctx.fillRect(-3, -10.5, 2.6, 21);
-
-  ctx.strokeStyle = PALETTE.brassBright;
-  ctx.lineWidth = 1.7;
-  ctx.beginPath();
-  ctx.arc(4, -12.5, 4.5, Math.PI * 0.15, Math.PI * 0.95);
-  ctx.stroke();
-  ctx.fillStyle = PALETTE.teal;
-  ctx.beginPath();
-  ctx.arc(4, -13.5, 1.6, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.fillStyle = '#8aa1c4'; ctx.fillRect(-6, -9.5, 8, 19);
+  ctx.fillStyle = PALETTE.brass; ctx.fillRect(-3, -10.5, 2.6, 21);
+  ctx.strokeStyle = PALETTE.brassBright; ctx.lineWidth = 1.7;
+  ctx.beginPath(); ctx.arc(4, -12.5, 4.5, Math.PI * 0.15, Math.PI * 0.95); ctx.stroke();
+  fillCircle(ctx, 4, -13.5, 1.6, PALETTE.teal);
 
   ctx.fillStyle = PALETTE.ivory;
-  ctx.beginPath();
-  ctx.moveTo(21, 0);
-  ctx.lineTo(4, 5.6);
-  ctx.lineTo(-11, 4.5);
-  ctx.lineTo(-11, -4.5);
-  ctx.lineTo(4, -5.6);
-  ctx.closePath();
-  ctx.fill();
-  ctx.strokeStyle = '#19263e';
-  ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(21, 0); ctx.lineTo(4, 5.6); ctx.lineTo(-11, 4.5); ctx.lineTo(-11, -4.5); ctx.lineTo(4, -5.6); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#19263e'; ctx.stroke();
 
   const canopy = ctx.createLinearGradient(0, -3, 12, 3);
-  canopy.addColorStop(0, PALETTE.teal);
-  canopy.addColorStop(1, PALETTE.brassBright);
-  ctx.fillStyle = canopy;
-  ctx.beginPath();
-  ctx.ellipse(6, 0, 5.6, 2.9, 0, 0, Math.PI * 2);
-  ctx.fill();
+  canopy.addColorStop(0, PALETTE.teal); canopy.addColorStop(1, PALETTE.brassBright);
+  ctx.fillStyle = canopy; ctx.beginPath(); ctx.ellipse(6, 0, 5.6, 2.9, 0, 0, Math.PI * 2); ctx.fill();
 
-  const blink = 0.55 + 0.45 * Math.sin(clock * 6);
-  ctx.globalAlpha = blink;
+  ctx.globalAlpha = 0.55 + 0.45 * Math.sin(clock * 6);
   fillCircle(ctx, -2, -10.2, 1.4, PALETTE.coral);
   fillCircle(ctx, -2, 10.2, 1.4, PALETTE.teal);
-  ctx.globalAlpha = 1;
-  ctx.restore();
+  ctx.globalAlpha = 1; ctx.restore();
 }
 
 export function drawCompassRover(ctx, rover, clock) {
@@ -395,55 +328,34 @@ export function createGameRenderer(canvas, system) {
   const stars = createStarfield(300);
   const planetSprites = bakePlanetSprites(system.planets);
   const nebulaCanvas = bakeNebulaCanvas(320, 200);
+  let cachedBg = null, cachedBgW = 0, cachedBgH = 0;
 
   function drawBackdrop(width, height, camX, camY, clock) {
-    const bg = ctx.createRadialGradient(width * 0.32, height * 0.45, 40, width * 0.5, height * 0.5, width * 0.9);
-    bg.addColorStop(0, '#132140');
-    bg.addColorStop(0.55, '#0a1224');
-    bg.addColorStop(1, '#040711');
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, width, height);
+    if (!cachedBg || cachedBgW !== width || cachedBgH !== height) {
+      cachedBgW = width; cachedBgH = height;
+      cachedBg = ctx.createRadialGradient(width * 0.32, height * 0.45, 40, width * 0.5, height * 0.5, width * 0.9);
+      cachedBg.addColorStop(0, '#132140'); cachedBg.addColorStop(0.55, '#0a1224'); cachedBg.addColorStop(1, '#040711');
+    }
+    ctx.fillStyle = cachedBg; ctx.fillRect(0, 0, width, height);
 
-    ctx.save();
-    ctx.globalAlpha = 0.42;
-    ctx.drawImage(nebulaCanvas, -camX * 0.015, -camY * 0.015, width + 60, height + 60);
-    ctx.restore();
-
-    const n1x = width * 0.25 - camX * 0.04;
-    const n1y = height * 0.38 - camY * 0.04;
+    ctx.save(); ctx.globalAlpha = 0.42; ctx.drawImage(nebulaCanvas, -camX * 0.015, -camY * 0.015, width + 60, height + 60); ctx.restore();
+    const n1x = width * 0.25 - camX * 0.04, n1y = height * 0.38 - camY * 0.04;
     const neb1 = ctx.createRadialGradient(n1x, n1y, 20, n1x, n1y, 420);
-    neb1.addColorStop(0, 'rgba(79, 209, 197, 0.11)');
-    neb1.addColorStop(1, 'rgba(79, 209, 197, 0)');
-    ctx.fillStyle = neb1;
-    ctx.fillRect(0, 0, width, height);
-
-    const n2x = width * 0.72 - camX * 0.03;
-    const n2y = height * 0.65 - camY * 0.03;
+    neb1.addColorStop(0, 'rgba(79, 209, 197, 0.11)'); neb1.addColorStop(1, 'rgba(79, 209, 197, 0)');
+    ctx.fillStyle = neb1; ctx.fillRect(0, 0, width, height);
+    const n2x = width * 0.72 - camX * 0.03, n2y = height * 0.65 - camY * 0.03;
     const neb2 = ctx.createRadialGradient(n2x, n2y, 20, n2x, n2y, 440);
-    neb2.addColorStop(0, 'rgba(224, 122, 71, 0.1)');
-    neb2.addColorStop(1, 'rgba(224, 122, 71, 0)');
-    ctx.fillStyle = neb2;
-    ctx.fillRect(0, 0, width, height);
-
+    neb2.addColorStop(0, 'rgba(224, 122, 71, 0.1)'); neb2.addColorStop(1, 'rgba(224, 122, 71, 0)');
+    ctx.fillStyle = neb2; ctx.fillRect(0, 0, width, height);
     for (let idx = 0; idx < stars.length; idx++) {
       const s = stars[idx];
       const sx = ((s.x - camX * s.depth) % (width + 120) + (width + 120)) % (width + 120) - 60;
       const sy = ((s.y - camY * s.depth) % (height + 120) + (height + 120)) % (height + 120) - 60;
-      const twinkle = 0.55 + 0.45 * Math.sin(clock * 2.1 + s.phase);
-      ctx.globalAlpha = twinkle;
-      ctx.fillStyle = s.color;
-      ctx.beginPath();
-      ctx.arc(sx, sy, s.size, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.globalAlpha = 0.55 + 0.45 * Math.sin(clock * 2.1 + s.phase);
+      fillCircle(ctx, sx, sy, s.size, s.color);
       if (idx % 24 === 0 && s.size > 1.7) {
-        ctx.strokeStyle = s.color;
-        ctx.lineWidth = 0.8;
-        ctx.beginPath();
-        ctx.moveTo(sx - 6, sy);
-        ctx.lineTo(sx + 6, sy);
-        ctx.moveTo(sx, sy - 6);
-        ctx.lineTo(sx, sy + 6);
-        ctx.stroke();
+        ctx.strokeStyle = s.color; ctx.lineWidth = 0.8;
+        ctx.beginPath(); ctx.moveTo(sx - 6, sy); ctx.lineTo(sx + 6, sy); ctx.moveTo(sx, sy - 6); ctx.lineTo(sx, sy + 6); ctx.stroke();
       }
     }
     ctx.globalAlpha = 1;
@@ -591,6 +503,12 @@ export function createGameRenderer(canvas, system) {
       ctx.lineWidth = 1.5 + ratio * 2.4; ctx.stroke();
     }
     for (const s of ship.sparks) fillCircle(ctx, s.x, s.y, 2.3 * Math.max(0, s.life / s.maxLife) + 0.6, `rgba(255, 217, 142, ${Math.max(0, s.life / s.maxLife)})`);
+    if (ship.gravityAssist) {
+      ctx.save(); ctx.translate(ship.x, ship.y); ctx.rotate(ship.angle);
+      ctx.strokeStyle = 'rgba(79, 209, 197, 0.72)'; ctx.lineWidth = 2;
+      for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(-4, 0, 27, s * 0.22, s * 0.92, s < 0); ctx.stroke(); }
+      ctx.restore();
+    }
     drawAstrolabeShip(ctx, ship.x, ship.y, ship.angle, ship.thrusting, ship.braking, clock, 1.18);
 
     const target = getPlanetById(system, ship.targetPlanetId);
@@ -706,7 +624,12 @@ export function createGameRenderer(canvas, system) {
     ctx.globalAlpha = 1;
     if (expedition.rover.waypoint) strokeCircle(ctx, expedition.rover.waypoint.x, expedition.rover.waypoint.y, 8, PALETTE.brassBright, 1.6);
     drawCompassRover(ctx, expedition.rover, clock);
-    for (const w of expedition.weather ?? []) { ctx.globalAlpha = w.alpha; fillCircle(ctx, w.x, w.y, w.size, planet.colors[3]); }
+    const wColor = planet.biome === 'basalt' ? '#ffb26b' : planet.biome === 'marsh' ? '#4fd1c5' : planet.biome === 'glacier' ? '#dcf2ff' : planet.biome === 'obsidian' ? '#dfcfff' : planet.colors[3];
+    for (const w of expedition.weather ?? []) {
+      ctx.globalAlpha = w.alpha;
+      if (planet.biome === 'canyon') { ctx.fillStyle = wColor; ctx.fillRect(w.x, w.y, w.size * 3.2, 1.3); }
+      else fillCircle(ctx, w.x, w.y, w.size, wColor);
+    }
     ctx.globalAlpha = 1;
     if (expedition.rover.hazardExposure > 0.05) {
       ctx.strokeStyle = `rgba(242, 95, 92, ${expedition.rover.hazardExposure * 0.85})`; ctx.lineWidth = 8; ctx.strokeRect(4, 4, expedition.terrain.width - 8, expedition.terrain.height - 8);
@@ -723,7 +646,8 @@ export function createGameRenderer(canvas, system) {
     ctx.fillText(`${planet.name.toUpperCase()} SURFACE · COMPASS-4 ROVER`, ox + 22, oy + 28);
 
     const elev = sampleElevation(expedition.terrain.heightmap, expedition.rover.x / expedition.terrain.width, expedition.rover.y / expedition.terrain.height);
-    const altM = Math.round(elev * 1200 - 220), tempC = planet.biome === 'basalt' ? '+412°C' : planet.biome === 'glacier' ? '-148°C' : '-34°C';
+    const biomeTemps = { basalt: '+412°C', marsh: '+28°C', canyon: '+46°C', glacier: '-148°C', obsidian: '-62°C', relic: '-214°C' };
+    const altM = Math.round(elev * 1200 - 220), tempC = biomeTemps[planet.biome] ?? '-34°C';
     const nextD = getNearestUncollectedDist(expedition.rover, planet);
     const teleTxt = `ELEV ${altM >= 0 ? '+' : ''}${altM}m · ${tempC}${nextD !== null ? ` · NEXT ${Math.round(nextD)}m` : ' · COMPLETE'}`;
     ctx.font = '700 11px "SF Mono", ui-monospace, monospace';
@@ -767,6 +691,16 @@ export function createGameRenderer(canvas, system) {
         renderSurfaceScene(width, height, state);
       } else {
         renderOrbitalScene(width, height, state);
+      }
+      if (state.paused) {
+        ctx.save(); ctx.fillStyle = 'rgba(7, 11, 22, 0.58)'; ctx.fillRect(0, 0, width, height);
+        const pw = 360, ph = 52, px = (width - pw) * 0.5, py = (height - ph) * 0.5;
+        ctx.fillStyle = 'rgba(11, 18, 34, 0.94)'; ctx.strokeStyle = PALETTE.brass; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 10); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = PALETTE.brassBright; ctx.font = '700 13px "SF Mono", ui-monospace, monospace';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('EXPEDITION PAUSED · PRESS [P] TO RESUME', width * 0.5, height * 0.5);
+        ctx.restore();
       }
       if (state.transitionAlpha > 0.01) {
         ctx.fillStyle = `rgba(7, 11, 22, ${state.transitionAlpha.toFixed(3)})`;

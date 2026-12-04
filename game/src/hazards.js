@@ -34,62 +34,24 @@ export function createHazardField(system) {
   for (let i = 0; i < count; i++) {
     const baseAngle = (i / count) * Math.PI * 2 + (rand() - 0.5) * 0.14;
     const orbitRadius = GAME_CONFIG.asteroidBeltRadius + (rand() - 0.5) * GAME_CONFIG.asteroidBeltWidth;
-    const radius = 11 + rand() * 16;
-    const verts = [];
-    const sides = 7 + Math.floor(rand() * 3);
+    const radius = 11 + rand() * 16, verts = [], sides = 7 + Math.floor(rand() * 3);
     for (let v = 0; v < sides; v++) {
-      const a = (v / sides) * Math.PI * 2;
-      const r = radius * (0.72 + rand() * 0.38);
+      const a = (v / sides) * Math.PI * 2, r = radius * (0.72 + rand() * 0.38);
       verts.push({ x: Math.cos(a) * r, y: Math.sin(a) * r });
     }
     asteroids.push({
-      id: `rock-${i}`,
-      orbitRadius,
-      orbitAngle: baseAngle,
+      id: `rock-${i}`, orbitRadius, orbitAngle: baseAngle,
       orbitSpeed: (0.012 + rand() * 0.015) * (i % 2 === 0 ? 1 : 0.8),
-      spin: rand() * Math.PI * 2,
-      spinSpeed: (rand() - 0.5) * 1.4,
-      radius,
-      verts,
-      x: Math.cos(baseAngle) * orbitRadius,
-      y: Math.sin(baseAngle) * orbitRadius,
+      spin: rand() * Math.PI * 2, spinSpeed: (rand() - 0.5) * 1.4,
+      radius, verts, x: Math.cos(baseAngle) * orbitRadius, y: Math.sin(baseAngle) * orbitRadius,
     });
   }
-
   const salvages = SALVAGE_TEMPLATES.map((tpl, idx) => {
-    const angle = 0.85 + idx * 2.05;
-    const orbitRadius = GAME_CONFIG.asteroidBeltRadius + (idx - 1) * 38;
-    return {
-      ...tpl,
-      orbitAngle: angle,
-      orbitRadius,
-      orbitSpeed: 0.014,
-      x: Math.cos(angle) * orbitRadius,
-      y: Math.sin(angle) * orbitRadius,
-      collected: false,
-    };
+    const angle = 0.85 + idx * 2.05, orbitRadius = GAME_CONFIG.asteroidBeltRadius + (idx - 1) * 38;
+    return { ...tpl, orbitAngle: angle, orbitRadius, orbitSpeed: 0.014, x: Math.cos(angle) * orbitRadius, y: Math.sin(angle) * orbitRadius, collected: false };
   });
-
-  const comet = {
-    name: 'Comet Halcyon',
-    orbitA: 1580,
-    orbitB: 960,
-    angle: -0.65,
-    speed: 0.085,
-    x: Math.cos(-0.65) * 1580,
-    y: Math.sin(-0.65) * 960,
-    sampled: false,
-  };
-
-  return {
-    beltRadius: GAME_CONFIG.asteroidBeltRadius,
-    beltWidth: GAME_CONFIG.asteroidBeltWidth,
-    asteroids,
-    salvages,
-    comet,
-    starScoopInner: system.star.radius + 36,
-    starScoopOuter: system.star.radius + GAME_CONFIG.solarScoopBand,
-  };
+  const comet = { name: 'Comet Halcyon', orbitA: 1580, orbitB: 960, angle: -0.65, speed: 0.085, x: Math.cos(-0.65) * 1580, y: Math.sin(-0.65) * 960, sampled: false };
+  return { beltRadius: GAME_CONFIG.asteroidBeltRadius, beltWidth: GAME_CONFIG.asteroidBeltWidth, asteroids, salvages, comet, starScoopInner: system.star.radius + 36, starScoopOuter: system.star.radius + GAME_CONFIG.solarScoopBand };
 }
 
 export function updateAsteroidBelt(hazardField, dt) {
@@ -169,93 +131,48 @@ export function sampleCometTail(ship, hazardField, onSample) {
 }
 
 export function updateSolarCoronaScoop(ship, system, dt) {
-  const dx = ship.x - system.star.x;
-  const dy = ship.y - system.star.y;
-  const dist = Math.hypot(dx, dy);
-  const inner = system.star.radius + 36;
-  const outer = system.star.radius + GAME_CONFIG.solarScoopBand;
-
+  const dx = ship.x - system.star.x, dy = ship.y - system.star.y, dist = Math.hypot(dx, dy);
+  const inner = system.star.radius + 36, outer = system.star.radius + GAME_CONFIG.solarScoopBand;
   if (dist >= inner && dist <= outer && ship.fuel < ship.maxFuel) {
     ship.scooping = true;
     ship.fuel = Math.min(ship.maxFuel, ship.fuel + GAME_CONFIG.solarScoopRate * dt);
-    const nx = dx / (dist || 1);
-    const ny = dy / (dist || 1);
-    ship.vx += nx * 36 * dt;
-    ship.vy += ny * 36 * dt;
+    const nx = dx / (dist || 1), ny = dy / (dist || 1);
+    ship.vx += nx * 36 * dt; ship.vy += ny * 36 * dt;
     return true;
   }
-
   ship.scooping = false;
   return false;
 }
 
 export function renderHazardField(ctx, hazardField, ship, system, clock) {
   ctx.save();
-  ctx.beginPath();
-  ctx.arc(system.star.x, system.star.y, hazardField.starScoopOuter, 0, Math.PI * 2);
-  ctx.setLineDash([6, 8]);
-  ctx.strokeStyle = ship.scooping ? 'rgba(255, 217, 142, 0.72)' : 'rgba(240, 185, 91, 0.28)';
-  ctx.lineWidth = ship.scooping ? 2 : 1.2;
-  ctx.stroke();
-  ctx.setLineDash([]);
+  ctx.beginPath(); ctx.arc(system.star.x, system.star.y, hazardField.starScoopOuter, 0, Math.PI * 2);
+  ctx.setLineDash([6, 8]); ctx.strokeStyle = ship.scooping ? 'rgba(255, 217, 142, 0.72)' : 'rgba(240, 185, 91, 0.28)';
+  ctx.lineWidth = ship.scooping ? 2 : 1.2; ctx.stroke(); ctx.setLineDash([]);
 
   if (ship.scooping) {
     const ang = Math.atan2(ship.y - system.star.y, ship.x - system.star.x);
-    const sx = system.star.x + Math.cos(ang) * system.star.radius;
-    const sy = system.star.y + Math.sin(ang) * system.star.radius;
-    const pulse = 0.65 + 0.35 * Math.sin(clock * 20);
-    const grad = ctx.createLinearGradient(sx, sy, ship.x, ship.y);
-    grad.addColorStop(0, `rgba(255, 217, 142, ${0.85 * pulse})`);
-    grad.addColorStop(1, 'rgba(79, 209, 197, 0.75)');
-    ctx.strokeStyle = grad;
-    ctx.lineWidth = 3.5;
-    ctx.beginPath();
-    ctx.moveTo(sx, sy);
-    ctx.quadraticCurveTo(
-      (sx + ship.x) * 0.5 + Math.sin(clock * 9) * 18,
-      (sy + ship.y) * 0.5 + Math.cos(clock * 9) * 18,
-      ship.x,
-      ship.y
-    );
+    const sx = system.star.x + Math.cos(ang) * system.star.radius, sy = system.star.y + Math.sin(ang) * system.star.radius;
+    const pulse = 0.65 + 0.35 * Math.sin(clock * 20), grad = ctx.createLinearGradient(sx, sy, ship.x, ship.y);
+    grad.addColorStop(0, `rgba(255, 217, 142, ${0.85 * pulse})`); grad.addColorStop(1, 'rgba(79, 209, 197, 0.75)');
+    ctx.strokeStyle = grad; ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.moveTo(sx, sy);
+    ctx.quadraticCurveTo((sx + ship.x) * 0.5 + Math.sin(clock * 9) * 18, (sy + ship.y) * 0.5 + Math.cos(clock * 9) * 18, ship.x, ship.y);
     ctx.stroke();
-
-    ctx.fillStyle = PALETTE.brassBright;
-    ctx.font = '700 11px "SF Mono", ui-monospace, monospace';
-    ctx.textAlign = 'center';
+    ctx.fillStyle = PALETTE.brassBright; ctx.font = '700 11px "SF Mono", ui-monospace, monospace'; ctx.textAlign = 'center';
     ctx.fillText('SOLAR SCOOP ACTIVE +FUEL', ship.x, ship.y - 30);
   }
 
-  // Deep-Space Salvage Buoys
   for (const buoy of hazardField.salvages ?? []) {
     if (buoy.collected) continue;
-    const pulse = 1 + 0.22 * Math.sin(clock * 5);
-    const glow = ctx.createRadialGradient(buoy.x, buoy.y, 2, buoy.x, buoy.y, 26 * pulse);
-    glow.addColorStop(0, 'rgba(79, 209, 197, 0.85)');
-    glow.addColorStop(1, 'rgba(79, 209, 197, 0)');
-    ctx.fillStyle = glow;
-    ctx.beginPath();
-    ctx.arc(buoy.x, buoy.y, 26 * pulse, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.save();
-    ctx.translate(buoy.x, buoy.y);
-    ctx.rotate(clock * 0.9);
-    ctx.fillStyle = PALETTE.brassBright;
-    ctx.strokeStyle = '#091122';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(0, -10);
-    ctx.lineTo(9, 0);
-    ctx.lineTo(0, 10);
-    ctx.lineTo(-9, 0);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
-
-    ctx.fillStyle = PALETTE.teal;
-    ctx.font = '700 10px "SF Mono", ui-monospace, monospace';
-    ctx.textAlign = 'center';
+    const pulse = 1 + 0.22 * Math.sin(clock * 5), glow = ctx.createRadialGradient(buoy.x, buoy.y, 2, buoy.x, buoy.y, 26 * pulse);
+    glow.addColorStop(0, 'rgba(79, 209, 197, 0.85)'); glow.addColorStop(1, 'rgba(79, 209, 197, 0)');
+    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(buoy.x, buoy.y, 26 * pulse, 0, Math.PI * 2); ctx.fill();
+    ctx.save(); ctx.translate(buoy.x, buoy.y); ctx.rotate(clock * 0.9);
+    ctx.fillStyle = PALETTE.brassBright; ctx.strokeStyle = '#091122'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(9, 0); ctx.lineTo(0, 10); ctx.lineTo(-9, 0); ctx.closePath();
+    ctx.fill(); ctx.stroke(); ctx.restore();
+    ctx.fillStyle = PALETTE.teal; ctx.font = '700 10px "SF Mono", ui-monospace, monospace'; ctx.textAlign = 'center';
     ctx.fillText(`SALVAGE · ${buoy.title}`, buoy.x, buoy.y - 18);
   }
 

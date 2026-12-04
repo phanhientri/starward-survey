@@ -47,16 +47,17 @@ export function updateOrbitalScans(scanState, system, dt, onPlanetScanned) {
         planet.scanned = true;
         let newlyRevealedHere = 0;
 
+        const angles = [-0.65, 0.55, 2.35];
         planet.sites.forEach((site, idx) => {
           if (!site.revealed) {
             site.revealed = true;
             newlyRevealedHere++;
             newlyRevealedTotal++;
           }
-          const orbitAng = -0.8 + idx * 1.15;
+          const orbitAng = angles[idx % 3];
           scanState.pings.push({
-            x: planet.x + Math.cos(orbitAng) * (planet.radius + 14),
-            y: planet.y + Math.sin(orbitAng) * (planet.radius + 14),
+            x: planet.x + Math.cos(orbitAng) * (planet.radius + 16),
+            y: planet.y + Math.sin(orbitAng) * (planet.radius + 16),
             planetId: planet.id,
             delay: idx * 0.12,
             age: 0,

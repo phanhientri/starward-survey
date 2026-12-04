@@ -39,19 +39,23 @@ export class StarwardSurveyApp {
         this.state.muted = this.sound.toggleMute();
         this.hud.sync(this.state);
       },
+      onSelectPlanet: (id) => this.selectTargetPlanet(id),
     });
 
     this.input = createInputController(this.canvas, {
       onScan: () => {
-        if (this.state.mode === 'flight' || this.state.mode === 'surface') {
+        if (this.state.mode === 'title') this.launchExpedition();
+        else if (!this.state.paused && (this.state.mode === 'flight' || this.state.mode === 'surface')) {
           this.performScan();
         }
       },
       onPrimaryAction: () => {
         if (this.state.mode === 'title') this.launchExpedition();
-        else this.performPrimaryAction();
+        else if (!this.state.paused) this.performPrimaryAction();
       },
       onToggleMap: () => this.toggleStarMap(),
+      onTogglePause: () => this.togglePause(),
+      onQuickTarget: (idx) => this.quickTargetPlanet(idx),
       onToggleAudio: () => {
         this.state.muted = this.sound.toggleMute();
       },
@@ -86,11 +90,35 @@ export class StarwardSurveyApp {
       surfacePlanetId: null,
       hoveredPlanetId: null,
       muted: this.sound.isMuted(),
+      paused: false,
       clock: 0,
       camX: 370,
       camY: -120,
       transitionAlpha: 0,
     };
+  }
+
+  selectTargetPlanet(id) {
+    if (this.state.log.ended || this.state.mode === 'title') return;
+    const pl = getPlanetById(this.state.system, id);
+    if (!pl?.signalVisible) return;
+    this.state.ship.targetPlanetId = pl.id;
+    this.sound.playUi();
+    this.hud.sync(this.state);
+  }
+
+  quickTargetPlanet(idx) {
+    if (this.state.mode === 'flight' || this.state.mode === 'starmap') {
+      const pl = this.state.system.planets[idx];
+      if (pl?.signalVisible) this.selectTargetPlanet(pl.id);
+    }
+  }
+
+  togglePause() {
+    if (this.state.log.ended || (this.state.mode !== 'flight' && this.state.mode !== 'surface')) return;
+    this.state.paused = !this.state.paused;
+    this.sound.playUi();
+    this.hud.sync(this.state);
   }
 
   triggerTransition(alpha = 0.72) {
@@ -201,12 +229,23 @@ export class StarwardSurveyApp {
   }
 
   handleCanvasHover(x, y) {
-    if (this.state.mode !== 'starmap') {
-      this.state.hoveredPlanetId = null;
+    if (this.state.mode === 'starmap') {
+      const hit = hitTestStarMap(x, y, this.width, this.height, this.state.system);
+      this.state.hoveredPlanetId = hit ? hit.id : null;
+      this.canvas.style.cursor = hit ? 'pointer' : 'crosshair';
       return;
     }
-    const hit = hitTestStarMap(x, y, this.width, this.height, this.state.system);
-    this.state.hoveredPlanetId = hit ? hit.id : null;
+    this.state.hoveredPlanetId = null;
+    if (this.state.mode === 'flight') {
+      const camX = this.state.camX ?? (this.state.ship.x + 115);
+      const camY = this.state.camY ?? this.state.ship.y;
+      const wx = x - this.width * 0.5 + camX;
+      const wy = y - this.height * 0.5 + camY;
+      const hit = this.state.system.planets.some((p) => p.signalVisible && Math.hypot(wx - p.x, wy - p.y) <= p.radius + 45);
+      this.canvas.style.cursor = hit ? 'pointer' : 'crosshair';
+    } else {
+      this.canvas.style.cursor = 'crosshair';
+    }
   }
 
   handleCanvasClick(x, y) {
@@ -271,7 +310,7 @@ export class StarwardSurveyApp {
       this.state.log.banner.timer = Math.max(0, this.state.log.banner.timer - clampedDt);
     }
 
-    if (!this.state.log.ended) {
+    if (!this.state.log.ended && !this.state.paused) {
       const moveInput = this.input.getMovementState();
       updateAsteroidBelt(this.state.hazardField, clampedDt);
 
