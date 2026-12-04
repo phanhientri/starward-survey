@@ -31,22 +31,26 @@ export function buildBiomeHeightmap(planet, craters, cols = 320, rows = 206) {
   const cached = heightmapCache.get(planet.id);
   if (cached && cached.cols === cols && cached.rows === rows) return cached;
   const seed = hashStr(planet.id), data = new Float32Array(cols * rows);
+  const isCanyon = planet.biome === 'canyon', isGlacier = planet.biome === 'glacier', isBasalt = planet.biome === 'basalt';
   for (let y = 0; y < rows; y++) {
     for (let x = 0; x < cols; x++) {
-      const nx = x / cols, ny = y / rows;
+      const nx = x / cols, ny = y / rows, px = nx * 960, py = ny * 620;
       let e = fbm2D(nx * 5.0, ny * 3.4, seed, 4);
-      if (planet.biome === 'canyon') e = Math.round(e * 6.5) / 6.5 * 0.45 + e * 0.55;
-      else if (planet.biome === 'glacier' || planet.biome === 'basalt') {
-        const crack = Math.abs(fbm2D(nx * (planet.biome === 'glacier' ? 6.8 : 6.2), ny * (planet.biome === 'glacier' ? 4.5 : 4.2), seed + (planet.biome === 'glacier' ? 91 : 57), 3) - 0.5);
-        const t = Math.max(0, 1 - crack / (planet.biome === 'glacier' ? 0.085 : 0.09));
-        e -= t * t * (3 - 2 * t) * (planet.biome === 'glacier' ? 0.2 : 0.24);
+      if (isCanyon) e = Math.round(e * 6.5) / 6.5 * 0.45 + e * 0.55;
+      else if (isGlacier || isBasalt) {
+        const crack = Math.abs(fbm2D(nx * (isGlacier ? 6.8 : 6.2), ny * (isGlacier ? 4.5 : 4.2), seed + (isGlacier ? 91 : 57), 3) - 0.5);
+        const t = Math.max(0, 1 - crack / (isGlacier ? 0.085 : 0.09));
+        e -= t * t * (3 - 2 * t) * (isGlacier ? 0.2 : 0.24);
       }
       for (const cr of craters) {
-        const dist = Math.hypot(nx * 960 - cr.x, ny * 620 - cr.y);
-        if (dist < cr.r * 1.45) {
-          const u = dist / cr.r;
-          if (u < 0.88) { const k = 1 - u / 0.88; e -= k * k * 0.2; }
-          else { const k = Math.max(0, 1 - Math.abs(u - 1.1) / 0.35); e += k * k * 0.08; }
+        const dx = px - cr.x, dy = py - cr.y, lim = cr.r * 1.45;
+        if (dx > -lim && dx < lim && dy > -lim && dy < lim) {
+          const d2 = dx * dx + dy * dy;
+          if (d2 < lim * lim) {
+            const u = Math.sqrt(d2) / cr.r;
+            if (u < 0.88) { const k = 1 - u / 0.88; e -= k * k * 0.2; }
+            else { const k = Math.max(0, 1 - Math.abs(u - 1.1) / 0.35); e += k * k * 0.08; }
+          }
         }
       }
       data[y * cols + x] = clamp(e, 0.02, 0.98);

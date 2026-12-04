@@ -164,6 +164,6 @@ export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, h
   const pct = Math.round((planets.reduce((acc, p) => acc + doneCount(p), 0) / 18) * 100);
   label(ctx, 'ASTROLABE SYSTEM CHART · CLICK A WORLD TO LOCK COURSE', 24, 108, gold, `700 14px ${MONO}`, 'left');
   label(ctx, 'Teal = Safe Fuel · Brass = Tight Reserve · Coral = Out of Range', 24, 128, muted, `500 12px ${MONO}`, 'left');
-  label(ctx, `SECTOR SURVEY ${pct}% · ${doneWorlds}/6 WORLDS COMPLETE · DIAMOND = BELT SALVAGE`, 24, 146, teal, `700 11px ${MONO}`, 'left');
+  label(ctx, `SECTOR SURVEY ${pct}% · ${doneWorlds}/6 WORLDS COMPLETE · DIAMOND = BELT SALVAGE${ship.fuel < 40 && dock && !dock.resupplyUsed ? ' · CLICK DOCK TO RETURN' : ''}`, 24, 146, teal, `700 11px ${MONO}`, 'left');
   ctx.restore();
 }

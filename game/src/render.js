@@ -478,6 +478,7 @@ export function createGameRenderer(canvas, system) {
     ctx.strokeStyle = brassA(0.68); ctx.lineWidth = 2; rrect(ctx, jx, jy, mapW, mapH, 14); ctx.stroke();
     ctx.fillStyle = brassA(0.55); ctx.font = `700 9px ${MONO}`; ctx.textAlign = 'center';
     ['A', 'B', 'C', 'D', 'E', 'F'].forEach((col, i) => ctx.fillText(col, jx + ((i + 0.5) / 6) * mapW, jy + mapH - 7));
+    ctx.textBaseline = 'middle'; ['1', '2', '3', '4'].forEach((row, i) => ctx.fillText(row, jx + 9, jy + ((i + 0.5) / 4) * mapH));
     ctx.fillStyle = 'rgba(9,16,32,0.88)'; rrect(ctx, jx + 12, jy + 12, 316, 32, 7); ctx.fill();
     ctx.strokeStyle = tealA(0.52); ctx.lineWidth = 1; ctx.stroke();
     ctx.fillStyle = ivory; ctx.font = `700 12px ${MONO}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';

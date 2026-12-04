@@ -63,6 +63,7 @@ export function createHudController(callbacks) {
       }
       const modeLabels = { flight: 'ORBITAL FLIGHT', surface: 'SURFACE ROVER', starmap: 'ASTROLABE MAP' };
       setTxt(el.modePill, state.paused ? 'PAUSED [P]' : (modeLabels[mode] ?? 'ORBITAL FLIGHT'));
+      el.modePill.style.color = state.paused ? '#ffd98e' : '';
       const fuelInt = Math.ceil(ship.fuel), hullInt = Math.ceil(ship.hull ?? 100), worldDiscCount = countWorldDiscoveries(system);
       setTxt(el.fuelValue, `${fuelInt} / ${ship.maxFuel}`);
       setBar(el.fuelFill, (ship.fuel / ship.maxFuel) * 100, 26);
@@ -79,6 +80,8 @@ export function createHudController(callbacks) {
       setTxt(el.btnScan, mode === 'surface' ? 'PING [Space]' : 'SCAN [Space]');
       el.btnScan.classList.toggle('active', mode === 'flight' && Boolean(orbiting && getRevealedSiteCount(orbiting) === 0 && ship.fuel >= GAME_CONFIG.scanFuelCost));
       el.btnMap.classList.toggle('active', mode === 'starmap');
+      el.btnMap.setAttribute('aria-pressed', String(mode === 'starmap'));
+      el.btnAudio.setAttribute('aria-pressed', String(muted));
       setTxt(el.btnAudio, muted ? 'MUTED' : 'AUDIO');
       if (mode === 'starmap') {
         el.btnLand.disabled = true; el.btnLand.classList.remove('active'); setTxt(el.btnLand, 'IN MAP VIEW');
@@ -146,7 +149,7 @@ export function createHudController(callbacks) {
           el.summaryScore.textContent = String(log.score); el.summaryDiscoveries.textContent = `${worldDiscCount} / ${log.totalTarget}`;
           el.summarySamples.textContent = String(log.samples); el.summaryWorlds.textContent = `${log.completedWorldIds.size} / ${system.planets.length}`;
           if (el.summaryCommendations) el.summaryCommendations.innerHTML = computeCommendations(log, system, state.hazardField).map((m) => `<span class="commend-badge">${m}</span>`).join('');
-          el.summaryLogList.innerHTML = log.entries.map((e) => `<div class="log-card"><div class="log-card-top"><span class="log-planet">${e.planetName}</span><span class="log-pts">+${e.points}</span></div><div class="log-title">${e.title}</div></div>`).join('');
+          el.summaryLogList.innerHTML = log.entries.map((e) => `<div class="log-card${e.worldJustCompleted ? ' latest' : ''}"><div class="log-card-top"><span class="log-planet">${e.planetName}</span><span class="log-pts">+${e.points}</span></div><div class="log-title">${e.title}</div>${e.rewardBadge ? `<span class="log-reward">${e.rewardBadge}</span>` : ''}</div>`).join('');
         }
       } else { el.summaryOverlay.classList.add('hidden'); renderedSummary = false; }
     },
