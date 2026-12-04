@@ -68,6 +68,13 @@ export function createSoundEngine() {
       tone(220, 0.25, 'sawtooth', 0.05, 0);
       tone(165, 0.32, 'triangle', 0.07, 0.12);
     },
+    playLiftoff() {
+      tone(190, 0.18, 'triangle', 0.06, 0);
+      tone(310, 0.24, 'sine', 0.07, 0.08);
+    },
+    playUi() {
+      tone(540, 0.07, 'sine', 0.04, 0);
+    },
     playThrustPulse(nowMs) {
       if (nowMs - lastThrustTick < 140) return;
       lastThrustTick = nowMs;

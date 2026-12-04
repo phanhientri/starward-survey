@@ -203,65 +203,37 @@ export function updateOrbitalFlight(ship, inputState, system, dt) {
   ship.x += ship.vx * dt;
   ship.y += ship.vy * dt;
 
-  // Soft solar corona boundary keeps ship safe around Helios-Vesper
-  const starDist = Math.hypot(ship.x - system.star.x, ship.y - system.star.y);
-  const safeStarMin = system.star.radius + 36;
+  const starDist = Math.hypot(ship.x - system.star.x, ship.y - system.star.y), safeStarMin = system.star.radius + 36;
   if (starDist < safeStarMin && starDist > 0.001) {
-    const nx = (ship.x - system.star.x) / starDist;
-    const ny = (ship.y - system.star.y) / starDist;
-    ship.x = system.star.x + nx * safeStarMin;
-    ship.y = system.star.y + ny * safeStarMin;
-    ship.vx += nx * 85;
-    ship.vy += ny * 85;
+    const nx = (ship.x - system.star.x) / starDist, ny = (ship.y - system.star.y) / starDist;
+    ship.x = system.star.x + nx * safeStarMin; ship.y = system.star.y + ny * safeStarMin;
+    ship.vx += nx * 85; ship.vy += ny * 85;
   }
 
-  // Outer system boundary
   const outerDist = Math.hypot(ship.x, ship.y);
   if (outerDist > GAME_CONFIG.systemOuterRadius) {
     const ratio = GAME_CONFIG.systemOuterRadius / outerDist;
-    ship.x *= ratio;
-    ship.y *= ratio;
-    ship.vx *= -0.35;
-    ship.vy *= -0.35;
+    ship.x *= ratio; ship.y *= ratio; ship.vx *= -0.35; ship.vy *= -0.35;
   }
 
-  // Trail ribbon points
   const lastTrail = ship.trail[ship.trail.length - 1];
   if (!lastTrail || Math.hypot(ship.x - lastTrail.x, ship.y - lastTrail.y) > 7) {
     ship.trail.push({ x: ship.x, y: ship.y, age: 0, thrusting: ship.thrusting });
-    if (ship.trail.length > 64) {
-      ship.trail.shift();
-    }
+    if (ship.trail.length > 64) ship.trail.shift();
   }
-  for (const pt of ship.trail) {
-    pt.age += dt;
-  }
-
+  for (const pt of ship.trail) pt.age += dt;
   for (let i = ship.sparks.length - 1; i >= 0; i--) {
     const s = ship.sparks[i];
-    s.x += s.vx * dt;
-    s.y += s.vy * dt;
-    s.life -= dt;
-    if (s.life <= 0) {
-      ship.sparks.splice(i, 1);
-    }
+    s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
+    if (s.life <= 0) ship.sparks.splice(i, 1);
   }
 
   const orbiting = findNearestOrbitPlanet(ship, system);
   ship.orbitingPlanetId = orbiting ? orbiting.id : null;
   if (orbiting) {
     orbiting.signalVisible = true;
-    if (!orbiting.visited) {
-      orbiting.visited = true;
-      system.visitedRoute.push(orbiting.id);
-    }
+    if (!orbiting.visited) { orbiting.visited = true; system.visitedRoute.push(orbiting.id); }
   }
-
-  if (system.dock) {
-    ship.dockedAtOrrery =
-      Math.hypot(ship.x - system.dock.x, ship.y - system.dock.y) <= system.dock.dockRadius;
-  }
-  if (ship.hitImpulse > 0) {
-    ship.hitImpulse = Math.max(0, ship.hitImpulse - dt * 2.5);
-  }
+  if (system.dock) ship.dockedAtOrrery = Math.hypot(ship.x - system.dock.x, ship.y - system.dock.y) <= system.dock.dockRadius;
+  if (ship.hitImpulse > 0) ship.hitImpulse = Math.max(0, ship.hitImpulse - dt * 2.5);
 }

@@ -1,6 +1,14 @@
 import { GAME_CONFIG, UPGRADE_DEFS } from './config.js';
 import { getTotalDiscoveryCount } from './system.js';
 
+export function countWorldDiscoveries(system) {
+  let count = 0;
+  for (const p of system.planets) {
+    for (const s of p.sites) if (s.collected) count++;
+  }
+  return count;
+}
+
 export function createSurveyLog(system) {
   return {
     entries: [],
@@ -65,7 +73,7 @@ export function recordDiscovery(log, ship, system, planet, site) {
     log.score += GAME_CONFIG.worldCompletionBonus;
   }
 
-  if (log.entries.length + 1 >= log.totalTarget) {
+  if (countWorldDiscoveries(system) >= log.totalTarget) {
     log.score += GAME_CONFIG.fullCatalogBonus + Math.round(ship.fuel * GAME_CONFIG.remainingFuelScoreFactor);
     log.victory = true;
     log.ended = true;

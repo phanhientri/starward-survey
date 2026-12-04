@@ -259,102 +259,39 @@ export function renderHazardField(ctx, hazardField, ship, system, clock) {
     ctx.fillText(`SALVAGE · ${buoy.title}`, buoy.x, buoy.y - 18);
   }
 
-  // Sculpted 3D-Faceted Silicate Asteroids
   for (const rock of hazardField.asteroids) {
-    ctx.save();
-    ctx.translate(rock.x, rock.y);
-    ctx.rotate(rock.spin);
-    ctx.beginPath();
-    rock.verts.forEach((v, idx) => (idx === 0 ? ctx.moveTo(v.x, v.y) : ctx.lineTo(v.x, v.y)));
-    ctx.closePath();
+    ctx.save(); ctx.translate(rock.x, rock.y); ctx.rotate(rock.spin);
+    ctx.beginPath(); rock.verts.forEach((v, idx) => (idx === 0 ? ctx.moveTo(v.x, v.y) : ctx.lineTo(v.x, v.y))); ctx.closePath();
     const grad = ctx.createLinearGradient(-rock.radius, -rock.radius, rock.radius, rock.radius);
-    grad.addColorStop(0, '#a6b5cc');
-    grad.addColorStop(0.45, '#596882');
-    grad.addColorStop(1, '#182132');
-    ctx.fillStyle = grad;
-    ctx.fill();
+    grad.addColorStop(0, '#a6b5cc'); grad.addColorStop(0.45, '#596882'); grad.addColorStop(1, '#182132');
+    ctx.fillStyle = grad; ctx.fill();
 
-    // Sunlit ridge & shadowed lower facet
-    const v0 = rock.verts[0];
-    const v2 = rock.verts[Math.floor(rock.verts.length / 2)];
     ctx.fillStyle = 'rgba(255, 224, 175, 0.16)';
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(v0.x, v0.y);
-    ctx.lineTo(rock.verts[1].x, rock.verts[1].y);
-    ctx.closePath();
-    ctx.fill();
-
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(rock.verts[0].x, rock.verts[0].y); ctx.lineTo(rock.verts[1].x, rock.verts[1].y); ctx.closePath(); ctx.fill();
     ctx.fillStyle = 'rgba(8, 12, 22, 0.34)';
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(v2.x, v2.y);
-    ctx.lineTo(rock.verts[rock.verts.length - 1].x, rock.verts[rock.verts.length - 1].y);
-    ctx.closePath();
-    ctx.fill();
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(rock.verts[Math.floor(rock.verts.length / 2)].x, rock.verts[Math.floor(rock.verts.length / 2)].y);
+    ctx.lineTo(rock.verts[rock.verts.length - 1].x, rock.verts[rock.verts.length - 1].y); ctx.closePath(); ctx.fill();
 
-    ctx.beginPath();
-    rock.verts.forEach((v, idx) => (idx === 0 ? ctx.moveTo(v.x, v.y) : ctx.lineTo(v.x, v.y)));
-    ctx.closePath();
-    ctx.strokeStyle = 'rgba(240, 185, 91, 0.42)';
-    ctx.lineWidth = 1.1;
-    ctx.stroke();
-
-    ctx.fillStyle = 'rgba(10, 15, 28, 0.5)';
-    ctx.beginPath();
-    ctx.arc(rock.radius * 0.2, -rock.radius * 0.15, rock.radius * 0.23, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.beginPath(); rock.verts.forEach((v, idx) => (idx === 0 ? ctx.moveTo(v.x, v.y) : ctx.lineTo(v.x, v.y))); ctx.closePath();
+    ctx.strokeStyle = 'rgba(240, 185, 91, 0.42)'; ctx.lineWidth = 1.1; ctx.stroke();
+    ctx.fillStyle = 'rgba(10, 15, 28, 0.5)'; ctx.beginPath(); ctx.arc(rock.radius * 0.2, -rock.radius * 0.15, rock.radius * 0.23, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
 
-  // Comet Halcyon with glowing ice coma & dual anti-solar tail
   if (hazardField.comet) {
     const c = hazardField.comet;
-    const tailAng = Math.atan2(c.y, c.x);
-    ctx.save();
-    ctx.translate(c.x, c.y);
-    ctx.rotate(tailAng);
-
+    ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(Math.atan2(c.y, c.x));
     const ionTail = ctx.createLinearGradient(0, 0, 155, 0);
-    ionTail.addColorStop(0, 'rgba(130, 240, 255, 0.72)');
-    ionTail.addColorStop(0.5, 'rgba(79, 209, 197, 0.28)');
-    ionTail.addColorStop(1, 'rgba(79, 209, 197, 0)');
-    ctx.fillStyle = ionTail;
-    ctx.beginPath();
-    ctx.moveTo(0, -7);
-    ctx.lineTo(155, -24);
-    ctx.lineTo(155, 24);
-    ctx.lineTo(0, 7);
-    ctx.closePath();
-    ctx.fill();
-
+    ionTail.addColorStop(0, 'rgba(130, 240, 255, 0.72)'); ionTail.addColorStop(0.5, 'rgba(79, 209, 197, 0.28)'); ionTail.addColorStop(1, 'rgba(79, 209, 197, 0)');
+    ctx.fillStyle = ionTail; ctx.beginPath(); ctx.moveTo(0, -7); ctx.lineTo(155, -24); ctx.lineTo(155, 24); ctx.lineTo(0, 7); ctx.closePath(); ctx.fill();
     const dustTail = ctx.createLinearGradient(0, 0, 110, 16);
-    dustTail.addColorStop(0, 'rgba(255, 217, 142, 0.55)');
-    dustTail.addColorStop(1, 'rgba(255, 217, 142, 0)');
-    ctx.fillStyle = dustTail;
-    ctx.beginPath();
-    ctx.moveTo(0, -4);
-    ctx.lineTo(110, 2);
-    ctx.lineTo(110, 26);
-    ctx.lineTo(0, 5);
-    ctx.closePath();
-    ctx.fill();
-
+    dustTail.addColorStop(0, 'rgba(255, 217, 142, 0.55)'); dustTail.addColorStop(1, 'rgba(255, 217, 142, 0)');
+    ctx.fillStyle = dustTail; ctx.beginPath(); ctx.moveTo(0, -4); ctx.lineTo(110, 2); ctx.lineTo(110, 26); ctx.lineTo(0, 5); ctx.closePath(); ctx.fill();
     const coma = ctx.createRadialGradient(0, 0, 2, 0, 0, 22);
-    coma.addColorStop(0, '#ffffff');
-    coma.addColorStop(0.45, '#a6fff4');
-    coma.addColorStop(1, 'rgba(79, 209, 197, 0)');
-    ctx.fillStyle = coma;
-    ctx.beginPath();
-    ctx.arc(0, 0, 22, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-
-    ctx.fillStyle = c.sampled ? PALETTE.muted : PALETTE.teal;
-    ctx.font = '700 10px "SF Mono", ui-monospace, monospace';
-    ctx.textAlign = 'center';
+    coma.addColorStop(0, '#ffffff'); coma.addColorStop(0.45, '#a6fff4'); coma.addColorStop(1, 'rgba(79, 209, 197, 0)');
+    ctx.fillStyle = coma; ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    ctx.fillStyle = c.sampled ? PALETTE.muted : PALETTE.teal; ctx.font = '700 10px "SF Mono", ui-monospace, monospace'; ctx.textAlign = 'center';
     ctx.fillText(c.sampled ? 'COMET HALCYON (SAMPLED)' : 'COMET HALCYON · SCOOP TAIL', c.x, c.y - 24);
   }
-
   ctx.restore();
 }

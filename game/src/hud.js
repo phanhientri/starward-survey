@@ -1,5 +1,6 @@
+import { GAME_CONFIG } from './config.js';
 import { estimateRouteFuel } from './flight.js';
-import { computeCommendations, getUpgradeLabels } from './log.js';
+import { computeCommendations, countWorldDiscoveries, getUpgradeLabels } from './log.js';
 import { getRevealedSiteCount } from './scan.js';
 import { getPlanetById } from './system.js';
 
@@ -58,6 +59,17 @@ export function createHudController(callbacks) {
   let renderedLogCount = -1;
   let renderedUpgradesKey = '';
   let renderedSummary = false;
+  let lastFuelW = '';
+  let lastHullW = '';
+  let lastBannerKey = '';
+  const txtCache = new Map();
+  const setTxt = (node, val) => {
+    const str = String(val);
+    if (txtCache.get(node) !== str) {
+      txtCache.set(node, str);
+      node.textContent = str;
+    }
+  };
 
   function renderLogEntries(entries) {
     if (entries.length === 0) {
@@ -96,6 +108,10 @@ export function createHudController(callbacks) {
       renderedLogCount = -1;
       renderedUpgradesKey = '';
       renderedSummary = false;
+      lastFuelW = '';
+      lastHullW = '';
+      lastBannerKey = '';
+      txtCache.clear();
     },
     sync(state) {
       const { mode, ship, system, log, muted } = state;
@@ -117,31 +133,36 @@ export function createHudController(callbacks) {
         surface: 'SURFACE ROVER',
         starmap: 'ASTROLABE MAP',
       };
-      el.modePill.textContent = modeLabels[mode] ?? 'ORBITAL FLIGHT';
+      setTxt(el.modePill, modeLabels[mode] ?? 'ORBITAL FLIGHT');
 
       const fuelInt = Math.ceil(ship.fuel);
       const pct = Math.max(0, Math.min(100, (ship.fuel / ship.maxFuel) * 100));
-      el.fuelValue.textContent = `${fuelInt} / ${ship.maxFuel}`;
-      el.fuelFill.style.width = `${pct.toFixed(1)}%`;
+      setTxt(el.fuelValue, `${fuelInt} / ${ship.maxFuel}`);
+      const fuelW = `${pct.toFixed(1)}%`;
+      if (fuelW !== lastFuelW) {
+        lastFuelW = fuelW;
+        el.fuelFill.style.width = fuelW;
+      }
       el.fuelFill.classList.toggle('low', pct < 26);
 
       const hullInt = Math.ceil(ship.hull ?? 100);
       const hullPct = Math.max(0, Math.min(100, (hullInt / (ship.maxHull ?? 100)) * 100));
       if (el.hullValue && el.hullFill) {
-        el.hullValue.textContent = `${hullInt}`;
-        el.hullFill.style.width = `${hullPct.toFixed(1)}%`;
+        setTxt(el.hullValue, hullInt);
+        const hullW = `${hullPct.toFixed(1)}%`;
+        if (hullW !== lastHullW) {
+          lastHullW = hullW;
+          el.hullFill.style.width = hullW;
+        }
         el.hullFill.classList.toggle('low', hullPct < 35);
       }
 
-      const worldDiscCount = system.planets.reduce(
-        (sum, pl) => sum + pl.sites.filter((st) => st.collected).length,
-        0
-      );
-      el.samplesValue.textContent = String(log.samples);
-      el.catalogValue.textContent = `${worldDiscCount} / ${log.totalTarget}`;
-      el.scoreValue.textContent = String(log.score);
-      el.cyclesValue.textContent = String(Math.floor(ship.cycles));
-      el.logCountBadge.textContent = `${log.entries.length} LOGS`;
+      const worldDiscCount = countWorldDiscoveries(system);
+      setTxt(el.samplesValue, log.samples);
+      setTxt(el.catalogValue, `${worldDiscCount} / ${log.totalTarget}`);
+      setTxt(el.scoreValue, log.score);
+      setTxt(el.cyclesValue, Math.floor(ship.cycles));
+      setTxt(el.logCountBadge, `${log.entries.length} LOGS`);
 
       const upLabels = getUpgradeLabels(log);
       const upKey = upLabels.join('|');
@@ -159,75 +180,76 @@ export function createHudController(callbacks) {
 
       // Contextual action buttons
       el.btnScan.disabled = mode === 'starmap';
-      el.btnScan.textContent = mode === 'surface' ? 'PING [Space]' : 'SCAN [Space]';
+      setTxt(el.btnScan, mode === 'surface' ? 'PING [Space]' : 'SCAN [Space]');
       el.btnMap.classList.toggle('active', mode === 'starmap');
-      el.btnAudio.textContent = muted ? 'MUTED' : 'AUDIO';
+      setTxt(el.btnAudio, muted ? 'MUTED' : 'AUDIO');
 
       const orbiting = ship.orbitingPlanetId ? getPlanetById(system, ship.orbitingPlanetId) : null;
       const speed = Math.round(Math.hypot(ship.vx, ship.vy));
       if (mode === 'starmap') {
         el.btnLand.disabled = true;
-        el.btnLand.textContent = 'IN MAP VIEW';
+        setTxt(el.btnLand, 'IN MAP VIEW');
       } else if (mode === 'surface') {
         el.btnLand.disabled = false;
-        el.btnLand.textContent = 'LIFT OFF [E]';
+        setTxt(el.btnLand, 'LIFT OFF [E]');
         const surfaceWorld = getPlanetById(system, state.surfacePlanetId);
         const done = surfaceWorld ? surfaceWorld.sites.filter((s) => s.collected).length : 0;
-        el.targetName.textContent = surfaceWorld ? surfaceWorld.name : 'Surface';
-        el.targetMeta.textContent = surfaceWorld
+        setTxt(el.targetName, surfaceWorld ? surfaceWorld.name : 'Surface');
+        setTxt(el.targetMeta, surfaceWorld
           ? `Hazard: ${surfaceWorld.hazardLabel} · Sites Logged: ${done}/${surfaceWorld.sites.length}`
-          : '';
-        el.controlsHint.textContent = 'WASD / Click Drive · Space Ground Ping · E Lift Off · M Star Map';
+          : '');
+        setTxt(el.controlsHint, 'WASD / Click Drive · Space Ground Ping · E Lift Off · M Star Map');
       } else {
         const target = getPlanetById(system, ship.targetPlanetId) ?? system.planets[0];
-        const canLand = Boolean(orbiting && getRevealedSiteCount(orbiting) > 0);
+        const hasFuelToLand = ship.fuel >= GAME_CONFIG.landingFuelCost;
+        const canLand = Boolean(orbiting && getRevealedSiteCount(orbiting) > 0 && hasFuelToLand);
         const canDockRefuel = Boolean(!orbiting && ship.dockedAtOrrery && system.dock && !system.dock.resupplyUsed);
         const canDockConclude = Boolean(
-          !orbiting && ship.dockedAtOrrery && system.dock?.resupplyUsed && log.entries.length >= 6
+          !orbiting && ship.dockedAtOrrery && system.dock?.resupplyUsed && worldDiscCount >= 6
         );
 
         if (orbiting) {
-          el.btnLand.disabled = !canLand;
-          el.btnLand.textContent = canLand ? `LAND ${orbiting.name.toUpperCase()} [E]` : 'SCAN FIRST [Space]';
-          const done = orbiting.sites.filter((s) => s.collected).length;
           const rev = getRevealedSiteCount(orbiting);
-          el.targetName.textContent = `${orbiting.name} (In Orbit)`;
-          el.targetMeta.textContent = `${orbiting.au.toFixed(1)} AU · Scanned: ${rev}/3 · Logged: ${done}/3 · VEL ${speed} m/s`;
+          el.btnLand.disabled = !canLand;
+          setTxt(el.btnLand, canLand ? `LAND ${orbiting.name.toUpperCase()} [E]` : rev === 0 ? 'SCAN FIRST [Space]' : 'LOW FUEL (<4)');
+          const done = orbiting.sites.filter((s) => s.collected).length;
+          setTxt(el.targetName, `${orbiting.name} (In Orbit)`);
+          setTxt(el.targetMeta, `${orbiting.au.toFixed(1)} AU · Scanned: ${rev}/3 · Logged: ${done}/3 · VEL ${speed} m/s`);
         } else if (ship.dockedAtOrrery) {
           el.btnLand.disabled = !(canDockRefuel || canDockConclude);
-          el.btnLand.textContent = canDockRefuel
-            ? 'REFUEL +35 [E]'
-            : canDockConclude
-              ? 'CONCLUDE [E]'
-              : 'ORRERY DOCK';
-          el.targetName.textContent = 'Orrery Survey Dock';
-          el.targetMeta.textContent = canDockRefuel
+          setTxt(el.btnLand, canDockRefuel ? 'REFUEL +35 [E]' : canDockConclude ? 'CONCLUDE [E]' : 'ORRERY DOCK');
+          setTxt(el.targetName, 'Orrery Survey Dock');
+          setTxt(el.targetMeta, canDockRefuel
             ? `One-time emergency resupply ready (+${system.dock.resupplyAmount} Fuel) · VEL ${speed} m/s`
-            : `Supply bay spent · Lock a world on Map [M] · VEL ${speed} m/s`;
+            : `Supply bay spent · Lock a world on Map [M] · VEL ${speed} m/s`);
         } else {
           el.btnLand.disabled = true;
-          el.btnLand.textContent = 'LAND [E]';
+          setTxt(el.btnLand, 'LAND [E]');
           if (target) {
             const est = estimateRouteFuel(ship, target);
             const done = target.sites.filter((s) => s.collected).length;
             const tag = ship.scooping ? ' · SOLAR SCOOP' : ship.gravityAssist ? ' · SLINGSHOT' : '';
-            el.targetName.textContent = `${target.name}${tag}`;
-            el.targetMeta.textContent = `${target.au.toFixed(1)} AU · Est. Fuel: ${est} · Logged: ${done}/${target.sites.length} · VEL ${speed} m/s`;
+            setTxt(el.targetName, `${target.name}${tag}`);
+            setTxt(el.targetMeta, `${target.au.toFixed(1)} AU · Est. Fuel: ${est} · Logged: ${done}/${target.sites.length} · VEL ${speed} m/s`);
           }
         }
-        el.controlsHint.textContent = 'W/↑ Thrust · A/D Turn · F Align · S Brake · Space Scan · E Land · M Map';
+        setTxt(el.controlsHint, 'W/↑ Thrust · A/D Turn · F Align · S Brake · Space Scan · E Land · M Map');
       }
 
-      // Celebratory discovery banner
       if (log.banner && log.banner.timer > 0) {
         el.discoveryBanner.classList.remove('hidden');
-        el.bannerPlanet.textContent = log.banner.planetName.toUpperCase();
-        el.bannerTitle.textContent = log.banner.title;
-        el.bannerDesc.textContent = log.banner.desc;
-        el.bannerReward.textContent = log.banner.rewardBadge;
-        el.bannerPoints.textContent = `+${log.banner.points} PTS`;
+        const bKey = `${log.banner.planetName}|${log.banner.title}|${log.banner.points}`;
+        if (bKey !== lastBannerKey) {
+          lastBannerKey = bKey;
+          setTxt(el.bannerPlanet, log.banner.planetName.toUpperCase());
+          setTxt(el.bannerTitle, log.banner.title);
+          setTxt(el.bannerDesc, log.banner.desc);
+          setTxt(el.bannerReward, log.banner.rewardBadge);
+          setTxt(el.bannerPoints, `+${log.banner.points} PTS`);
+        }
       } else {
         el.discoveryBanner.classList.add('hidden');
+        lastBannerKey = '';
       }
 
       // End debrief overlay
@@ -236,10 +258,10 @@ export function createHudController(callbacks) {
         if (!renderedSummary) {
           renderedSummary = true;
           el.summaryKicker.textContent = log.victory ? 'FULL SYSTEM CATALOGUED' : 'EXPEDITION CONCLUDED';
-          el.summaryHeading.textContent = rankTitle(log.entries.length, log.victory);
+          el.summaryHeading.textContent = rankTitle(worldDiscCount, log.victory);
           el.summarySub.textContent = log.endReason;
           el.summaryScore.textContent = String(log.score);
-          el.summaryDiscoveries.textContent = `${log.entries.length} / ${log.totalTarget}`;
+          el.summaryDiscoveries.textContent = `${worldDiscCount} / ${log.totalTarget}`;
           el.summarySamples.textContent = String(log.samples);
           el.summaryWorlds.textContent = `${log.completedWorldIds.size} / ${system.planets.length}`;
           if (el.summaryCommendations) {

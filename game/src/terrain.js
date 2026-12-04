@@ -56,7 +56,10 @@ export function mixRgb(a, b, t) {
   ];
 }
 
-export function bakeNebulaCanvas(width = 480, height = 300) {
+const heightmapCache = new Map();
+const terrainCanvasCache = new Map();
+
+export function bakeNebulaCanvas(width = 320, height = 200) {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
@@ -84,6 +87,8 @@ export function bakeNebulaCanvas(width = 480, height = 300) {
 }
 
 export function buildBiomeHeightmap(planet, craters, cols = 320, rows = 206) {
+  const cached = heightmapCache.get(planet.id);
+  if (cached && cached.cols === cols && cached.rows === rows) return cached;
   const seed = hashStr(planet.id);
   const data = new Float32Array(cols * rows);
   for (let y = 0; y < rows; y++) {
@@ -120,7 +125,9 @@ export function buildBiomeHeightmap(planet, craters, cols = 320, rows = 206) {
       data[y * cols + x] = Math.max(0.02, Math.min(0.98, e));
     }
   }
-  return { cols, rows, data, seed };
+  const hm = { cols, rows, data, seed };
+  heightmapCache.set(planet.id, hm);
+  return hm;
 }
 
 export function sampleElevation(heightmap, nx, ny) {
@@ -131,6 +138,9 @@ export function sampleElevation(heightmap, nx, ny) {
 }
 
 export function bakeBiomeTerrainCanvas(planet, width, height, heightmap) {
+  const cached = terrainCanvasCache.get(planet.id);
+  if (cached && cached.width === width && cached.height === height) return cached;
+
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
@@ -143,54 +153,55 @@ export function bakeBiomeTerrainCanvas(planet, width, height, heightmap) {
   const c2 = hexRgb(planet.colors[2]);
   const c3 = hexRgb(planet.colors[3]);
   const { cols, rows, data, seed } = heightmap;
+  const xStep = (cols - 1) / width;
+  const yStep = (rows - 1) / height;
+  const isBasalt = planet.biome === 'basalt';
+  const isGlacier = planet.biome === 'glacier';
 
-  const sampleBilinear = (px, py) => {
-    const gx = Math.max(0, Math.min(cols - 1.001, (px / width) * (cols - 1)));
-    const gy = Math.max(0, Math.min(rows - 1.001, (py / height) * (rows - 1)));
-    const x0 = Math.floor(gx);
-    const y0 = Math.floor(gy);
+  const sampleAt = (px, py) => {
+    const gx = Math.min(cols - 1.001, px * xStep);
+    const gy = Math.min(rows - 1.001, py * yStep);
+    const x0 = gx | 0;
+    const y0 = gy | 0;
     const fx = gx - x0;
     const fy = gy - y0;
-    const i00 = data[y0 * cols + x0];
-    const i10 = data[y0 * cols + x0 + 1];
-    const i01 = data[(y0 + 1) * cols + x0];
-    const i11 = data[(y0 + 1) * cols + x0 + 1];
+    const rowOff = y0 * cols + x0;
+    const i00 = data[rowOff];
+    const i10 = data[rowOff + 1];
+    const i01 = data[rowOff + cols];
+    const i11 = data[rowOff + cols + 1];
     return i00 + (i10 - i00) * fx + (i01 - i00) * fy + (i00 - i10 - i01 + i11) * fx * fy;
   };
 
   for (let y = 0; y < height; y++) {
+    const y2 = y + 2 < height ? y + 2 : height - 1;
     for (let x = 0; x < width; x++) {
-      const e = sampleBilinear(x, y);
-      const ex = sampleBilinear(Math.min(width - 1, x + 2), y);
-      const ey = sampleBilinear(x, Math.min(height - 1, y + 2));
+      const e = sampleAt(x, y);
+      const ex = sampleAt(x + 2 < width ? x + 2 : width - 1, y);
+      const ey = sampleAt(x, y2);
+      const shade = Math.max(-0.24, Math.min(0.24, (-(ex - e) - (ey - e)) * 4.5));
 
-      // Directional sunlight from upper-left (-0.7, -0.7, 0.5)
-      const dx = (ex - e) * 10;
-      const dy = (ey - e) * 10;
-      const shade = Math.max(-0.24, Math.min(0.24, (-dx - dy) * 0.45));
+      let a, b, k;
+      if (e < 0.34) { a = c0; b = c1; k = e / 0.34; }
+      else if (e < 0.68) { a = c1; b = c2; k = (e - 0.34) / 0.34; }
+      else { a = c2; b = c3; k = Math.min(1, (e - 0.68) / 0.32); }
+      let r = a[0] + (b[0] - a[0]) * k;
+      let gr = a[1] + (b[1] - a[1]) * k;
+      let bl = a[2] + (b[2] - a[2]) * k;
 
-      let rgb;
-      if (e < 0.34) rgb = mixRgb(c0, c1, e / 0.34);
-      else if (e < 0.68) rgb = mixRgb(c1, c2, (e - 0.34) / 0.34);
-      else rgb = mixRgb(c2, c3, (e - 0.68) / 0.32);
-
-      // Glowing magma or cryo-crevasse highlights in deep rifts
-      if (planet.biome === 'basalt' && e < 0.21) {
-        rgb = mixRgb([255, 130, 48], [255, 224, 140], (0.21 - e) * 4.5);
-      } else if (planet.biome === 'glacier' && e < 0.24) {
-        rgb = mixRgb(rgb, [130, 232, 255], 0.55);
+      if (isBasalt && e < 0.21) {
+        const t = Math.max(0, Math.min(1, (0.21 - e) * 4.5));
+        r = 255; gr = 130 + 94 * t; bl = 48 + 92 * t;
+      } else if (isGlacier && e < 0.24) {
+        r += (130 - r) * 0.55; gr += (232 - gr) * 0.55; bl += (255 - bl) * 0.55;
       }
 
-      // Iso-contour line detection
-      const band = (e * 11) % 1;
-      const isContour = band < 0.055;
+      const boost = 1 + shade - ((e * 11) % 1 < 0.055 ? 0.14 : 0);
       const micro = (hash2(x, y, seed) - 0.5) * 8;
       const idx = (y * width + x) * 4;
-
-      const lightBoost = 1 + shade - (isContour ? 0.14 : 0);
-      buf[idx] = Math.max(0, Math.min(255, Math.round(rgb[0] * lightBoost + micro)));
-      buf[idx + 1] = Math.max(0, Math.min(255, Math.round(rgb[1] * lightBoost + micro)));
-      buf[idx + 2] = Math.max(0, Math.min(255, Math.round(rgb[2] * lightBoost + micro)));
+      buf[idx] = Math.max(0, Math.min(255, (r * boost + micro) | 0));
+      buf[idx + 1] = Math.max(0, Math.min(255, (gr * boost + micro) | 0));
+      buf[idx + 2] = Math.max(0, Math.min(255, (bl * boost + micro) | 0));
       buf[idx + 3] = 255;
     }
   }
@@ -201,17 +212,12 @@ export function bakeBiomeTerrainCanvas(planet, width, height, heightmap) {
   g.strokeStyle = 'rgba(244, 236, 220, 0.08)';
   g.lineWidth = 1;
   for (let gx = 160; gx < width; gx += 160) {
-    g.beginPath();
-    g.moveTo(gx, 0);
-    g.lineTo(gx, height);
-    g.stroke();
+    g.beginPath(); g.moveTo(gx, 0); g.lineTo(gx, height); g.stroke();
   }
   for (let gy = 155; gy < height; gy += 155) {
-    g.beginPath();
-    g.moveTo(0, gy);
-    g.lineTo(width, gy);
-    g.stroke();
+    g.beginPath(); g.moveTo(0, gy); g.lineTo(width, gy); g.stroke();
   }
 
+  terrainCanvasCache.set(planet.id, canvas);
   return canvas;
 }

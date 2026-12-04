@@ -394,7 +394,7 @@ export function createGameRenderer(canvas, system) {
   const ctx = canvas.getContext('2d');
   const stars = createStarfield(300);
   const planetSprites = bakePlanetSprites(system.planets);
-  const nebulaCanvas = bakeNebulaCanvas(480, 300);
+  const nebulaCanvas = bakeNebulaCanvas(320, 200);
 
   function drawBackdrop(width, height, camX, camY, clock) {
     const bg = ctx.createRadialGradient(width * 0.32, height * 0.45, 40, width * 0.5, height * 0.5, width * 0.9);
@@ -487,8 +487,8 @@ export function createGameRenderer(canvas, system) {
   function renderOrbitalScene(width, height, state) {
     const { ship, system, hazardField, scanState, clock } = state;
     const shake = (ship.hitImpulse ?? 0) * 6;
-    const camX = ship.x + 115 + (shake > 0.1 ? Math.sin(clock * 67) * shake : 0);
-    const camY = ship.y + (shake > 0.1 ? Math.cos(clock * 79) * shake : 0);
+    const camX = (state.camX ?? (ship.x + 115)) + (shake > 0.1 ? Math.sin(clock * 67) * shake : 0);
+    const camY = (state.camY ?? ship.y) + (shake > 0.1 ? Math.cos(clock * 79) * shake : 0);
     drawBackdrop(width, height, camX, camY, clock);
 
     const speed = Math.hypot(ship.vx, ship.vy);
@@ -767,6 +767,10 @@ export function createGameRenderer(canvas, system) {
         renderSurfaceScene(width, height, state);
       } else {
         renderOrbitalScene(width, height, state);
+      }
+      if (state.transitionAlpha > 0.01) {
+        ctx.fillStyle = `rgba(7, 11, 22, ${state.transitionAlpha.toFixed(3)})`;
+        ctx.fillRect(0, 0, width, height);
       }
     },
   };

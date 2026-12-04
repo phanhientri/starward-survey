@@ -11,7 +11,7 @@ import {
 } from './hazards.js';
 import { createHudController } from './hud.js';
 import { createInputController } from './input.js';
-import { createSurveyLog, evaluateExpeditionStatus, recordCometSample, recordDiscovery, recordSalvage } from './log.js';
+import { countWorldDiscoveries, createSurveyLog, evaluateExpeditionStatus, recordCometSample, recordDiscovery, recordSalvage } from './log.js';
 import { createGameRenderer } from './render.js';
 import { createScanState, getRevealedSiteCount, triggerOrbitalScan, updateOrbitalScans } from './scan.js';
 import { hitTestStarMap } from './starmap.js';
@@ -55,6 +55,9 @@ export class StarwardSurveyApp {
       onToggleAudio: () => {
         this.state.muted = this.sound.toggleMute();
       },
+      onEscape: () => {
+        if (this.state.mode === 'starmap') this.toggleStarMap();
+      },
       onRestart: () => {
         if (this.state.log.ended) this.launchExpedition();
       },
@@ -84,13 +87,20 @@ export class StarwardSurveyApp {
       hoveredPlanetId: null,
       muted: this.sound.isMuted(),
       clock: 0,
+      camX: 370,
+      camY: -120,
+      transitionAlpha: 0,
     };
+  }
+
+  triggerTransition(alpha = 0.72) {
+    this.state.transitionAlpha = Math.max(this.state.transitionAlpha ?? 0, alpha);
   }
 
   launchExpedition() {
     this.sound.unlock();
     this.resetWorld('flight');
-    this.renderer = createGameRenderer(this.canvas, this.state.system);
+    this.triggerTransition(0.75);
     this.hud.reset();
     this.hud.sync(this.state);
   }
@@ -127,6 +137,7 @@ export class StarwardSurveyApp {
         this.state.surfacePlanetId = planet.id;
         this.state.expedition = createSurfaceExpedition(planet);
         this.state.mode = 'surface';
+        this.triggerTransition(0.82);
         this.sound.playLand();
         this.hud.sync(this.state);
         return;
@@ -149,13 +160,16 @@ export class StarwardSurveyApp {
           };
           this.sound.playResupply();
           this.hud.sync(this.state);
-        } else if (this.state.log.entries.length >= 6) {
-          this.state.log.score += Math.round(this.state.ship.fuel * GAME_CONFIG.remainingFuelScoreFactor);
-          this.state.log.ended = true;
-          this.state.log.victory = this.state.log.entries.length >= this.state.log.totalTarget;
-          this.state.log.endReason = 'Safely docked at Orrery Carrier with survey catalog secured.';
-          this.sound.playResupply();
-          this.hud.sync(this.state);
+        } else {
+          const worldCount = countWorldDiscoveries(this.state.system);
+          if (worldCount >= 6) {
+            this.state.log.score += Math.round(this.state.ship.fuel * GAME_CONFIG.remainingFuelScoreFactor);
+            this.state.log.ended = true;
+            this.state.log.victory = worldCount >= this.state.log.totalTarget;
+            this.state.log.endReason = 'Safely docked at Orrery Carrier with survey catalog secured.';
+            this.sound.playResupply();
+            this.hud.sync(this.state);
+          }
         }
       }
     } else if (this.state.mode === 'surface') {
@@ -167,7 +181,8 @@ export class StarwardSurveyApp {
       this.state.expedition = null;
       this.state.surfacePlanetId = null;
       this.state.mode = 'flight';
-      this.sound.playLand();
+      this.triggerTransition(0.78);
+      this.sound.playLiftoff();
       this.hud.sync(this.state);
     }
   }
@@ -180,6 +195,8 @@ export class StarwardSurveyApp {
       this.state.previousMode = this.state.mode;
       this.state.mode = 'starmap';
     }
+    this.triggerTransition(0.42);
+    this.sound.playUi();
     this.hud.sync(this.state);
   }
 
@@ -196,8 +213,13 @@ export class StarwardSurveyApp {
     if (this.state.mode === 'starmap') {
       const hit = hitTestStarMap(x, y, this.width, this.height, this.state.system);
       if (hit) {
-        this.state.ship.targetPlanetId = hit.id;
-        this.hud.sync(this.state);
+        if (this.state.ship.targetPlanetId === hit.id) {
+          this.toggleStarMap();
+        } else {
+          this.state.ship.targetPlanetId = hit.id;
+          this.sound.playUi();
+          this.hud.sync(this.state);
+        }
       }
       return;
     }
@@ -213,8 +235,8 @@ export class StarwardSurveyApp {
     }
 
     if (this.state.mode === 'flight') {
-      const camX = this.state.ship.x + 115;
-      const camY = this.state.ship.y;
+      const camX = this.state.camX ?? (this.state.ship.x + 115);
+      const camY = this.state.camY ?? this.state.ship.y;
       const wx = x - this.width * 0.5 + camX;
       const wy = y - this.height * 0.5 + camY;
       for (const planet of this.state.system.planets) {
@@ -241,6 +263,9 @@ export class StarwardSurveyApp {
   step(dt) {
     const clampedDt = Math.min(0.05, Math.max(0.001, dt));
     this.state.clock += clampedDt;
+    if (this.state.transitionAlpha > 0) {
+      this.state.transitionAlpha = Math.max(0, this.state.transitionAlpha - clampedDt * 3.4);
+    }
 
     if (this.state.log.banner && this.state.log.banner.timer > 0) {
       this.state.log.banner.timer = Math.max(0, this.state.log.banner.timer - clampedDt);
@@ -270,6 +295,17 @@ export class StarwardSurveyApp {
         updateOrbitalScans(this.state.scanState, this.state.system, clampedDt, (_planet, newly) => {
           if (newly > 0) this.sound.playScanEcho(newly);
         });
+
+        const tx = this.state.ship.x + 115 + Math.max(-46, Math.min(46, this.state.ship.vx * 0.22));
+        const ty = this.state.ship.y + Math.max(-34, Math.min(34, this.state.ship.vy * 0.22));
+        if (Math.hypot(tx - this.state.camX, ty - this.state.camY) > 380) {
+          this.state.camX = tx;
+          this.state.camY = ty;
+        } else {
+          const lerp = 1 - Math.exp(-7 * clampedDt);
+          this.state.camX += (tx - this.state.camX) * lerp;
+          this.state.camY += (ty - this.state.camY) * lerp;
+        }
       } else if (this.state.mode === 'surface' && this.state.expedition) {
         const planet = getPlanetById(this.state.system, this.state.surfacePlanetId);
         if (planet) {

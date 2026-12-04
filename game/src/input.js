@@ -19,6 +19,7 @@ export function createInputController(canvas, handlers) {
 
     if (e.repeat) return;
 
+    if (e.code === 'Escape') { handlers.onEscape?.(); return; }
     if (e.code === 'Space') handlers.onScan?.();
     else if (e.code === 'KeyE' || e.code === 'Enter') handlers.onPrimaryAction?.();
     else if (e.code === 'KeyM' || e.code === 'Tab') handlers.onToggleMap?.();
@@ -44,8 +45,14 @@ export function createInputController(canvas, handlers) {
     handlers.onCanvasHover?.(x, y);
   }
 
+  function onClearKeys() {
+    keys.clear();
+  }
+
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
+  window.addEventListener('blur', onClearKeys);
+  document.addEventListener('visibilitychange', onClearKeys);
   canvas.addEventListener('pointerdown', onPointerDown);
   canvas.addEventListener('pointermove', onPointerMove);
 
@@ -54,6 +61,8 @@ export function createInputController(canvas, handlers) {
     destroy() {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onClearKeys);
+      document.removeEventListener('visibilitychange', onClearKeys);
       canvas.removeEventListener('pointerdown', onPointerDown);
       canvas.removeEventListener('pointermove', onPointerMove);
     },
