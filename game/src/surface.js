@@ -76,7 +76,7 @@ export function spawnExtractionBurst(expedition, site, planetColor) {
     const ang = (i / 24) * Math.PI * 2 + Math.random() * 0.2, spd = 45 + Math.random() * 115;
     expedition.bursts.push({ x: sx, y: sy, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, life: 0.75 + Math.random() * 0.35, maxLife: 1.1, color: i % 2 === 0 ? '#ffd98e' : planetColor || '#4fd1c5' });
   }
-  expedition.floatingTexts.push({ x: sx, y: sy - 42, text: `+${site.points} PTS`, life: 1.4, maxLife: 1.4 });
+  expedition.floatingTexts.push({ x: sx, y: sy - 54, text: `+${site.points} PTS`, life: 1.4, maxLife: 1.4 });
 }
 
 export function getActiveSiteInRange(rover, planet) {
@@ -146,6 +146,15 @@ export function updateSurfaceRover(expedition, planet, ship, inputState, dt, onE
     const sideX = -Math.sin(rover.angle) * 9.5, sideY = Math.cos(rover.angle) * 9.5;
     rover.tracks.push({ x: rover.x, y: rover.y, lx: rover.x + sideX, ly: rover.y + sideY, rx: rover.x - sideX, ry: rover.y - sideY });
     if (rover.tracks.length > 240) rover.tracks.shift();
+    if (speed > 45 && expedition.bursts.length < 48) {
+      expedition.bursts.push({
+        x: rover.x - Math.cos(rover.angle) * 14 + (Math.random() - 0.5) * 8,
+        y: rover.y - Math.sin(rover.angle) * 14 + (Math.random() - 0.5) * 8,
+        vx: -rover.vx * 0.25 + (Math.random() - 0.5) * 18,
+        vy: -rover.vy * 0.25 + (Math.random() - 0.5) * 18,
+        life: 0.42, maxLife: 0.42, color: planet.colors[3] ?? '#ffd98e',
+      });
+    }
   }
 
   for (let i = expedition.pings.length - 1; i >= 0; i--) {

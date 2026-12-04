@@ -81,7 +81,7 @@ function drawTargetDossierCard(ctx, width, height, targetRoute, ship, sprites) {
   ctx.fillStyle = PALETTE.amber; ctx.font = `600 10px ${MONO}`;
   ctx.fillText(`Hazard: ${planet.hazardLabel}`, cardX + 14, cardY + 84);
 
-  const nextSite = planet.sites.find((s) => !s.collected);
+  const nextSite = planet.sites.find((s) => !s.collected && s.reward) ?? planet.sites.find((s) => !s.collected);
   const remPts = planet.sites.reduce((s, x) => s + (x.collected ? 0 : x.points), 0);
   const teaser = nextSite?.reward ? `${nextSite.reward.badge} · +${remPts} PTS` : `${doneSites}/${totalSites} logged · +${remPts} PTS`;
   ctx.fillStyle = PALETTE.brassBright; ctx.font = `600 10px ${MONO}`;

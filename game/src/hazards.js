@@ -43,47 +43,29 @@ export function createHazardField(system) {
 }
 
 export function updateAsteroidBelt(hazardField, dt) {
-  for (const rock of hazardField.asteroids) {
-    rock.orbitAngle += rock.orbitSpeed * dt;
-    rock.spin += rock.spinSpeed * dt;
-    rock.x = Math.cos(rock.orbitAngle) * rock.orbitRadius;
-    rock.y = Math.sin(rock.orbitAngle) * rock.orbitRadius;
+  for (const r of hazardField.asteroids) {
+    r.orbitAngle += r.orbitSpeed * dt; r.spin += r.spinSpeed * dt;
+    r.x = Math.cos(r.orbitAngle) * r.orbitRadius; r.y = Math.sin(r.orbitAngle) * r.orbitRadius;
   }
-  for (const buoy of hazardField.salvages ?? []) {
-    if (buoy.collected) continue;
-    buoy.orbitAngle += buoy.orbitSpeed * dt;
-    buoy.x = Math.cos(buoy.orbitAngle) * buoy.orbitRadius;
-    buoy.y = Math.sin(buoy.orbitAngle) * buoy.orbitRadius;
+  for (const b of hazardField.salvages ?? []) {
+    if (b.collected) continue;
+    b.orbitAngle += b.orbitSpeed * dt; b.x = Math.cos(b.orbitAngle) * b.orbitRadius; b.y = Math.sin(b.orbitAngle) * b.orbitRadius;
   }
   if (hazardField.comet) {
-    const c = hazardField.comet;
-    c.angle += c.speed * dt;
-    c.x = Math.cos(c.angle) * c.orbitA;
-    c.y = Math.sin(c.angle) * c.orbitB;
+    const c = hazardField.comet; c.angle += c.speed * dt; c.x = Math.cos(c.angle) * c.orbitA; c.y = Math.sin(c.angle) * c.orbitB;
   }
 }
 
 export function resolveAsteroidCollisions(ship, hazardField) {
   let hit = false;
   for (const rock of hazardField.asteroids) {
-    const dx = ship.x - rock.x;
-    const dy = ship.y - rock.y;
-    const minDist = rock.radius + 16;
-    const dist = Math.hypot(dx, dy);
+    const dx = ship.x - rock.x, dy = ship.y - rock.y, minDist = rock.radius + 16, dist = Math.hypot(dx, dy);
     if (dist < minDist) {
       hit = true;
-      const nx = dist > 0.001 ? dx / dist : 1;
-      const ny = dist > 0.001 ? dy / dist : 0;
-      ship.x = rock.x + nx * (minDist + 2);
-      ship.y = rock.y + ny * (minDist + 2);
+      const nx = dist > 0.001 ? dx / dist : 1, ny = dist > 0.001 ? dy / dist : 0;
+      ship.x = rock.x + nx * (minDist + 2); ship.y = rock.y + ny * (minDist + 2);
       const dot = ship.vx * nx + ship.vy * ny;
-      if (dot < 0) {
-        ship.vx -= 1.65 * dot * nx;
-        ship.vy -= 1.65 * dot * ny;
-      } else {
-        ship.vx += nx * 70;
-        ship.vy += ny * 70;
-      }
+      if (dot < 0) { ship.vx -= 1.65 * dot * nx; ship.vy -= 1.65 * dot * ny; } else { ship.vx += nx * 70; ship.vy += ny * 70; }
       ship.fuel = Math.max(0, ship.fuel - GAME_CONFIG.asteroidImpactFuelLoss);
       ship.hull = Math.max(0, ship.hull - GAME_CONFIG.asteroidImpactHullLoss);
       ship.hitImpulse = Math.min(1, (ship.hitImpulse ?? 0) + 0.9);
@@ -98,11 +80,8 @@ export function resolveAsteroidCollisions(ship, hazardField) {
 
 export function collectNearbySalvage(ship, hazardField, onCollect) {
   for (const buoy of hazardField.salvages ?? []) {
-    if (buoy.collected) continue;
-    if (Math.hypot(ship.x - buoy.x, ship.y - buoy.y) <= GAME_CONFIG.salvagePickupRadius) {
-      buoy.collected = true;
-      if (typeof onCollect === 'function') onCollect(buoy);
-      return buoy;
+    if (!buoy.collected && Math.hypot(ship.x - buoy.x, ship.y - buoy.y) <= GAME_CONFIG.salvagePickupRadius) {
+      buoy.collected = true; if (typeof onCollect === 'function') onCollect(buoy); return buoy;
     }
   }
   return null;
@@ -111,13 +90,9 @@ export function collectNearbySalvage(ship, hazardField, onCollect) {
 export function sampleCometTail(ship, hazardField, onSample) {
   const c = hazardField.comet;
   if (!c || c.sampled) return null;
-  const tailAng = Math.atan2(c.y, c.x);
-  const tx = c.x + Math.cos(tailAng) * 48;
-  const ty = c.y + Math.sin(tailAng) * 48;
+  const tailAng = Math.atan2(c.y, c.x), tx = c.x + Math.cos(tailAng) * 48, ty = c.y + Math.sin(tailAng) * 48;
   if (Math.hypot(ship.x - c.x, ship.y - c.y) <= 95 || Math.hypot(ship.x - tx, ship.y - ty) <= 75) {
-    c.sampled = true;
-    if (typeof onSample === 'function') onSample(c);
-    return c;
+    c.sampled = true; if (typeof onSample === 'function') onSample(c); return c;
   }
   return null;
 }

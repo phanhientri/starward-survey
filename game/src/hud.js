@@ -18,7 +18,7 @@ export function createHudController(callbacks) {
     btnMap: $('btn-map'), btnAudio: $('btn-audio'), btnLaunch: $('btn-launch'), btnRestart: $('btn-restart'),
     summaryKicker: $('summary-kicker'), summaryHeading: $('summary-heading'), summarySub: $('summary-sub'), summaryScore: $('summary-score'),
     summaryDiscoveries: $('summary-discoveries'), summarySamples: $('summary-samples'), summaryWorlds: $('summary-worlds'),
-    summaryCommendations: $('summary-commendations'), summaryLogList: $('summary-log-list'),
+    summaryCommendations: $('summary-commendations'), summaryLogList: $('summary-log-list'), launchHint: document.querySelector('.launch-hint'),
   };
 
   el.btnLaunch.addEventListener('click', () => callbacks.onLaunch?.());
@@ -76,6 +76,9 @@ export function createHudController(callbacks) {
       if (!showHud) {
         el.summaryOverlay.classList.add('hidden');
         el.discoveryBanner.classList.add('hidden');
+        if (el.launchHint) {
+          setTxt(el.launchHint, `Keyboard & Mouse · Press Enter or Click to Begin${state.bestScore > 0 ? ` · Best: ${state.bestScore} PTS` : ''}`);
+        }
         return;
       }
 
