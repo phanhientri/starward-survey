@@ -34,7 +34,7 @@ function drawTargetDossierCard(ctx, width, height, targetRoute, ship, sprites) {
   label(ctx, `Hazard: ${planet.hazardLabel}`, cardX + 14, cardY + 84, PALETTE.amber, `600 10px ${MONO}`, 'left');
   const nextSite = planet.sites.find((s) => !s.collected && s.reward) ?? planet.sites.find((s) => !s.collected);
   const remPts = planet.sites.reduce((s, x) => s + (x.collected ? 0 : x.points), 0);
-  label(ctx, nextSite?.reward ? `${nextSite.reward.badge} · +${remPts} PTS` : `${doneSites}/${totalSites} logged · +${remPts} PTS`, cardX + 14, cardY + 102, PALETTE.brassBright, `600 10px ${MONO}`, 'left'); ctx.restore();
+  label(ctx, nextSite?.reward ? `${nextSite.reward.badge} · +${remPts} PTS` : doneSites === totalSites ? `WORLD SURVEY COMPLETE · ${doneSites}/${totalSites}` : `${doneSites}/${totalSites} logged · +${remPts} PTS`, cardX + 14, cardY + 102, doneSites === totalSites ? PALETTE.teal : PALETTE.brassBright, `600 10px ${MONO}`, 'left'); ctx.restore();
 }
 
 export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, hoveredPlanetId, clock, hazardField, nebulaCanvas) {

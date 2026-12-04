@@ -1,4 +1,4 @@
-import { hashStr } from './config.js';
+import { clamp, hashStr } from './config.js';
 function hash2(ix, iy, seed) {
   let n = Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(seed, 1442695041);
   n = (n ^ (n >>> 13)) >>> 0; n = Math.imul(n, 1274126177) >>> 0; return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
@@ -49,7 +49,7 @@ export function buildBiomeHeightmap(planet, craters, cols = 320, rows = 206) {
           else { const k = Math.max(0, 1 - Math.abs(u - 1.1) / 0.35); e += k * k * 0.08; }
         }
       }
-      data[y * cols + x] = Math.max(0.02, Math.min(0.98, e));
+      data[y * cols + x] = clamp(e, 0.02, 0.98);
     }
   }
   const hm = { cols, rows, data, seed }; heightmapCache.set(planet.id, hm); return hm;
@@ -57,7 +57,7 @@ export function buildBiomeHeightmap(planet, craters, cols = 320, rows = 206) {
 
 export function sampleElevation(heightmap, nx, ny) {
   if (!heightmap) return 0.5;
-  const cx = Math.max(0, Math.min(heightmap.cols - 1, Math.floor(nx * heightmap.cols))), cy = Math.max(0, Math.min(heightmap.rows - 1, Math.floor(ny * heightmap.rows)));
+  const cx = clamp(Math.floor(nx * heightmap.cols), 0, heightmap.cols - 1), cy = clamp(Math.floor(ny * heightmap.rows), 0, heightmap.rows - 1);
   return heightmap.data[cy * heightmap.cols + cx];
 }
 
@@ -78,15 +78,15 @@ export function bakeBiomeTerrainCanvas(planet, width, height, heightmap) {
     const y2 = y + 2 < height ? y + 2 : height - 1;
     for (let x = 0; x < width; x++) {
       const e = sampleAt(x, y), ex = sampleAt(x + 2 < width ? x + 2 : width - 1, y), ey = sampleAt(x, y2);
-      const shade = Math.max(-0.24, Math.min(0.24, (-(ex - e) - (ey - e)) * 4.5));
+      const shade = clamp((-(ex - e) - (ey - e)) * 4.5, -0.24, 0.24);
       let a, b, k;
       if (e < 0.34) { a = c0; b = c1; k = e / 0.34; } else if (e < 0.68) { a = c1; b = c2; k = (e - 0.34) / 0.34; } else { a = c2; b = c3; k = Math.min(1, (e - 0.68) / 0.32); }
       let r = a[0] + (b[0] - a[0]) * k, gr = a[1] + (b[1] - a[1]) * k, bl = a[2] + (b[2] - a[2]) * k;
-      if (isBasalt && e < 0.21) { const t = Math.max(0, Math.min(1, (0.21 - e) * 4.5)); r = 255; gr = 130 + 94 * t; bl = 48 + 92 * t; }
+      if (isBasalt && e < 0.21) { const t = clamp((0.21 - e) * 4.5, 0, 1); r = 255; gr = 130 + 94 * t; bl = 48 + 92 * t; }
       else if (isGlacier && e < 0.24) { r += (130 - r) * 0.55; gr += (232 - gr) * 0.55; bl += (255 - bl) * 0.55; }
       const boost = 1 + shade - ((e * 11) % 1 < 0.055 ? 0.14 : 0), micro = (hash2(x, y, seed) - 0.5) * 8, idx = (y * width + x) * 4;
-      buf[idx] = Math.max(0, Math.min(255, (r * boost + micro) | 0)); buf[idx + 1] = Math.max(0, Math.min(255, (gr * boost + micro) | 0));
-      buf[idx + 2] = Math.max(0, Math.min(255, (bl * boost + micro) | 0)); buf[idx + 3] = 255;
+      buf[idx] = clamp((r * boost + micro) | 0, 0, 255); buf[idx + 1] = clamp((gr * boost + micro) | 0, 0, 255);
+      buf[idx + 2] = clamp((bl * boost + micro) | 0, 0, 255); buf[idx + 3] = 255;
     }
   }
   g.putImageData(img, 0, 0); g.strokeStyle = 'rgba(244, 236, 220, 0.08)'; g.lineWidth = 1;

@@ -1,4 +1,4 @@
-import { GAME_CONFIG, doneCount } from './config.js';
+import { GAME_CONFIG, clamp, doneCount } from './config.js';
 import { estimateRouteFuel } from './flight.js';
 import { computeCommendations, countWorldDiscoveries, getUpgradeLabels } from './log.js';
 import { getRevealedSiteCount } from './scan.js';
@@ -27,7 +27,7 @@ export function createHudController(callbacks) {
   const setTxt = (node, val) => { const s = String(val); if (txtCache.get(node) !== s) { txtCache.set(node, s); node.textContent = s; } };
   const setBar = (node, pct, lowThresh = -1) => {
     if (!node) return;
-    const w = `${Math.max(0, Math.min(100, pct)).toFixed(1)}%`;
+    const w = `${clamp(pct, 0, 100).toFixed(1)}%`;
     if (barCache.get(node) !== w) { barCache.set(node, w); node.style.width = w; }
     if (lowThresh >= 0) node.classList.toggle('low', pct < lowThresh);
   };

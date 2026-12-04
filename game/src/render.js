@@ -1,4 +1,4 @@
-import { GAME_CONFIG, PALETTE, TAU, MONO, SANS, tealA, brassA, darkA, doneCount, fillCircle, strokeCircle, line, rrect, drawPill, drawChevron, label, poly, radGrad, linGrad, seededRand } from './config.js';
+import { GAME_CONFIG, PALETTE, TAU, MONO, SANS, tealA, brassA, darkA, doneCount, fillCircle, strokeCircle, line, rrect, drawPill, drawChevron, label, poly, radGrad, linGrad, seededRand, onIdle } from './config.js';
 import { estimateRouteFuel, predictFlightArc } from './flight.js';
 import { renderHazardField } from './hazards.js';
 import { renderStarMapCanvas } from './starmap.js';
@@ -153,7 +153,7 @@ export function createGameRenderer(canvas, system) {
   const titleIds = new Set(['cinderwake', 'ochre-crown', 'glacis-nine']);
   system.planets.forEach((p, i) => { if (titleIds.has(p.id)) planetSprites.set(p.id, bakeOnePlanetSprite(p, i)); });
   const ensureAllSprites = () => { system.planets.forEach((p, i) => { if (!planetSprites.has(p.id)) planetSprites.set(p.id, bakeOnePlanetSprite(p, i)); }); };
-  (window.requestIdleCallback ?? ((fn) => setTimeout(fn, 80)))(ensureAllSprites);
+  onIdle(ensureAllSprites);
   const neb1Grad = radGrad(ctx, 0, 0, 20, 420, [[0, tealA(0.11)], [1, tealA(0)]]);
   const neb2Grad = radGrad(ctx, 0, 0, 20, 440, [[0, 'rgba(224,122,71,0.1)'], [1, 'rgba(224,122,71,0)']]);
   const starGlow = radGrad(ctx, 0, 0, system.star.radius * 0.2, system.star.radius * 2.5, [[0, '#fff7d6'], [0.36, system.star.midColor], [0.62, system.star.glowColor], [1, 'rgba(240,152,56,0)']]);
@@ -475,7 +475,7 @@ export function createGameRenderer(canvas, system) {
     const elev = sampleElevation(expedition.terrain.heightmap, expedition.rover.x / expedition.terrain.width, expedition.rover.y / expedition.terrain.height);
     const biomeTemps = { basalt: '+412°C', marsh: '+28°C', canyon: '+46°C', glacier: '-148°C', obsidian: '-62°C', relic: '-214°C' };
     const altM = Math.round(elev * 1200 - 220), nextD = getNearestUncollectedDist(expedition.rover, planet);
-    const teleTxt = `ELEV ${altM >= 0 ? '+' : ''}${altM}m · ${biomeTemps[planet.biome] ?? '-34°C'}${nextD !== null ? ` · NEXT ${Math.round(nextD)}m` : ' · COMPLETE'}`;
+    const teleTxt = `ELEV ${altM >= 0 ? '+' : ''}${altM}m · ${biomeTemps[planet.biome] ?? '-34°C'}${nextD !== null ? ` · NEXT ${Math.round(nextD)}m` : ' · [E] LIFT OFF'}`;
     ctx.font = `700 11px ${MONO}`; const teleW = ctx.measureText(teleTxt).width + 20;
     ctx.fillStyle = 'rgba(9,16,32,0.88)'; rrect(ctx, jx + mapW - teleW - 12, jy + 12, teleW, 30, 7); ctx.fill();
     ctx.strokeStyle = brassA(0.45); ctx.stroke();

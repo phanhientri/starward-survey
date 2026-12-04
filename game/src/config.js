@@ -24,6 +24,8 @@ export const radGrad = (g, x, y, r0, r1, stops) => { const gr = g.createRadialGr
 export const linGrad = (g, x0, y0, x1, y1, stops) => { const gr = g.createLinearGradient(x0, y0, x1, y1); for (const [t, c] of stops) gr.addColorStop(t, c); return gr; };
 export const seededRand = (seed) => { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); };
 export const hashStr = (str) => { let h = 2166136261; for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619); return h >>> 0; };
+export const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+export const onIdle = (fn, ms = 80) => (window.requestIdleCallback ?? ((f) => setTimeout(f, ms)))(fn);
 
 export const PALETTE = Object.freeze({
   spaceDeep: '#070b16', spaceMid: '#101a32', brass: '#f0b95b', brassBright: '#ffd98e',

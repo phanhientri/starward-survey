@@ -1,4 +1,4 @@
-import { GAME_CONFIG } from './config.js';
+import { GAME_CONFIG, clamp, onIdle } from './config.js';
 import { createShipState, spawnShipBurst, updateOrbitalFlight } from './flight.js';
 import { createSoundEngine } from './audio.js';
 import { collectNearbySalvage, createHazardField, resolveAsteroidCollisions, sampleCometTail, updateAsteroidBelt, updateSolarCoronaScoop } from './hazards.js';
@@ -11,12 +11,8 @@ import { hitTestStarMap } from './starmap.js';
 import { createSurfaceExpedition, findClickedSurfaceSite, prewarmPlanetTerrain, triggerSurfacePing, updateSurfaceRover } from './surface.js';
 import { createSystemState, findNextSurveyTarget, getPlanetById } from './system.js';
 
-function readBestScore() {
-  try { return Math.max(0, Number(localStorage.getItem('starward_best_score')) || 0); } catch { return 0; }
-}
-function saveBestScore(score) {
-  try { localStorage.setItem('starward_best_score', String(score)); } catch {}
-}
+const readBestScore = () => { try { return Math.max(0, Number(localStorage.getItem('starward_best_score')) || 0); } catch { return 0; } };
+const saveBestScore = (score) => { try { localStorage.setItem('starward_best_score', String(score)); } catch {} };
 
 export class StarwardSurveyApp {
   constructor(canvas) {
@@ -36,7 +32,7 @@ export class StarwardSurveyApp {
       onToggleMap: () => this.toggleStarMap(), onTogglePause: () => this.togglePause(),
       onQuickTarget: (idx) => this.quickTargetPlanet(idx), onCycleTarget: () => this.cycleNextTarget(), onToggleAudio: () => { this.state.muted = this.sound.toggleMute(); },
       onToggleZoom: () => { if (this.state.mode === 'flight') { this.state.targetZoom = this.state.targetZoom < 0.9 ? 1 : 0.76; this.sound.playUi(); } },
-      onWheel: (dy) => { if (this.state.mode !== 'flight') return false; this.state.targetZoom = Math.max(0.72, Math.min(1.18, this.state.targetZoom - Math.sign(dy) * 0.08)); return true; },
+      onWheel: (dy) => { if (this.state.mode !== 'flight') return false; this.state.targetZoom = clamp(this.state.targetZoom - Math.sign(dy) * 0.08, 0.72, 1.18); return true; },
       onEscape: () => { if (this.state.mode === 'starmap') this.toggleStarMap(); else if (this.state.paused) this.togglePause(); },
       onRestart: () => { if (this.state.log.ended) this.launchExpedition(); },
       onCanvasClick: (x, y) => this.handleCanvasClick(x, y), onCanvasHover: (x, y) => this.handleCanvasHover(x, y),
@@ -51,20 +47,11 @@ export class StarwardSurveyApp {
   }
 
   selectTargetPlanet(id) {
-    if (this.state.log.ended || this.state.mode === 'title') return;
-    const pl = getPlanetById(this.state.system, id);
+    const pl = !this.state.log.ended && this.state.mode !== 'title' ? getPlanetById(this.state.system, id) : null;
     if (!pl?.signalVisible) return;
-    this.state.ship.targetPlanetId = pl.id;
-    this.sound.playUi();
-    this.hud.sync(this.state);
+    this.state.ship.targetPlanetId = pl.id; this.sound.playUi(); this.hud.sync(this.state);
   }
-
-  quickTargetPlanet(idx) {
-    if (this.state.mode === 'flight' || this.state.mode === 'starmap') {
-      const pl = this.state.system.planets[idx];
-      if (pl?.signalVisible) this.selectTargetPlanet(pl.id);
-    }
-  }
+  quickTargetPlanet(idx) { if (this.state.mode === 'flight' || this.state.mode === 'starmap') { const pl = this.state.system.planets[idx]; if (pl?.signalVisible) this.selectTargetPlanet(pl.id); } }
   cycleNextTarget() {
     const st = this.state;
     if (st.log.ended || (st.mode !== 'flight' && st.mode !== 'starmap')) return;
@@ -79,8 +66,7 @@ export class StarwardSurveyApp {
 
   launchExpedition() {
     this.sound.unlock(); this.resetWorld('flight'); this.triggerTransition(0.75); this.hud.reset(); this.hud.sync(this.state);
-    const idle = window.requestIdleCallback ?? ((fn) => setTimeout(fn, 140));
-    idle(() => { const p = getPlanetById(this.state.system, this.state.ship.targetPlanetId); if (p) { p._warmed = true; prewarmPlanetTerrain(p); } });
+    onIdle(() => { const p = getPlanetById(this.state.system, this.state.ship.targetPlanetId); if (p) { p._warmed = true; prewarmPlanetTerrain(p); } }, 140);
   }
 
   performScan() {
@@ -152,6 +138,8 @@ export class StarwardSurveyApp {
     const sx = (x - vp.ox) / vp.scale, sy = (y - vp.oy) / vp.scale;
     return { exp, sx, sy, hitPad: Math.hypot(sx - exp.padX, sy - exp.padY) <= 38 && Math.hypot(exp.rover.x - exp.padX, exp.rover.y - exp.padY) <= 72 };
   }
+  inRadar(x, y) { return Math.hypot(x - 86, y - (this.height - 134)) <= 62; }
+  inDock(wx, wy) { const st = this.state; return Boolean(st.ship.dockedAtOrrery && st.system.dock && Math.hypot(wx - st.system.dock.x, wy - st.system.dock.y) <= st.system.dock.dockRadius); }
   handleCanvasHover(x, y) {
     const st = this.state;
     if (st.paused) { this.canvas.style.cursor = 'pointer'; return; }
@@ -161,9 +149,9 @@ export class StarwardSurveyApp {
     }
     st.hoveredPlanetId = null;
     if (st.mode === 'flight') {
-      if (Math.hypot(x - 86, y - (this.height - 134)) <= 62) { this.canvas.style.cursor = 'pointer'; return; }
-      const [wx, wy] = this.toWorld(x, y), dockHover = st.ship.dockedAtOrrery && st.system.dock && Math.hypot(wx - st.system.dock.x, wy - st.system.dock.y) <= st.system.dock.dockRadius;
-      this.canvas.style.cursor = dockHover || st.system.planets.some((p) => p.signalVisible && Math.hypot(wx - p.x, wy - p.y) <= p.radius + 45) ? 'pointer' : 'crosshair';
+      if (this.inRadar(x, y)) { this.canvas.style.cursor = 'pointer'; return; }
+      const [wx, wy] = this.toWorld(x, y);
+      this.canvas.style.cursor = this.inDock(wx, wy) || st.system.planets.some((p) => p.signalVisible && Math.hypot(wx - p.x, wy - p.y) <= p.radius + 45) ? 'pointer' : 'crosshair';
     } else if (st.mode === 'surface' && st.expedition) {
       const { sx, sy, hitPad } = this.onPad(x, y);
       this.canvas.style.cursor = hitPad || Boolean(findClickedSurfaceSite(getPlanetById(st.system, st.surfacePlanetId), sx, sy)) ? 'pointer' : 'crosshair';
@@ -183,16 +171,14 @@ export class StarwardSurveyApp {
       const snapped = findClickedSurfaceSite(getPlanetById(st.system, st.surfacePlanetId), sx, sy);
       const tx = snapped ? snapped.x : sx, ty = snapped ? snapped.y : sy;
       if (tx >= 0 && tx <= exp.terrain.width && ty >= 0 && ty <= exp.terrain.height) {
-        exp.rover.waypoint = { x: tx, y: ty };
-        exp.pings.push({ x: tx, y: ty, radius: 4, maxRadius: 24, age: 0, duration: 0.35 });
-        this.sound.playUi();
+        exp.rover.waypoint = { x: tx, y: ty }; exp.pings.push({ x: tx, y: ty, radius: 4, maxRadius: 24, age: 0, duration: 0.35 }); this.sound.playUi();
       }
       return;
     }
     if (st.mode === 'flight') {
-      if (Math.hypot(x - 86, y - (this.height - 134)) <= 62) { this.toggleStarMap(); return; }
+      if (this.inRadar(x, y)) { this.toggleStarMap(); return; }
       const [wx, wy] = this.toWorld(x, y);
-      if (st.ship.dockedAtOrrery && st.system.dock && Math.hypot(wx - st.system.dock.x, wy - st.system.dock.y) <= st.system.dock.dockRadius) { this.performPrimaryAction(); return; }
+      if (this.inDock(wx, wy)) { this.performPrimaryAction(); return; }
       for (const p of st.system.planets) if (p.signalVisible && Math.hypot(wx - p.x, wy - p.y) <= p.radius + 45) {
         if (p.id === st.ship.orbitingPlanetId) { if (!p.scanned) this.performScan(); else this.performPrimaryAction(); }
         else this.selectTargetPlanet(p.id);
@@ -200,50 +186,50 @@ export class StarwardSurveyApp {
       }
     }
   }
-
   handleResize() {
-    const rect = this.canvas.parentElement.getBoundingClientRect();
-    this.width = Math.max(640, Math.floor(rect.width)); this.height = Math.max(480, Math.floor(rect.height));
+    const r = this.canvas.parentElement.getBoundingClientRect();
+    this.width = Math.max(640, Math.floor(r.width)); this.height = Math.max(480, Math.floor(r.height));
     this.dpr = Math.min(2, window.devicePixelRatio || 1);
     this.canvas.width = Math.floor(this.width * this.dpr); this.canvas.height = Math.floor(this.height * this.dpr);
     this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
   }
-
   step(dt) {
-    const clampedDt = Math.min(0.05, Math.max(0.001, dt)), st = this.state;
+    const clampedDt = clamp(dt, 0.001, 0.05), st = this.state, sh = st.ship, now = performance.now();
     st.clock += clampedDt;
-    st.camZoom = (st.camZoom ?? 1) + ((st.targetZoom ?? 1) - (st.camZoom ?? 1)) * (1 - Math.exp(-8 * clampedDt));
+    const spd = st.mode === 'flight' ? Math.hypot(sh.vx, sh.vy) : 0;
+    const effZoom = (st.targetZoom ?? 1) - (spd > 180 ? Math.min(0.045, (spd - 180) / 5000) : 0);
+    st.camZoom = (st.camZoom ?? 1) + (effZoom - (st.camZoom ?? 1)) * (1 - Math.exp(-8 * clampedDt));
     if (st.transitionAlpha > 0) st.transitionAlpha = Math.max(0, st.transitionAlpha - clampedDt * 3.4);
     if (st.log.banner && st.log.banner.timer > 0) st.log.banner.timer = Math.max(0, st.log.banner.timer - clampedDt);
     if (!st.log.ended && !st.paused) {
       const moveInput = this.input.getMovementState();
       updateAsteroidBelt(st.hazardField, clampedDt);
       if (st.mode === 'flight') {
-        const prevOrbit = st.ship.orbitingPlanetId, prevSling = st.ship.gravityAssist;
-        updateOrbitalFlight(st.ship, moveInput, st.system, clampedDt);
-        if (st.ship.orbitingPlanetId && st.ship.orbitingPlanetId !== prevOrbit) this.sound.playOrbitLock();
-        if (st.ship.gravityAssist && !prevSling) spawnShipBurst(st.ship, st.ship.x, st.ship.y, '+VEL SURGE', '#4fd1c5', 8);
-        if (resolveAsteroidCollisions(st.ship, st.hazardField)) { spawnShipBurst(st.ship, st.ship.x, st.ship.y, `-${GAME_CONFIG.asteroidImpactHullLoss} HULL`, '#f25f5c', 0); this.sound.playImpact(); }
-        collectNearbySalvage(st.ship, st.hazardField, (b) => { recordSalvage(st.log, st.ship, b); spawnShipBurst(st.ship, b.x, b.y, `+${GAME_CONFIG.salvagePoints} PTS · +${GAME_CONFIG.salvageFuelReward}F`, '#4fd1c5', 16); this.sound.playDiscovery(); });
-        sampleCometTail(st.ship, st.hazardField, (c) => { recordCometSample(st.log, st.ship, c); spawnShipBurst(st.ship, st.ship.x, st.ship.y, '+150 PTS · +12F', '#a6fff4', 18); this.sound.playDiscovery(); });
-        updateSolarCoronaScoop(st.ship, st.system, clampedDt);
-        if (st.ship.scooping) this.sound.playScoopPulse(performance.now());
-        if (st.ship.gravityAssist) this.sound.playSlingshot(performance.now());
-        if (st.ship.thrusting) this.sound.playThrustPulse(performance.now());
-        updateOrbitalScans(st.scanState, st.system, clampedDt, (pl, newly) => { if (newly > 0) { spawnShipBurst(st.ship, pl.x, pl.y - pl.radius, `+${newly} SITES`, '#ffd98e', 10); this.sound.playScanEcho(newly); } }, st.hazardField);
-        if (st.ship.orbitingPlanetId) { const orb = getPlanetById(st.system, st.ship.orbitingPlanetId); if (orb && !orb._warmed) { orb._warmed = true; (window.requestIdleCallback ?? ((fn) => setTimeout(fn, 60)))(() => prewarmPlanetTerrain(orb)); } }
-        const tx = st.ship.x + 115 + Math.max(-46, Math.min(46, st.ship.vx * 0.22)), ty = st.ship.y + Math.max(-34, Math.min(34, st.ship.vy * 0.22));
+        const prevOrbit = sh.orbitingPlanetId, prevSling = sh.gravityAssist;
+        updateOrbitalFlight(sh, moveInput, st.system, clampedDt);
+        if (sh.orbitingPlanetId && sh.orbitingPlanetId !== prevOrbit) this.sound.playOrbitLock();
+        if (sh.gravityAssist && !prevSling) spawnShipBurst(sh, sh.x, sh.y, '+VEL SURGE', '#4fd1c5', 8);
+        if (resolveAsteroidCollisions(sh, st.hazardField)) { spawnShipBurst(sh, sh.x, sh.y, `-${GAME_CONFIG.asteroidImpactHullLoss} HULL`, '#f25f5c', 0); this.sound.playImpact(); }
+        collectNearbySalvage(sh, st.hazardField, (b) => { recordSalvage(st.log, sh, b); spawnShipBurst(sh, b.x, b.y, `+${GAME_CONFIG.salvagePoints} PTS · +${GAME_CONFIG.salvageFuelReward}F`, '#4fd1c5', 16); this.sound.playDiscovery(); });
+        sampleCometTail(sh, st.hazardField, (c) => { recordCometSample(st.log, sh, c); spawnShipBurst(sh, sh.x, sh.y, '+150 PTS · +12F', '#a6fff4', 18); this.sound.playDiscovery(); });
+        updateSolarCoronaScoop(sh, st.system, clampedDt);
+        if (sh.scooping) this.sound.playScoopPulse(now);
+        if (sh.gravityAssist) this.sound.playSlingshot(now);
+        if (sh.thrusting) this.sound.playThrustPulse(now);
+        updateOrbitalScans(st.scanState, st.system, clampedDt, (pl, newly) => { if (newly > 0) { spawnShipBurst(sh, pl.x, pl.y - pl.radius, `+${newly} SITES`, '#ffd98e', 10); this.sound.playScanEcho(newly); } }, st.hazardField);
+        if (sh.orbitingPlanetId) { const orb = getPlanetById(st.system, sh.orbitingPlanetId); if (orb && !orb._warmed) { orb._warmed = true; onIdle(() => prewarmPlanetTerrain(orb), 60); } }
+        const tx = sh.x + 115 + clamp(sh.vx * 0.22, -46, 46), ty = sh.y + clamp(sh.vy * 0.22, -34, 34);
         if (Math.hypot(tx - st.camX, ty - st.camY) > 380) { st.camX = tx; st.camY = ty; }
         else { const lerp = 1 - Math.exp(-7 * clampedDt); st.camX += (tx - st.camX) * lerp; st.camY += (ty - st.camY) * lerp; }
       } else if (st.mode === 'surface' && st.expedition) {
         const planet = getPlanetById(st.system, st.surfacePlanetId);
-        if (planet) updateSurfaceRover(st.expedition, planet, st.ship, moveInput, clampedDt, (site) => { st.ship.hitImpulse = 0.35; const res = recordDiscovery(st.log, st.ship, st.system, planet, site); if (res?.worldJustCompleted) this.sound.playWorldComplete(); else this.sound.playDiscovery(); });
-        if (st.ship.hitImpulse > 0) st.ship.hitImpulse = Math.max(0, st.ship.hitImpulse - clampedDt * 2.5);
-        if (st.expedition.rover.hazardExposure > 0.25) this.sound.playHazardTick(performance.now());
-        if (st.expedition.rover.extractingSiteId) this.sound.playExtractTick(st.expedition.rover.extractProgress, performance.now());
+        if (planet) updateSurfaceRover(st.expedition, planet, sh, moveInput, clampedDt, (site) => { sh.hitImpulse = 0.35; const res = recordDiscovery(st.log, sh, st.system, planet, site); if (st.log.victory) this.sound.playVictory(); else if (res?.worldJustCompleted) this.sound.playWorldComplete(); else this.sound.playDiscovery(); });
+        if (sh.hitImpulse > 0) sh.hitImpulse = Math.max(0, sh.hitImpulse - clampedDt * 2.5);
+        if (st.expedition.rover.hazardExposure > 0.25) this.sound.playHazardTick(now);
+        if (st.expedition.rover.extractingSiteId) this.sound.playExtractTick(st.expedition.rover.extractProgress, now);
       }
-      if ((st.mode === 'flight' || st.mode === 'surface') && (st.ship.fuel / st.ship.maxFuel < 0.22 || st.ship.hull / st.ship.maxHull < 0.3)) this.sound.playWarning(performance.now());
-      evaluateExpeditionStatus(st.log, st.ship, st.mode);
+      if ((st.mode === 'flight' || st.mode === 'surface') && (sh.fuel / sh.maxFuel < 0.22 || sh.hull / sh.maxHull < 0.3)) this.sound.playWarning(now);
+      evaluateExpeditionStatus(st.log, sh, st.mode);
       if (st.log.ended && st.log.score > st.bestScore) { st.bestScore = st.log.score; st.isNewRecord = true; saveBestScore(st.bestScore); }
     }
     this.hud.sync(st);
