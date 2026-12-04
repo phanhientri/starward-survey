@@ -1,4 +1,5 @@
 import { GAME_CONFIG, PALETTE, TAU, MONO, tealA, brassA, fillCircle, strokeCircle, label, poly, radGrad, linGrad, seededRand } from './config.js';
+const { brass, brassBright: gold, teal, muted } = PALETTE, C = GAME_CONFIG;
 
 const SALVAGE_TEMPLATES = [
   { id: 'salvage-pod', title: 'Scout Telemetry Pod', note: 'Drifting black-box beacon from an earlier unmanned Helios-Vesper probe.' },
@@ -10,17 +11,17 @@ export function createHazardField(system) {
   const rand = seededRand(847291), asteroids = [], count = 34;
   for (let i = 0; i < count; i++) {
     const baseAngle = (i / count) * TAU + (rand() - 0.5) * 0.14;
-    const orbitRadius = GAME_CONFIG.asteroidBeltRadius + (rand() - 0.5) * GAME_CONFIG.asteroidBeltWidth;
+    const orbitRadius = C.asteroidBeltRadius + (rand() - 0.5) * C.asteroidBeltWidth;
     const radius = 11 + rand() * 16, verts = [], sides = 7 + Math.floor(rand() * 3);
     for (let v = 0; v < sides; v++) { const a = (v / sides) * TAU, r = radius * (0.72 + rand() * 0.38); verts.push({ x: Math.cos(a) * r, y: Math.sin(a) * r }); }
     asteroids.push({ id: `rock-${i}`, orbitRadius, orbitAngle: baseAngle, orbitSpeed: (0.012 + rand() * 0.015) * (i % 2 === 0 ? 1 : 0.8), spin: rand() * TAU, spinSpeed: (rand() - 0.5) * 1.4, radius, verts, x: Math.cos(baseAngle) * orbitRadius, y: Math.sin(baseAngle) * orbitRadius });
   }
   const salvages = SALVAGE_TEMPLATES.map((tpl, idx) => {
-    const angle = 0.85 + idx * 2.05, orbitRadius = GAME_CONFIG.asteroidBeltRadius + (idx - 1) * 38;
+    const angle = 0.85 + idx * 2.05, orbitRadius = C.asteroidBeltRadius + (idx - 1) * 38;
     return { ...tpl, orbitAngle: angle, orbitRadius, orbitSpeed: 0.014, x: Math.cos(angle) * orbitRadius, y: Math.sin(angle) * orbitRadius, collected: false };
   });
   const comet = { name: 'Comet Halcyon', orbitA: 1580, orbitB: 960, angle: -0.65, speed: 0.085, x: Math.cos(-0.65) * 1580, y: Math.sin(-0.65) * 960, sampled: false };
-  return { beltRadius: GAME_CONFIG.asteroidBeltRadius, beltWidth: GAME_CONFIG.asteroidBeltWidth, asteroids, salvages, comet, starScoopInner: system.star.radius + 36, starScoopOuter: system.star.radius + GAME_CONFIG.solarScoopBand };
+  return { beltRadius: C.asteroidBeltRadius, beltWidth: C.asteroidBeltWidth, asteroids, salvages, comet, starScoopInner: system.star.radius + 36, starScoopOuter: system.star.radius + C.solarScoopBand };
 }
 
 export function updateAsteroidBelt(hazardField, dt) {
@@ -47,8 +48,8 @@ export function resolveAsteroidCollisions(ship, hazardField) {
       ship.x = rock.x + nx * (minDist + 2); ship.y = rock.y + ny * (minDist + 2);
       const dot = ship.vx * nx + ship.vy * ny;
       if (dot < 0) { ship.vx -= 1.65 * dot * nx; ship.vy -= 1.65 * dot * ny; } else { ship.vx += nx * 70; ship.vy += ny * 70; }
-      ship.fuel = Math.max(0, ship.fuel - GAME_CONFIG.asteroidImpactFuelLoss);
-      ship.hull = Math.max(0, ship.hull - GAME_CONFIG.asteroidImpactHullLoss);
+      ship.fuel = Math.max(0, ship.fuel - C.asteroidImpactFuelLoss);
+      ship.hull = Math.max(0, ship.hull - C.asteroidImpactHullLoss);
       ship.hitImpulse = Math.min(1, (ship.hitImpulse ?? 0) + 0.9);
       for (let i = 0; i < 12 && ship.sparks.length < 85; i++) {
         const a = (i / 12) * TAU + Math.random() * 0.3, s = 80 + Math.random() * 110;
@@ -61,7 +62,7 @@ export function resolveAsteroidCollisions(ship, hazardField) {
 
 export function collectNearbySalvage(ship, hazardField, onCollect) {
   for (const buoy of hazardField.salvages ?? []) {
-    if (!buoy.collected && Math.hypot(ship.x - buoy.x, ship.y - buoy.y) <= GAME_CONFIG.salvagePickupRadius) {
+    if (!buoy.collected && Math.hypot(ship.x - buoy.x, ship.y - buoy.y) <= C.salvagePickupRadius) {
       buoy.collected = true; if (typeof onCollect === 'function') onCollect(buoy); return buoy;
     }
   }
@@ -79,11 +80,11 @@ export function sampleCometTail(ship, hazardField, onSample) {
 }
 
 export function updateSolarCoronaScoop(ship, system, dt) {
-  const dx = ship.x - system.star.x, dy = ship.y - system.star.y, dist = Math.hypot(dx, dy);
-  const inner = system.star.radius + 36, outer = system.star.radius + GAME_CONFIG.solarScoopBand;
+  const { star } = system, dx = ship.x - star.x, dy = ship.y - star.y, dist = Math.hypot(dx, dy);
+  const inner = star.radius + 36, outer = star.radius + C.solarScoopBand;
   if (dist >= inner && dist <= outer && ship.fuel < ship.maxFuel) {
     ship.scooping = true;
-    ship.fuel = Math.min(ship.maxFuel, ship.fuel + GAME_CONFIG.solarScoopRate * dt);
+    ship.fuel = Math.min(ship.maxFuel, ship.fuel + C.solarScoopRate * dt);
     const nx = dx / (dist || 1), ny = dy / (dist || 1);
     ship.vx += nx * 36 * dt; ship.vy += ny * 36 * dt;
     return true;
@@ -105,22 +106,23 @@ function bakeRockSprite(rock) {
   return (rock._sprite = c);
 }
 export function renderHazardField(ctx, hazardField, ship, system, clock) {
-  ctx.save(); ctx.setLineDash([6, 8]); strokeCircle(ctx, system.star.x, system.star.y, hazardField.starScoopOuter, ship.scooping ? 'rgba(255,217,142,0.72)' : brassA(0.28), ship.scooping ? 2 : 1.2); ctx.setLineDash([]);
+  const { star } = system;
+  ctx.save(); ctx.setLineDash([6, 8]); strokeCircle(ctx, star.x, star.y, hazardField.starScoopOuter, ship.scooping ? 'rgba(255,217,142,0.72)' : brassA(0.28), ship.scooping ? 2 : 1.2); ctx.setLineDash([]);
   if (ship.scooping) {
-    const ang = Math.atan2(ship.y - system.star.y, ship.x - system.star.x);
-    const sx = system.star.x + Math.cos(ang) * system.star.radius, sy = system.star.y + Math.sin(ang) * system.star.radius;
+    const ang = Math.atan2(ship.y - star.y, ship.x - star.x);
+    const sx = star.x + Math.cos(ang) * star.radius, sy = star.y + Math.sin(ang) * star.radius;
     const pulse = 0.65 + 0.35 * Math.sin(clock * 20);
     ctx.strokeStyle = linGrad(ctx, sx, sy, ship.x, ship.y, [[0, `rgba(255,217,142,${0.85 * pulse})`], [1, tealA(0.75)]]); ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(sx, sy);
     ctx.quadraticCurveTo((sx + ship.x) * 0.5 + Math.sin(clock * 9) * 18, (sy + ship.y) * 0.5 + Math.cos(clock * 9) * 18, ship.x, ship.y); ctx.stroke();
-    label(ctx, 'SOLAR SCOOP ACTIVE +FUEL', ship.x, ship.y - 30, PALETTE.brassBright, `700 11px ${MONO}`);
+    label(ctx, 'SOLAR SCOOP ACTIVE +FUEL', ship.x, ship.y - 30, gold, `700 11px ${MONO}`);
   }
   for (const buoy of hazardField.salvages ?? []) {
     if (buoy.collected) continue;
     const pulse = 1 + 0.22 * Math.sin(clock * 5);
     fillCircle(ctx, buoy.x, buoy.y, 26 * pulse, radGrad(ctx, buoy.x, buoy.y, 2, 26 * pulse, [[0, tealA(0.85)], [1, tealA(0)]]));
-    ctx.save(); ctx.translate(buoy.x, buoy.y); ctx.rotate(clock * 0.9); ctx.fillStyle = PALETTE.brassBright; ctx.strokeStyle = '#091122'; ctx.lineWidth = 1.4;
+    ctx.save(); ctx.translate(buoy.x, buoy.y); ctx.rotate(clock * 0.9); ctx.fillStyle = gold; ctx.strokeStyle = '#091122'; ctx.lineWidth = 1.4;
     poly(ctx, [[0, -10], [9, 0], [0, 10], [-9, 0]]); ctx.fill(); ctx.stroke(); ctx.restore();
-    label(ctx, `SALVAGE · ${buoy.title}`, buoy.x, buoy.y - 18, PALETTE.teal, `700 10px ${MONO}`);
+    label(ctx, `SALVAGE · ${buoy.title}`, buoy.x, buoy.y - 18, teal, `700 10px ${MONO}`);
   }
   for (const rock of hazardField.asteroids) {
     const sp = rock._sprite ?? bakeRockSprite(rock);
@@ -131,7 +133,7 @@ export function renderHazardField(ctx, hazardField, ship, system, clock) {
     ctx.fillStyle = linGrad(ctx, 0, 0, 155, 0, [[0, 'rgba(130,240,255,0.72)'], [0.5, tealA(0.28)], [1, tealA(0)]]); poly(ctx, [[0, -7], [155, -24], [155, 24], [0, 7]]); ctx.fill();
     ctx.fillStyle = linGrad(ctx, 0, 0, 110, 16, [[0, 'rgba(255,217,142,0.55)'], [1, 'rgba(255,217,142,0)']]); poly(ctx, [[0, -4], [110, 2], [110, 26], [0, 5]]); ctx.fill();
     fillCircle(ctx, 0, 0, 22, radGrad(ctx, 0, 0, 2, 22, [[0, '#ffffff'], [0.45, '#a6fff4'], [1, tealA(0)]])); ctx.restore();
-    label(ctx, c.sampled ? 'COMET HALCYON (SAMPLED)' : 'COMET HALCYON · SCOOP TAIL', c.x, c.y - 24, c.sampled ? PALETTE.muted : PALETTE.teal, `700 10px ${MONO}`);
+    label(ctx, c.sampled ? 'COMET HALCYON (SAMPLED)' : 'COMET HALCYON · SCOOP TAIL', c.x, c.y - 24, c.sampled ? muted : teal, `700 10px ${MONO}`);
   }
   ctx.restore();
 }

@@ -7,7 +7,7 @@ import { createInputController } from './input.js';
 import { countWorldDiscoveries, createSurveyLog, evaluateExpeditionStatus, recordCometSample, recordDiscovery, recordSalvage } from './log.js';
 import { createGameRenderer } from './render.js';
 import { createScanState, getRevealedSiteCount, triggerOrbitalScan, updateOrbitalScans } from './scan.js';
-import { hitTestStarMap } from './starmap.js';
+import { hitTestStarMap, hitTestStarMapDock } from './starmap.js';
 import { createSurfaceExpedition, findClickedSurfaceSite, prewarmPlanetTerrain, triggerSurfacePing, updateSurfaceRover } from './surface.js';
 import { createSystemState, findNextSurveyTarget, getPlanetById } from './system.js';
 
@@ -43,7 +43,7 @@ export class StarwardSurveyApp {
 
   resetWorld(mode = 'flight') {
     const system = createSystemState();
-    this.state = { mode, previousMode: 'flight', system, ship: createShipState(), hazardField: createHazardField(system), scanState: createScanState(), log: createSurveyLog(system), expedition: null, surfacePlanetId: null, hoveredPlanetId: null, muted: this.sound.isMuted(), paused: false, bestScore: readBestScore(), isNewRecord: false, clock: 0, camX: 370, camY: -120, camZoom: 1, targetZoom: 1, transitionAlpha: 0 };
+    this.state = { mode, previousMode: 'flight', system, ship: createShipState(), hazardField: createHazardField(system), scanState: createScanState(), log: createSurveyLog(system), expedition: null, surfacePlanetId: null, hoveredPlanetId: null, hoveredSiteId: null, muted: this.sound.isMuted(), paused: false, bestScore: readBestScore(), isNewRecord: false, clock: 0, camX: 370, camY: -120, camZoom: 1, targetZoom: 1, transitionAlpha: 0 };
   }
 
   selectTargetPlanet(id) {
@@ -142,19 +142,23 @@ export class StarwardSurveyApp {
   inDock(wx, wy) { const st = this.state; return Boolean(st.ship.dockedAtOrrery && st.system.dock && Math.hypot(wx - st.system.dock.x, wy - st.system.dock.y) <= st.system.dock.dockRadius); }
   handleCanvasHover(x, y) {
     const st = this.state;
+    st.hoveredSiteId = null;
     if (st.paused) { this.canvas.style.cursor = 'pointer'; return; }
     if (st.mode === 'starmap') {
       const hit = hitTestStarMap(x, y, this.width, this.height, st.system);
-      st.hoveredPlanetId = hit ? hit.id : null; this.canvas.style.cursor = hit ? 'pointer' : 'crosshair'; return;
+      st.hoveredPlanetId = hit ? hit.id : hitTestStarMapDock(x, y, this.width, this.height, st.system) ? '__dock__' : null;
+      this.canvas.style.cursor = st.hoveredPlanetId ? 'pointer' : 'crosshair'; return;
     }
     st.hoveredPlanetId = null;
     if (st.mode === 'flight') {
       if (this.inRadar(x, y)) { this.canvas.style.cursor = 'pointer'; return; }
-      const [wx, wy] = this.toWorld(x, y);
-      this.canvas.style.cursor = this.inDock(wx, wy) || st.system.planets.some((p) => p.signalVisible && Math.hypot(wx - p.x, wy - p.y) <= p.radius + 45) ? 'pointer' : 'crosshair';
+      const [wx, wy] = this.toWorld(x, y), hp = st.system.planets.find((p) => p.signalVisible && Math.hypot(wx - p.x, wy - p.y) <= p.radius + 45);
+      st.hoveredPlanetId = hp ? hp.id : null;
+      this.canvas.style.cursor = hp || this.inDock(wx, wy) ? 'pointer' : 'crosshair';
     } else if (st.mode === 'surface' && st.expedition) {
-      const { sx, sy, hitPad } = this.onPad(x, y);
-      this.canvas.style.cursor = hitPad || Boolean(findClickedSurfaceSite(getPlanetById(st.system, st.surfacePlanetId), sx, sy)) ? 'pointer' : 'crosshair';
+      const { sx, sy, hitPad } = this.onPad(x, y), snap = findClickedSurfaceSite(getPlanetById(st.system, st.surfacePlanetId), sx, sy);
+      st.hoveredSiteId = snap ? snap.site.id : null;
+      this.canvas.style.cursor = hitPad || Boolean(snap) ? 'pointer' : 'crosshair';
     } else this.canvas.style.cursor = 'crosshair';
   }
   handleCanvasClick(x, y) {
@@ -163,6 +167,7 @@ export class StarwardSurveyApp {
     if (st.mode === 'starmap') {
       const hit = hitTestStarMap(x, y, this.width, this.height, st.system);
       if (hit) { if (st.ship.targetPlanetId === hit.id) this.toggleStarMap(); else this.selectTargetPlanet(hit.id); }
+      else if (hitTestStarMapDock(x, y, this.width, this.height, st.system)) { this.toggleStarMap(); spawnShipBurst(st.ship, st.ship.x, st.ship.y, 'COURSE · ORRERY DOCK', '#4fd1c5', 0); }
       return;
     }
     if (st.mode === 'surface' && st.expedition) {

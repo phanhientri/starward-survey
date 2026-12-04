@@ -82,10 +82,15 @@ export function createHudController(callbacks) {
       setTxt(el.btnAudio, muted ? 'MUTED' : 'AUDIO');
       if (mode === 'starmap') {
         el.btnLand.disabled = true; el.btnLand.classList.remove('active'); setTxt(el.btnLand, 'IN MAP VIEW');
-        const activePl = getPlanetById(system, state.hoveredPlanetId || ship.targetPlanetId) ?? system.planets[0];
-        if (activePl) {
-          setTxt(el.targetName, `${activePl.name} (Course Lock)`);
-          setTxt(el.targetMeta, `${activePl.au.toFixed(1)} AU · Est. Fuel: ${estimateRouteFuel(ship, activePl)} · Logged: ${doneCount(activePl)}/${activePl.sites.length} · Hazard: ${activePl.hazardLabel}`);
+        if (state.hoveredPlanetId === '__dock__' && system.dock) {
+          setTxt(el.targetName, 'Orrery Survey Dock (Home Base)');
+          setTxt(el.targetMeta, `Est. Fuel: ${estimateRouteFuel(ship, system.dock)} · ${system.dock.resupplyUsed ? 'Supply bay spent' : `+${system.dock.resupplyAmount} Fuel & +${system.dock.resupplyAmount} Hull ready`}`);
+        } else {
+          const activePl = getPlanetById(system, state.hoveredPlanetId || ship.targetPlanetId) ?? system.planets[0];
+          if (activePl) {
+            setTxt(el.targetName, `${activePl.name} (Course Lock)`);
+            setTxt(el.targetMeta, `${activePl.au.toFixed(1)} AU · Est. Fuel: ${estimateRouteFuel(ship, activePl)} · Logged: ${doneCount(activePl)}/${activePl.sites.length} · Hazard: ${activePl.hazardLabel}`);
+          }
         }
         setTxt(el.controlsHint, 'Click World / [1-6] / [Q] Lock · Click Again or [Esc]/[M] Return');
       } else if (mode === 'surface') {
@@ -96,11 +101,11 @@ export function createHudController(callbacks) {
         setTxt(el.targetMeta, sw ? `Hazard: ${sw.hazardLabel} · Sites Logged: ${done}/${sw.sites.length}` : '');
         setTxt(el.controlsHint, 'WASD / Click Drive · Space Ground Ping · E Lift Off · M Star Map');
       } else {
-        el.btnLand.classList.remove('active');
         const target = getPlanetById(system, ship.targetPlanetId) ?? system.planets[0], hasFuel = ship.fuel >= GAME_CONFIG.landingFuelCost;
         const canLand = Boolean(orbiting && getRevealedSiteCount(orbiting) > 0 && hasFuel);
         const canDockRefuel = Boolean(!orbiting && ship.dockedAtOrrery && system.dock && !system.dock.resupplyUsed);
         const canDockConclude = Boolean(!orbiting && ship.dockedAtOrrery && system.dock?.resupplyUsed && worldDiscCount >= 6);
+        el.btnLand.classList.toggle('active', Boolean(canLand || canDockRefuel || canDockConclude));
         if (orbiting) {
           const rev = getRevealedSiteCount(orbiting), done = doneCount(orbiting);
           el.btnLand.disabled = !canLand;
