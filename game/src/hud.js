@@ -1,5 +1,5 @@
 import { estimateRouteFuel } from './flight.js';
-import { getUpgradeLabels } from './log.js';
+import { computeCommendations, getUpgradeLabels } from './log.js';
 import { getRevealedSiteCount } from './scan.js';
 import { getPlanetById } from './system.js';
 
@@ -44,6 +44,7 @@ export function createHudController(callbacks) {
     summaryDiscoveries: document.getElementById('summary-discoveries'),
     summarySamples: document.getElementById('summary-samples'),
     summaryWorlds: document.getElementById('summary-worlds'),
+    summaryCommendations: document.getElementById('summary-commendations'),
     summaryLogList: document.getElementById('summary-log-list'),
   };
 
@@ -209,7 +210,8 @@ export function createHudController(callbacks) {
           if (target) {
             const est = estimateRouteFuel(ship, target);
             const done = target.sites.filter((s) => s.collected).length;
-            el.targetName.textContent = ship.scooping ? `${target.name} · SOLAR SCOOP` : target.name;
+            const tag = ship.scooping ? ' · SOLAR SCOOP' : ship.gravityAssist ? ' · SLINGSHOT' : '';
+            el.targetName.textContent = `${target.name}${tag}`;
             el.targetMeta.textContent = `${target.au.toFixed(1)} AU · Est. Fuel: ${est} · Logged: ${done}/${target.sites.length} · VEL ${speed} m/s`;
           }
         }
@@ -240,6 +242,12 @@ export function createHudController(callbacks) {
           el.summaryDiscoveries.textContent = `${log.entries.length} / ${log.totalTarget}`;
           el.summarySamples.textContent = String(log.samples);
           el.summaryWorlds.textContent = `${log.completedWorldIds.size} / ${system.planets.length}`;
+          if (el.summaryCommendations) {
+            const medals = computeCommendations(log, system, state.hazardField);
+            el.summaryCommendations.innerHTML = medals
+              .map((m) => `<span class="commend-badge">${m}</span>`)
+              .join('');
+          }
           el.summaryLogList.innerHTML = log.entries
             .map(
               (entry) => `

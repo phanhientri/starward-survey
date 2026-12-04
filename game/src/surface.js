@@ -78,6 +78,15 @@ export function createSurfaceExpedition(planet) {
   terrain.heightmap = buildBiomeHeightmap(planet, terrain.craters);
   const padX = terrain.width * 0.5;
   const padY = terrain.height * 0.52;
+  const rand = seededRand(hashId(planet.id) ^ 0x51a7);
+  const weather = Array.from({ length: 28 }, () => ({
+    x: rand() * terrain.width,
+    y: rand() * terrain.height,
+    vx: 14 + rand() * 24,
+    vy: (rand() - 0.5) * 14,
+    size: 1.3 + rand() * 2.2,
+    alpha: 0.25 + rand() * 0.45,
+  }));
   return {
     planetId: planet.id,
     terrain,
@@ -98,9 +107,20 @@ export function createSurfaceExpedition(planet) {
     pings: [],
     bursts: [],
     floatingTexts: [],
+    weather,
     extractionBeam: null,
     clock: 0,
   };
+}
+
+export function getNearestUncollectedDist(rover, planet) {
+  let best = null;
+  for (const site of planet.sites) {
+    if (!site.revealed || site.collected) continue;
+    const d = Math.hypot(site.nx * GAME_CONFIG.surfaceWidth - rover.x, site.ny * GAME_CONFIG.surfaceHeight - rover.y);
+    if (best === null || d < best) best = d;
+  }
+  return best;
 }
 
 export function triggerSurfacePing(expedition, ship) {
@@ -284,6 +304,11 @@ export function updateSurfaceRover(expedition, planet, ship, inputState, dt, onE
   if (expedition.extractionBeam) {
     expedition.extractionBeam.life -= dt;
     if (expedition.extractionBeam.life <= 0) expedition.extractionBeam = null;
+  }
+
+  for (const w of expedition.weather ?? []) {
+    w.x = (w.x + w.vx * dt + expedition.terrain.width) % expedition.terrain.width;
+    w.y = (w.y + w.vy * dt + expedition.terrain.height) % expedition.terrain.height;
   }
 
   // Site extraction

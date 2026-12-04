@@ -96,9 +96,10 @@ function drawTargetDossierCard(ctx, width, height, targetRoute, ship, sprites) {
   ctx.fillText(`Hazard: ${planet.hazardLabel}`, cardX + 14, cardY + 84);
 
   const nextSite = planet.sites.find((s) => !s.collected);
+  const remPts = planet.sites.reduce((s, x) => s + (x.collected ? 0 : x.points), 0);
   const teaser = nextSite?.reward
-    ? `Reward: ${nextSite.reward.badge}`
-    : `${doneSites}/${totalSites} anomalies catalogued`;
+    ? `${nextSite.reward.badge} · +${remPts} PTS`
+    : `${doneSites}/${totalSites} logged · +${remPts} PTS`;
   ctx.fillStyle = PALETTE.brassBright;
   ctx.font = '600 10px "SF Mono", ui-monospace, monospace';
   ctx.fillText(teaser, cardX + 14, cardY + 102);
@@ -106,12 +107,28 @@ function drawTargetDossierCard(ctx, width, height, targetRoute, ship, sprites) {
   ctx.restore();
 }
 
-export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, hoveredPlanetId, clock, hazardField) {
+export function renderStarMapCanvas(
+  ctx,
+  width,
+  height,
+  ship,
+  system,
+  sprites,
+  hoveredPlanetId,
+  clock,
+  hazardField,
+  nebulaCanvas
+) {
   const { cx, cy, scale } = getMapLayout(width, height);
 
   ctx.save();
-  ctx.fillStyle = 'rgba(6, 11, 22, 0.9)';
+  ctx.fillStyle = 'rgba(6, 11, 22, 0.92)';
   ctx.fillRect(0, 0, width, height);
+  if (nebulaCanvas) {
+    ctx.globalAlpha = 0.28;
+    ctx.drawImage(nebulaCanvas, 0, 0, width, height);
+    ctx.globalAlpha = 1;
+  }
 
   // Outer Astrolabe brass calibration ring & degree tick marks
   const outerRingR = 2190 * scale;
@@ -214,6 +231,23 @@ export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, h
     ctx.restore();
   }
 
+  // Secondary continuation hop from locked target to outer world
+  const lockedPlanet = system.planets.find((p) => p.id === ship.targetPlanetId);
+  const nextHop = system.planets.find(
+    (p) => p.id !== ship.targetPlanetId && p.sites.some((s) => !s.collected) && p.orbitRadius > (lockedPlanet?.orbitRadius ?? 0)
+  );
+  if (lockedPlanet && nextHop) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(cx + lockedPlanet.x * scale, cy + lockedPlanet.y * scale);
+    ctx.lineTo(cx + nextHop.x * scale, cy + nextHop.y * scale);
+    ctx.setLineDash([3, 7]);
+    ctx.strokeStyle = 'rgba(167, 139, 250, 0.35)';
+    ctx.lineWidth = 1.3;
+    ctx.stroke();
+    ctx.restore();
+  }
+
   // Helios-Vesper star
   const starR = 24;
   const starGrad = ctx.createRadialGradient(cx, cy, 4, cx, cy, starR * 1.9);
@@ -225,9 +259,11 @@ export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, h
   ctx.arc(cx, cy, starR * 1.9, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.fillStyle = PALETTE.brassBright;
   ctx.font = '700 10px "SF Mono", ui-monospace, monospace';
   ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(6, 11, 22, 0.8)';
+  ctx.fillRect(cx - 46, cy + 26, 92, 14);
+  ctx.fillStyle = PALETTE.brassBright;
   ctx.fillText('HELIOS-VESPER', cx, cy + 36);
 
   // Orrery Dock origin marker
@@ -239,6 +275,8 @@ export function renderStarMapCanvas(ctx, width, height, ship, system, sprites, h
     ctx.strokeStyle = PALETTE.brass;
     ctx.lineWidth = 1.6;
     ctx.strokeRect(-5, -5, 10, 10);
+    ctx.fillStyle = 'rgba(6, 11, 22, 0.82)';
+    ctx.fillRect(7, -6, 76, 12);
     ctx.fillStyle = PALETTE.brassBright;
     ctx.font = '700 9px "SF Mono", ui-monospace, monospace';
     ctx.textAlign = 'left';

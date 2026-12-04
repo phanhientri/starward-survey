@@ -185,3 +185,15 @@ export function evaluateExpeditionStatus(log, ship, mode) {
 export function getUpgradeLabels(log) {
   return log.upgrades.map((k) => UPGRADE_DEFS[k]?.short ?? k);
 }
+
+export function computeCommendations(log, system, hazardField) {
+  const badges = [];
+  if (log.entries.length >= 1) badges.push('FIRST CONTACT');
+  if (log.completedWorldIds.size >= 1) badges.push('WORLD CARTOGRAPHER');
+  if (hazardField?.salvages?.some((b) => b.collected)) badges.push('BELT SCAVENGER');
+  if (hazardField?.comet?.sampled) badges.push('COMET CHASER');
+  const hollow = system.planets.find((p) => p.id === 'hollow-drift');
+  if (hollow?.signalVisible) badges.push('FRONTIER PATHFINDER');
+  if (log.victory) badges.push('MASTER ASTROGATOR');
+  return badges;
+}

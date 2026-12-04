@@ -42,18 +42,45 @@ function hashStr(str) {
   return h >>> 0;
 }
 
-function hexRgb(hex) {
+export function hexRgb(hex) {
   const v = parseInt(hex.slice(1), 16);
   return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
 }
 
-function mixRgb(a, b, t) {
+export function mixRgb(a, b, t) {
   const k = Math.max(0, Math.min(1, t));
   return [
     Math.round(a[0] + (b[0] - a[0]) * k),
     Math.round(a[1] + (b[1] - a[1]) * k),
     Math.round(a[2] + (b[2] - a[2]) * k),
   ];
+}
+
+export function bakeNebulaCanvas(width = 480, height = 300) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const g = canvas.getContext('2d');
+  const img = g.createImageData(width, height);
+  const buf = img.data;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const nx = x / width;
+      const ny = y / height;
+      const w1 = fbm2D(nx * 2.8, ny * 2.2, 409, 4);
+      const w2 = fbm2D(nx * 3.6 + 4.1, ny * 2.9, 977, 3);
+      const idx = (y * width + x) * 4;
+      const r = 8 + Math.max(0, w2 - 0.45) * 85 + Math.max(0, w1 - 0.52) * 32;
+      const gr = 14 + Math.max(0, w1 - 0.44) * 78 + Math.max(0, w2 - 0.5) * 38;
+      const b = 28 + Math.max(0, w1 - 0.35) * 75 + Math.max(0, w2 - 0.42) * 45;
+      buf[idx] = Math.min(255, Math.round(r));
+      buf[idx + 1] = Math.min(255, Math.round(gr));
+      buf[idx + 2] = Math.min(255, Math.round(b));
+      buf[idx + 3] = 255;
+    }
+  }
+  g.putImageData(img, 0, 0);
+  return canvas;
 }
 
 export function buildBiomeHeightmap(planet, craters, cols = 320, rows = 206) {

@@ -259,7 +259,7 @@ export function renderHazardField(ctx, hazardField, ship, system, clock) {
     ctx.fillText(`SALVAGE · ${buoy.title}`, buoy.x, buoy.y - 18);
   }
 
-  // Faceted Silicate Asteroids
+  // Sculpted 3D-Faceted Silicate Asteroids
   for (const rock of hazardField.asteroids) {
     ctx.save();
     ctx.translate(rock.x, rock.y);
@@ -268,18 +268,41 @@ export function renderHazardField(ctx, hazardField, ship, system, clock) {
     rock.verts.forEach((v, idx) => (idx === 0 ? ctx.moveTo(v.x, v.y) : ctx.lineTo(v.x, v.y)));
     ctx.closePath();
     const grad = ctx.createLinearGradient(-rock.radius, -rock.radius, rock.radius, rock.radius);
-    grad.addColorStop(0, '#96a5bd');
-    grad.addColorStop(0.5, '#54627a');
-    grad.addColorStop(1, '#1e2738');
+    grad.addColorStop(0, '#a6b5cc');
+    grad.addColorStop(0.45, '#596882');
+    grad.addColorStop(1, '#182132');
     ctx.fillStyle = grad;
     ctx.fill();
-    ctx.strokeStyle = 'rgba(240, 185, 91, 0.36)';
-    ctx.lineWidth = 1.2;
+
+    // Sunlit ridge & shadowed lower facet
+    const v0 = rock.verts[0];
+    const v2 = rock.verts[Math.floor(rock.verts.length / 2)];
+    ctx.fillStyle = 'rgba(255, 224, 175, 0.16)';
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(v0.x, v0.y);
+    ctx.lineTo(rock.verts[1].x, rock.verts[1].y);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(8, 12, 22, 0.34)';
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(v2.x, v2.y);
+    ctx.lineTo(rock.verts[rock.verts.length - 1].x, rock.verts[rock.verts.length - 1].y);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    rock.verts.forEach((v, idx) => (idx === 0 ? ctx.moveTo(v.x, v.y) : ctx.lineTo(v.x, v.y)));
+    ctx.closePath();
+    ctx.strokeStyle = 'rgba(240, 185, 91, 0.42)';
+    ctx.lineWidth = 1.1;
     ctx.stroke();
 
-    ctx.fillStyle = 'rgba(10, 15, 28, 0.48)';
+    ctx.fillStyle = 'rgba(10, 15, 28, 0.5)';
     ctx.beginPath();
-    ctx.arc(rock.radius * 0.2, -rock.radius * 0.15, rock.radius * 0.24, 0, Math.PI * 2);
+    ctx.arc(rock.radius * 0.2, -rock.radius * 0.15, rock.radius * 0.23, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }

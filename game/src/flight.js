@@ -21,6 +21,7 @@ export function createShipState() {
     orbitingPlanetId: null,
     dockedAtOrrery: true,
     scooping: false,
+    gravityAssist: false,
     hitImpulse: 0,
     targetPlanetId: 'cinderwake',
     cycles: 0,
@@ -166,6 +167,27 @@ export function updateOrbitalFlight(ship, inputState, system, dt) {
   const { ax, ay } = computeGravityAcceleration(ship.x, ship.y, system);
   ship.vx += ax * dt;
   ship.vy += ay * dt;
+
+  // Gravity Slingshot boost when skimming a world's rim at high speed
+  ship.gravityAssist = false;
+  const spdNow = Math.hypot(ship.vx, ship.vy);
+  if (spdNow > 115 && !ship.braking) {
+    for (const planet of system.planets) {
+      if (!planet.signalVisible) continue;
+      const dx = ship.x - planet.x;
+      const dy = ship.y - planet.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist >= planet.radius + 55 && dist <= planet.radius + 135) {
+        const tx = -dy / (dist || 1);
+        const ty = dx / (dist || 1);
+        const sign = ship.vx * tx + ship.vy * ty >= 0 ? 1 : -1;
+        ship.vx += tx * sign * 22 * dt;
+        ship.vy += ty * sign * 22 * dt;
+        ship.gravityAssist = true;
+        break;
+      }
+    }
+  }
 
   const damp = Math.exp(-GAME_CONFIG.spaceDriftDamping * dt);
   ship.vx *= damp;
