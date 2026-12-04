@@ -73,8 +73,11 @@ export class StarwardSurveyApp {
     const st = this.state;
     if (st.log.ended) return;
     this.sound.unlock();
-    if (st.mode === 'flight') { if (triggerOrbitalScan(st.ship, st.system, st.scanState).ok) this.sound.playScan(); }
-    else if (st.mode === 'surface' && st.expedition && triggerSurfacePing(st.expedition, st.ship).ok) this.sound.playScan();
+    if (st.mode === 'flight') {
+      const res = triggerOrbitalScan(st.ship, st.system, st.scanState);
+      if (res.ok) this.sound.playScan();
+      else { spawnShipBurst(st.ship, st.ship.x, st.ship.y, 'LOW FUEL TO SCAN', '#f25f5c', 0); this.sound.playUi(); }
+    } else if (st.mode === 'surface' && st.expedition && triggerSurfacePing(st.expedition, st.ship).ok) this.sound.playScan();
     this.hud.sync(st);
   }
 
@@ -86,7 +89,12 @@ export class StarwardSurveyApp {
       const orbitId = st.ship.orbitingPlanetId;
       if (orbitId) {
         const planet = getPlanetById(st.system, orbitId);
-        if (!planet || getRevealedSiteCount(planet) === 0 || st.ship.fuel < GAME_CONFIG.landingFuelCost) return;
+        if (!planet) return;
+        const rev = getRevealedSiteCount(planet);
+        if (rev === 0 || st.ship.fuel < GAME_CONFIG.landingFuelCost) {
+          spawnShipBurst(st.ship, st.ship.x, st.ship.y, rev === 0 ? 'SCAN FIRST [SPACE]' : 'LOW FUEL TO LAND', '#f25f5c', 0);
+          this.sound.playUi(); return;
+        }
         st.ship.fuel = Math.max(0, st.ship.fuel - GAME_CONFIG.landingFuelCost);
         st.ship.vx = 0; st.ship.vy = 0; st.ship.hitImpulse = 0.4;
         st.surfacePlanetId = planet.id; st.expedition = createSurfaceExpedition(planet);
@@ -221,7 +229,11 @@ export class StarwardSurveyApp {
         if (sh.scooping) this.sound.playScoopPulse(now);
         if (sh.gravityAssist) this.sound.playSlingshot(now);
         if (sh.thrusting) this.sound.playThrustPulse(now);
-        updateOrbitalScans(st.scanState, st.system, clampedDt, (pl, newly) => { if (newly > 0) { spawnShipBurst(sh, pl.x, pl.y - pl.radius, `+${newly} SITES`, '#ffd98e', 10); this.sound.playScanEcho(newly); } }, st.hazardField);
+        else if (sh.braking) this.sound.playBrakePulse(now);
+        updateOrbitalScans(st.scanState, st.system, clampedDt, (pl, newly, deep = 0) => {
+          if (newly > 0) { spawnShipBurst(sh, pl.x, pl.y - pl.radius, `+${newly} SITES`, '#ffd98e', 10); this.sound.playScanEcho(newly); }
+          else if (deep > 0) this.sound.playScanEcho(deep);
+        }, st.hazardField);
         if (sh.orbitingPlanetId) { const orb = getPlanetById(st.system, sh.orbitingPlanetId); if (orb && !orb._warmed) { orb._warmed = true; onIdle(() => prewarmPlanetTerrain(orb), 60); } }
         const tx = sh.x + 115 + clamp(sh.vx * 0.22, -46, 46), ty = sh.y + clamp(sh.vy * 0.22, -34, 34);
         if (Math.hypot(tx - st.camX, ty - st.camY) > 380) { st.camX = tx; st.camY = ty; }

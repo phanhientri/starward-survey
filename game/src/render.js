@@ -463,6 +463,7 @@ export function createGameRenderer(canvas, system) {
       ctx.restore();
     }
     drawCompassRover(ctx, rover, clock);
+    if (rover.hazardExposure > 0.35) drawPill(ctx, 'HAZARD · HULL', rover.x, rover.y - 30, coral, 'rgba(24,10,16,0.9)', `700 9px ${MONO}`, 10, 14);
     const wColor = planet.biome === 'basalt' ? '#ffb26b' : planet.biome === 'marsh' ? '#4fd1c5' : planet.biome === 'glacier' ? '#dcf2ff' : planet.biome === 'obsidian' ? '#dfcfff' : planet.colors[3];
     const isFlicker = planet.biome === 'basalt' || planet.biome === 'obsidian', isBio = planet.biome === 'marsh' || planet.biome === 'relic';
     for (const w of exp.weather ?? []) {
@@ -484,7 +485,7 @@ export function createGameRenderer(canvas, system) {
     const elev = sampleElevation(terrain.heightmap, rover.x / tw, rover.y / th);
     const biomeTemps = { basalt: '+412°C', marsh: '+28°C', canyon: '+46°C', glacier: '-148°C', obsidian: '-62°C', relic: '-214°C' };
     const altM = Math.round(elev * 1200 - 220), nextD = getNearestUncollectedDist(rover, planet);
-    const teleTxt = `ELEV ${altM >= 0 ? '+' : ''}${altM}m · ${biomeTemps[planet.biome] ?? '-34°C'}${nextD !== null ? ` · NEXT ${Math.round(nextD)}m` : ' · [E] LIFT OFF'}`;
+    const teleTxt = `ELEV ${altM >= 0 ? '+' : ''}${altM}m · ${biomeTemps[planet.biome] ?? '-34°C'}${rover.extractingSiteId ? ` · EXTRACTING ${Math.round(rover.extractProgress * 100)}%` : nextD !== null ? ` · NEXT ${Math.round(nextD)}m` : ' · [E] LIFT OFF'}`;
     ctx.font = `700 11px ${MONO}`; const teleW = ctx.measureText(teleTxt).width + 20;
     ctx.fillStyle = 'rgba(9,16,32,0.88)'; rrect(ctx, jx + mapW - teleW - 12, jy + 12, teleW, 30, 7); ctx.fill();
     ctx.strokeStyle = brassA(0.45); ctx.stroke();

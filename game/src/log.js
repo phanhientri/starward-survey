@@ -1,5 +1,6 @@
 import { GAME_CONFIG, UPGRADE_DEFS } from './config.js';
 import { getTotalDiscoveryCount } from './system.js';
+const C = GAME_CONFIG;
 
 export function countWorldDiscoveries(system) {
   let count = 0; for (const p of system.planets) for (const s of p.sites) if (s.collected) count++; return count;
@@ -35,24 +36,24 @@ export function recordDiscovery(log, ship, system, planet, site) {
   site.collected = true; site.revealed = true; log.samples += site.samples; log.score += site.points;
   applyUpgradeEffect(ship, system, log, site.reward);
   const worldJustCompleted = planet.sites.every((s) => s.collected) && !log.completedWorldIds.has(planet.id);
-  if (worldJustCompleted) { log.completedWorldIds.add(planet.id); log.score += GAME_CONFIG.worldCompletionBonus; }
+  if (worldJustCompleted) { log.completedWorldIds.add(planet.id); log.score += C.worldCompletionBonus; }
   if (countWorldDiscoveries(system) >= log.totalTarget) {
-    log.score += GAME_CONFIG.fullCatalogBonus + Math.round(ship.fuel * GAME_CONFIG.remainingFuelScoreFactor);
+    log.score += C.fullCatalogBonus + Math.round(ship.fuel * C.remainingFuelScoreFactor);
     log.victory = true; log.ended = true; log.endReason = 'Every anomaly across the six Helios-Vesper worlds has been logged!';
   }
   const baseReward = site.reward ? site.reward.badge : `+${site.samples} SAMPLES`;
   return pushLog(log,
     { id: site.id, planetId: planet.id, planetName: planet.name, title: site.title, kind: site.kind, note: site.note, points: site.points, samples: site.samples, rewardBadge: site.reward ? site.reward.badge : null, cycle: Math.round(ship.cycles), worldJustCompleted },
-    { planetName: planet.name, title: site.title, desc: site.note, rewardBadge: worldJustCompleted ? `${baseReward} · WORLD +${GAME_CONFIG.worldCompletionBonus}` : baseReward, points: site.points, timer: 4.5 });
+    { planetName: planet.name, title: site.title, desc: site.note, rewardBadge: worldJustCompleted ? `${baseReward} · WORLD +${C.worldCompletionBonus}` : baseReward, points: site.points, timer: 4.5 });
 }
 export function recordSalvage(log, ship, buoy) {
-  ship.fuel = Math.min(ship.maxFuel, ship.fuel + GAME_CONFIG.salvageFuelReward);
-  ship.hull = Math.min(ship.maxHull, ship.hull + GAME_CONFIG.salvageHullReward);
-  log.samples += 1; log.score += GAME_CONFIG.salvagePoints;
-  const rewardBadge = `+${GAME_CONFIG.salvageFuelReward}F · +${GAME_CONFIG.salvageHullReward} HULL`;
+  ship.fuel = Math.min(ship.maxFuel, ship.fuel + C.salvageFuelReward);
+  ship.hull = Math.min(ship.maxHull, ship.hull + C.salvageHullReward);
+  log.samples += 1; log.score += C.salvagePoints;
+  const rewardBadge = `+${C.salvageFuelReward}F · +${C.salvageHullReward} HULL`;
   return pushLog(log,
-    { id: buoy.id, planetId: 'deep-space', planetName: 'DEEP SPACE', title: buoy.title, kind: 'Belt Salvage', note: buoy.note, points: GAME_CONFIG.salvagePoints, samples: 1, rewardBadge, cycle: Math.round(ship.cycles) },
-    { planetName: 'ASTEROID BELT SALVAGE', title: buoy.title, desc: buoy.note, rewardBadge, points: GAME_CONFIG.salvagePoints, timer: 3.8 });
+    { id: buoy.id, planetId: 'deep-space', planetName: 'DEEP SPACE', title: buoy.title, kind: 'Belt Salvage', note: buoy.note, points: C.salvagePoints, samples: 1, rewardBadge, cycle: Math.round(ship.cycles) },
+    { planetName: 'ASTEROID BELT SALVAGE', title: buoy.title, desc: buoy.note, rewardBadge, points: C.salvagePoints, timer: 3.8 });
 }
 export function recordCometSample(log, ship, comet) {
   ship.fuel = Math.min(ship.maxFuel, ship.fuel + 12); ship.hull = Math.min(ship.maxHull, ship.hull + 10);

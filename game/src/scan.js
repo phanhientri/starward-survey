@@ -32,17 +32,19 @@ export function updateOrbitalScans(scanState, system, dt, onPlanetScanned, hazar
     }
     if (hazardField) {
       wave.checkedObjects ??= new Set();
+      let deepPing = 0;
       for (const b of hazardField.salvages ?? []) {
         if (!b.collected && !wave.checkedObjects.has(b.id) && Math.hypot(b.x - wave.x, b.y - wave.y) <= wave.radius) {
-          wave.checkedObjects.add(b.id);
+          wave.checkedObjects.add(b.id); deepPing++;
           scanState.pings.push({ x: b.x, y: b.y, delay: 0.04, age: 0, duration: 1.2, color: 'rgba(79, 209, 197, ' });
         }
       }
       const c = hazardField.comet;
       if (c && !c.sampled && !wave.checkedObjects.has('halcyon') && Math.hypot(c.x - wave.x, c.y - wave.y) <= wave.radius) {
-        wave.checkedObjects.add('halcyon');
+        wave.checkedObjects.add('halcyon'); deepPing++;
         scanState.pings.push({ x: c.x, y: c.y, delay: 0.04, age: 0, duration: 1.2, color: 'rgba(79, 209, 197, ' });
       }
+      if (deepPing > 0 && typeof onPlanetScanned === 'function') onPlanetScanned(null, 0, deepPing);
     }
     if (wave.age >= wave.duration) scanState.waves.splice(i, 1);
   }

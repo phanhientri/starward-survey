@@ -1,5 +1,5 @@
 export function createSoundEngine() {
-  let ctx = null, muted = false, lastThrustTick = 0, lastExtractTick = 0, lastWarningTick = 0, lastScoopTick = 0, lastSlingTick = 0, lastHazardTick = 0;
+  let ctx = null, muted = false, lastThrustTick = 0, lastBrakeTick = 0, lastExtractTick = 0, lastWarningTick = 0, lastScoopTick = 0, lastSlingTick = 0, lastHazardTick = 0;
   try { muted = localStorage.getItem('starward_muted') === '1'; } catch {}
 
   function ensureContext() {
@@ -30,6 +30,7 @@ export function createSoundEngine() {
     playLiftoff() { tone(190, 0.18, 'triangle', 0.06, 0); tone(310, 0.24, 'sine', 0.07, 0.08); },
     playUi() { tone(540, 0.07, 'sine', 0.04, 0); },
     playThrustPulse(nowMs) { if (nowMs - lastThrustTick < 140) return; lastThrustTick = nowMs; tone(95 + Math.random() * 18, 0.12, 'sawtooth', 0.022, 0); },
+    playBrakePulse(nowMs) { if (nowMs - lastBrakeTick < 130) return; lastBrakeTick = nowMs; tone(260 + Math.random() * 35, 0.08, 'triangle', 0.02, 0); },
     playResupply() { tone(330, 0.2, 'sine', 0.07, 0); tone(440, 0.22, 'sine', 0.07, 0.09); tone(660, 0.3, 'triangle', 0.08, 0.18); },
     playImpact() { tone(110, 0.22, 'square', 0.06, 0); tone(72, 0.28, 'sawtooth', 0.05, 0.04); },
     playExtractTick(progress, nowMs) { if (nowMs - lastExtractTick < 180) return; lastExtractTick = nowMs; tone(360 + Math.min(1, progress) * 320, 0.09, 'sine', 0.035, 0); },
