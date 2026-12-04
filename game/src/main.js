@@ -37,43 +37,27 @@ export class StarwardSurveyApp {
 
     this.renderer = createGameRenderer(this.canvas, this.state.system);
     this.hud = createHudController({
-      onLaunch: () => this.launchExpedition(),
-      onRestart: () => this.launchExpedition(),
-      onScan: () => this.performScan(),
-      onPrimaryAction: () => this.performPrimaryAction(),
-      onToggleMap: () => this.toggleStarMap(),
-      onToggleAudio: () => {
-        this.state.muted = this.sound.toggleMute();
-        this.hud.sync(this.state);
-      },
-      onSelectPlanet: (id) => this.selectTargetPlanet(id),
+      onLaunch: () => this.launchExpedition(), onRestart: () => this.launchExpedition(),
+      onScan: () => this.performScan(), onPrimaryAction: () => this.performPrimaryAction(),
+      onToggleMap: () => this.toggleStarMap(), onSelectPlanet: (id) => this.selectTargetPlanet(id),
+      onToggleAudio: () => { this.state.muted = this.sound.toggleMute(); this.hud.sync(this.state); },
     });
 
     this.input = createInputController(this.canvas, {
       onScan: () => {
         if (this.state.mode === 'title') this.launchExpedition();
-        else if (!this.state.paused && (this.state.mode === 'flight' || this.state.mode === 'surface')) {
-          this.performScan();
-        }
+        else if (!this.state.paused && (this.state.mode === 'flight' || this.state.mode === 'surface')) this.performScan();
       },
       onPrimaryAction: () => {
-        if (this.state.mode === 'title') this.launchExpedition();
+        if (this.state.mode === 'title' || this.state.log.ended) this.launchExpedition();
         else if (!this.state.paused) this.performPrimaryAction();
       },
-      onToggleMap: () => this.toggleStarMap(),
-      onTogglePause: () => this.togglePause(),
+      onToggleMap: () => this.toggleStarMap(), onTogglePause: () => this.togglePause(),
       onQuickTarget: (idx) => this.quickTargetPlanet(idx),
-      onToggleAudio: () => {
-        this.state.muted = this.sound.toggleMute();
-      },
-      onEscape: () => {
-        if (this.state.mode === 'starmap') this.toggleStarMap();
-      },
-      onRestart: () => {
-        if (this.state.log.ended) this.launchExpedition();
-      },
-      onCanvasClick: (x, y) => this.handleCanvasClick(x, y),
-      onCanvasHover: (x, y) => this.handleCanvasHover(x, y),
+      onToggleAudio: () => { this.state.muted = this.sound.toggleMute(); },
+      onEscape: () => { if (this.state.mode === 'starmap') this.toggleStarMap(); else if (this.state.paused) this.togglePause(); },
+      onRestart: () => { if (this.state.log.ended) this.launchExpedition(); },
+      onCanvasClick: (x, y) => this.handleCanvasClick(x, y), onCanvasHover: (x, y) => this.handleCanvasHover(x, y),
     });
 
     this.lastFrameTime = performance.now();
@@ -168,73 +152,46 @@ export class StarwardSurveyApp {
         if (this.state.ship.fuel < GAME_CONFIG.landingFuelCost) return;
 
         this.state.ship.fuel = Math.max(0, this.state.ship.fuel - GAME_CONFIG.landingFuelCost);
-        this.state.ship.vx = 0;
-        this.state.ship.vy = 0;
-        this.state.ship.hitImpulse = 0.4;
-        this.state.surfacePlanetId = planet.id;
-        this.state.expedition = createSurfaceExpedition(planet);
-        this.state.mode = 'surface';
-        this.triggerTransition(0.82);
-        this.sound.playLand();
-        this.hud.sync(this.state);
+        this.state.ship.vx = 0; this.state.ship.vy = 0; this.state.ship.hitImpulse = 0.4;
+        this.state.surfacePlanetId = planet.id; this.state.expedition = createSurfaceExpedition(planet);
+        this.state.mode = 'surface'; this.triggerTransition(0.82); this.sound.playLand(); this.hud.sync(this.state);
         return;
       }
-
-      // Orrery Dock emergency resupply or voluntary conclude
       if (this.state.ship.dockedAtOrrery && this.state.system.dock) {
         const dock = this.state.system.dock;
         if (!dock.resupplyUsed) {
           dock.resupplyUsed = true;
           this.state.ship.fuel = Math.min(this.state.ship.maxFuel, this.state.ship.fuel + dock.resupplyAmount);
           this.state.ship.hull = Math.min(this.state.ship.maxHull, this.state.ship.hull + dock.resupplyAmount);
-          this.state.log.banner = {
-            planetName: 'ORRERY DOCK',
-            title: 'Emergency Fuel & Hull Repair',
-            desc: 'Survey carrier pumped reserve hydrazine and patched hull plating.',
-            rewardBadge: `+${dock.resupplyAmount} FUEL · +${dock.resupplyAmount} HULL`,
-            points: 0,
-            timer: 3.5,
-          };
-          this.sound.playResupply();
-          this.hud.sync(this.state);
+          this.state.log.banner = { planetName: 'ORRERY DOCK', title: 'Emergency Fuel & Hull Repair', desc: 'Survey carrier pumped reserve hydrazine and patched hull plating.', rewardBadge: `+${dock.resupplyAmount} FUEL · +${dock.resupplyAmount} HULL`, points: 0, timer: 3.5 };
+          this.sound.playResupply(); this.hud.sync(this.state);
         } else {
           const worldCount = countWorldDiscoveries(this.state.system);
           if (worldCount >= 6) {
             this.state.log.score += Math.round(this.state.ship.fuel * GAME_CONFIG.remainingFuelScoreFactor);
-            this.state.log.ended = true;
-            this.state.log.victory = worldCount >= this.state.log.totalTarget;
+            this.state.log.ended = true; this.state.log.victory = worldCount >= this.state.log.totalTarget;
             this.state.log.endReason = 'Safely docked at Orrery Carrier with survey catalog secured.';
-            this.sound.playResupply();
-            this.hud.sync(this.state);
+            this.sound.playResupply(); this.hud.sync(this.state);
           }
         }
       }
     } else if (this.state.mode === 'surface') {
-      if (this.state.ship.fuel >= GAME_CONFIG.liftoffFuelCost) {
-        this.state.ship.fuel = Math.max(0, this.state.ship.fuel - GAME_CONFIG.liftoffFuelCost);
-      } else {
-        this.state.ship.fuel = 0;
-      }
-      this.state.expedition = null;
-      this.state.surfacePlanetId = null;
-      this.state.mode = 'flight';
-      this.triggerTransition(0.78);
-      this.sound.playLiftoff();
-      this.hud.sync(this.state);
+      this.state.ship.fuel = Math.max(0, this.state.ship.fuel - GAME_CONFIG.liftoffFuelCost);
+      this.state.expedition = null; this.state.surfacePlanetId = null; this.state.mode = 'flight';
+      this.triggerTransition(0.78); this.sound.playLiftoff(); this.hud.sync(this.state);
     }
   }
 
   toggleStarMap() {
     if (this.state.mode === 'title' || this.state.log.ended) return;
+    this.state.paused = false;
     if (this.state.mode === 'starmap') {
       this.state.mode = this.state.previousMode || 'flight';
     } else {
       this.state.previousMode = this.state.mode;
       this.state.mode = 'starmap';
     }
-    this.triggerTransition(0.42);
-    this.sound.playUi();
-    this.hud.sync(this.state);
+    this.triggerTransition(0.42); this.sound.playUi(); this.hud.sync(this.state);
   }
 
   handleCanvasHover(x, y) {

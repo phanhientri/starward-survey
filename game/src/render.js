@@ -182,6 +182,8 @@ export function drawCompassRover(ctx, rover, clock) {
   ctx.beginPath(); ctx.roundRect(-13, -8, 26, 16, 4); ctx.fill(); ctx.stroke();
   ctx.fillStyle = PALETTE.brass; ctx.fillRect(-10, -5.5, 11, 11);
   fillCircle(ctx, 6, 0, 3.8, PALETTE.teal);
+  ctx.save(); ctx.translate(-4, 0); ctx.rotate(clock * 3.5);
+  ctx.strokeStyle = PALETTE.brassBright; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(-4, 0); ctx.lineTo(4, 0); ctx.stroke(); ctx.restore();
   if (rover.extractingSiteId) {
     ctx.restore(); ctx.save(); ctx.translate(rover.x, rover.y);
     ctx.beginPath(); ctx.arc(0, 0, 27, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * rover.extractProgress);

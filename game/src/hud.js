@@ -130,13 +130,13 @@ export function createHudController(callbacks) {
       }
 
       // Contextual action buttons
-      el.btnScan.disabled = mode === 'starmap';
-      setTxt(el.btnScan, mode === 'surface' ? 'PING [Space]' : 'SCAN [Space]');
-      el.btnMap.classList.toggle('active', mode === 'starmap');
-      setTxt(el.btnAudio, muted ? 'MUTED' : 'AUDIO');
-
       const orbiting = ship.orbitingPlanetId ? getPlanetById(system, ship.orbitingPlanetId) : null;
       const speed = Math.round(Math.hypot(ship.vx, ship.vy));
+      el.btnScan.disabled = mode === 'starmap';
+      setTxt(el.btnScan, mode === 'surface' ? 'PING [Space]' : 'SCAN [Space]');
+      el.btnScan.classList.toggle('active', mode === 'flight' && Boolean(orbiting && getRevealedSiteCount(orbiting) === 0 && ship.fuel >= GAME_CONFIG.scanFuelCost));
+      el.btnMap.classList.toggle('active', mode === 'starmap');
+      setTxt(el.btnAudio, muted ? 'MUTED' : 'AUDIO');
       if (mode === 'starmap') {
         el.btnLand.disabled = true;
         setTxt(el.btnLand, 'IN MAP VIEW');
